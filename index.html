@@ -971,6 +971,173 @@
     #brokerView .brk-err { border: 1px solid var(--rose-border); border-radius: 0; background: var(--rose-bg); color: var(--rose); font-size: .8rem; letter-spacing: .02em; }
     #brokerView .brk-loading { border-radius: 0; }
     #brokerView .news-foot { font-size: .68rem; letter-spacing: .04em; color: var(--text-muted); border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-top: 24px; }
+  
+    /* ===== Quark Funds & Margin — premium account overview ===== */
+    #brokerView .qf-funds {
+      --qf-gold: var(--gold, #c9a45c);
+      --qf-gold-soft: rgba(201,164,92,.12);
+      --qf-panel: var(--bg-card, #101218);
+      --qf-line: var(--border-subtle, rgba(255,255,255,.09));
+      max-width: 100%;
+      color: var(--text-main);
+      padding: 2px 0 4px;
+    }
+    #brokerView .qf-heading {
+      display:flex; align-items:flex-end; justify-content:space-between;
+      gap:20px; margin: 4px 0 24px;
+    }
+    #brokerView .qf-kicker {
+      color:var(--text-muted); font-size:.62rem; font-weight:750;
+      letter-spacing:.19em; line-height:1.4;
+    }
+    #brokerView .qf-title {
+      margin:7px 0 5px; color:var(--text-main);
+      font-size:clamp(1.45rem,2.5vw,2rem); line-height:1.15;
+      font-weight:720; letter-spacing:-.045em;
+    }
+    #brokerView .qf-subtitle {
+      margin:0; color:var(--text-muted); font-size:.82rem; line-height:1.55;
+    }
+    #brokerView .qf-currency {
+      flex:0 0 auto; padding:8px 11px; border:1px solid var(--qf-line);
+      border-radius:7px; color:var(--text-muted); font:700 .63rem var(--mono);
+      letter-spacing:.1em;
+    }
+    #brokerView .qf-currency span { color:var(--qf-gold); margin-left:5px; font-size:.85rem; }
+    #brokerView .qf-metrics {
+      display:grid; grid-template-columns:1.28fr repeat(3,minmax(0,1fr));
+      gap:12px; margin-bottom:18px;
+    }
+    #brokerView .qf-available,
+    #brokerView .qf-metric {
+      min-width:0; min-height:142px; border:1px solid var(--qf-line);
+      border-radius:11px; padding:18px 19px;
+      background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+    }
+    #brokerView .qf-available {
+      position:relative; overflow:hidden;
+      border-color:rgba(201,164,92,.48);
+      background:
+        radial-gradient(ellipse at 100% 110%,rgba(201,164,92,.15),transparent 58%),
+        linear-gradient(145deg,rgba(201,164,92,.12),rgba(201,164,92,.025) 72%),
+        var(--qf-panel);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 8px 28px rgba(0,0,0,.12);
+    }
+    #brokerView .qf-available:after {
+      content:""; position:absolute; left:19px; right:19px; bottom:0;
+      height:1px; background:linear-gradient(90deg,var(--qf-gold),transparent 76%);
+      opacity:.75;
+    }
+    #brokerView .qf-available-top,
+    #brokerView .qf-metric-top {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    #brokerView .qf-available-label,
+    #brokerView .qf-metric-label {
+      color:var(--text-muted); font-size:.62rem; font-weight:750;
+      letter-spacing:.13em; text-transform:uppercase;
+    }
+    #brokerView .qf-available-label { color:rgba(225,202,151,.92); }
+    #brokerView .qf-live-dot {
+      width:6px; height:6px; flex:0 0 6px; border-radius:50%;
+      background:#72b99b; box-shadow:0 0 0 4px rgba(114,185,155,.1);
+    }
+    #brokerView .qf-available-value {
+      margin:18px 0 14px; color:var(--text-main);
+      font:650 clamp(1.65rem,3vw,2.25rem)/1.08 var(--mono);
+      letter-spacing:-.065em; overflow-wrap:anywhere;
+    }
+    #brokerView .qf-available-foot {
+      display:flex; align-items:center; gap:8px;
+      color:var(--text-muted); font-size:.68rem;
+    }
+    #brokerView .qf-gold-rule { width:17px; height:1px; background:var(--qf-gold); }
+    #brokerView .qf-metric {
+      display:flex; flex-direction:column; justify-content:space-between;
+      transition:border-color .18s ease,transform .18s ease;
+    }
+    #brokerView .qf-metric:hover { border-color:rgba(201,164,92,.35); transform:translateY(-1px); }
+    #brokerView .qf-metric-mark {
+      width:7px; height:7px; border-radius:2px; background:#7ba9d5;
+      box-shadow:0 0 0 4px rgba(123,169,213,.1);
+    }
+    #brokerView .qf-tone-violet .qf-metric-mark { background:#a78bca; box-shadow:0 0 0 4px rgba(167,139,202,.1); }
+    #brokerView .qf-tone-green .qf-metric-mark { background:#72b99b; box-shadow:0 0 0 4px rgba(114,185,155,.1); }
+    #brokerView .qf-metric-value {
+      margin:17px 0 7px; color:var(--text-main);
+      font:620 clamp(1.05rem,2vw,1.45rem)/1.2 var(--mono);
+      letter-spacing:-.045em; overflow-wrap:anywhere;
+    }
+    #brokerView .qf-metric-note { color:var(--text-muted); font-size:.68rem; line-height:1.4; }
+    #brokerView .qf-breakdown {
+      border:1px solid var(--qf-line); border-radius:11px;
+      background:linear-gradient(180deg,rgba(255,255,255,.022),rgba(255,255,255,.008));
+      overflow:hidden;
+    }
+    #brokerView .qf-breakdown-head {
+      display:flex; justify-content:space-between; align-items:center;
+      gap:14px; padding:18px 20px 15px;
+      border-bottom:1px solid var(--qf-line);
+    }
+    #brokerView .qf-breakdown-head h3 {
+      margin:5px 0 0; color:var(--text-main); font-size:1rem;
+      font-weight:680; letter-spacing:-.025em;
+    }
+    #brokerView .qf-breakdown-unit {
+      color:var(--text-muted); font-size:.67rem; white-space:nowrap;
+    }
+    #brokerView .qf-breakdown-list { padding:0 20px; }
+    #brokerView .qf-breakdown-row {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:18px; min-height:59px; border-bottom:1px solid var(--qf-line);
+    }
+    #brokerView .qf-breakdown-row:last-child { border-bottom:0; }
+    #brokerView .qf-breakdown-name {
+      display:flex; align-items:center; gap:11px;
+      color:var(--text-main); font-size:.81rem; font-weight:560;
+    }
+    #brokerView .qf-row-indicator { width:6px; height:6px; border-radius:2px; background:var(--qf-gold); }
+    #brokerView .qf-row-receivables { background:#7ba9d5; }
+    #brokerView .qf-row-blocked { background:#a78bca; }
+    #brokerView .qf-breakdown-value {
+      color:var(--text-main); text-align:right;
+      font:600 .82rem var(--mono); font-variant-numeric:tabular-nums;
+    }
+    #brokerView .qf-disclaimer {
+      display:flex; align-items:center; gap:10px; margin-top:14px;
+      padding:12px 15px; border:1px solid var(--qf-line);
+      border-radius:8px; color:var(--text-muted);
+      background:rgba(255,255,255,.014); font-size:.68rem; line-height:1.5;
+    }
+    #brokerView .qf-info-icon {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:16px; height:16px; flex:0 0 16px; border:1px solid var(--qf-gold);
+      border-radius:50%; color:var(--qf-gold); font:700 .65rem var(--sans);
+    }
+    @media (max-width:1050px) {
+      #brokerView .qf-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #brokerView .qf-available { grid-column:span 2; min-height:130px; }
+    }
+    @media (max-width:600px) {
+      #brokerView .qf-heading { align-items:flex-start; margin-bottom:17px; }
+      #brokerView .qf-currency { margin-top:2px; }
+      #brokerView .qf-metrics { gap:8px; }
+      #brokerView .qf-available,
+      #brokerView .qf-metric { min-height:122px; padding:14px; border-radius:9px; }
+      #brokerView .qf-available { min-height:126px; }
+      #brokerView .qf-available-value { margin:15px 0 11px; font-size:1.65rem; }
+      #brokerView .qf-metric-value { font-size:1.03rem; }
+      #brokerView .qf-breakdown-head { align-items:flex-start; padding:15px; }
+      #brokerView .qf-breakdown-list { padding:0 15px; }
+      #brokerView .qf-breakdown-row { min-height:54px; }
+      #brokerView .qf-breakdown-unit { font-size:.6rem; }
+      #brokerView .qf-disclaimer { align-items:flex-start; }
+    }
+    @media (max-width:360px) {
+      #brokerView .qf-metrics { grid-template-columns:1fr; }
+      #brokerView .qf-available { grid-column:auto; }
+    }
+
   </style>
 </head>
 <body>
@@ -3818,14 +3985,84 @@
     async function buildFunds() {
       const f = await brokerApi('fundlimit');
       if (!f || typeof f !== 'object') throw new Error('No funds data was returned.');
-      const avail = f.availabelBalance ?? f.availableBalance; // Dhan's field name may be spelled either way
-      const kpis = `<div class="brk-kpis">${brkKpi('Available balance', brkInr(avail))}${brkKpi('Withdrawable', brkInr(f.withdrawableBalance))}${brkKpi('Utilised margin', brkInr(f.utilizedAmount))}${brkKpi('Start-of-day limit', brkInr(f.sodLimit))}</div>`;
-      const detail = [
-        ['Collateral', brkInr(f.collateralAmount)],
-        ['Receivables', brkInr(f.receiveableAmount)],
-        ['Blocked for payout', brkInr(f.blockedPayoutAmount)],
-      ].map(([a, b]) => [brkEsc(a), brkEsc(b)]);
-      return kpis + '<div class="brk-section-title">Details</div>' + brkTable(['Item', 'Amount'], detail, [1]);
+
+      // Values are taken directly from the broker response. No demo figures or derived
+      // account statuses are introduced in this view.
+      const available = f.availabelBalance ?? f.availableBalance;
+      const metrics = [
+        { label: 'Withdrawable', value: f.withdrawableBalance, tone: 'blue', note: 'Available to withdraw' },
+        { label: 'Utilised margin', value: f.utilizedAmount, tone: 'violet', note: 'Margin currently in use' },
+        { label: 'Start-of-day limit', value: f.sodLimit, tone: 'green', note: 'Opening funds limit' }
+      ];
+
+      const metricCards = metrics.map(item => `
+        <article class="qf-metric qf-tone-${item.tone}">
+          <div class="qf-metric-top">
+            <span class="qf-metric-label">${brkEsc(item.label)}</span>
+            <span class="qf-metric-mark" aria-hidden="true"></span>
+          </div>
+          <div class="qf-metric-value">${brkEsc(brkInr(item.value))}</div>
+          <div class="qf-metric-note">${brkEsc(item.note)}</div>
+        </article>
+      `).join('');
+
+      const breakdown = [
+        { label: 'Collateral', value: f.collateralAmount, key: 'collateral' },
+        { label: 'Receivables', value: f.receiveableAmount, key: 'receivables' },
+        { label: 'Blocked for payout', value: f.blockedPayoutAmount, key: 'blocked' }
+      ].map(item => `
+        <div class="qf-breakdown-row">
+          <div class="qf-breakdown-name">
+            <span class="qf-row-indicator qf-row-${item.key}" aria-hidden="true"></span>
+            <span>${brkEsc(item.label)}</span>
+          </div>
+          <div class="qf-breakdown-value">${brkEsc(brkInr(item.value))}</div>
+        </div>
+      `).join('');
+
+      return `
+        <section class="qf-funds" aria-label="Funds and margin overview">
+          <div class="qf-heading">
+            <div>
+              <div class="qf-kicker">ACCOUNT OVERVIEW</div>
+              <h2 class="qf-title">Funds &amp; Margin</h2>
+              <p class="qf-subtitle">A clear view of your available funds and margin utilisation.</p>
+            </div>
+            <div class="qf-currency">INR <span>₹</span></div>
+          </div>
+
+          <div class="qf-metrics">
+            <article class="qf-available">
+              <div class="qf-available-top">
+                <span class="qf-available-label">AVAILABLE BALANCE</span>
+                <span class="qf-live-dot" aria-hidden="true"></span>
+              </div>
+              <div class="qf-available-value">${brkEsc(brkInr(available))}</div>
+              <div class="qf-available-foot">
+                <span class="qf-gold-rule" aria-hidden="true"></span>
+                <span>Broker-reported balance</span>
+              </div>
+            </article>
+            ${metricCards}
+          </div>
+
+          <section class="qf-breakdown">
+            <div class="qf-breakdown-head">
+              <div>
+                <div class="qf-kicker">ACCOUNT COMPONENTS</div>
+                <h3>Balance breakdown</h3>
+              </div>
+              <span class="qf-breakdown-unit">Amounts in INR (₹)</span>
+            </div>
+            <div class="qf-breakdown-list">${breakdown}</div>
+          </section>
+
+          <div class="qf-disclaimer">
+            <span class="qf-info-icon" aria-hidden="true">i</span>
+            <span>Figures are provided by your broker and may be delayed. For information only, not investment advice.</span>
+          </div>
+        </section>
+      `;
     }
 
     async function buildTrades() {
