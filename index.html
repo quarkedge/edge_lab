@@ -916,6 +916,27 @@
     #instView, #instView * { font-family: var(--sans) !important; letter-spacing: 0; }
     #instView h1, #instView h2, #instView h3, #instView h4 { font-weight: 700; letter-spacing: -0.2px; }
     #instView .inst-pnl, #instView .kpi-value, #instView .inst-chip .inst-pnl, #instView .ai-table td, #instView .day-pnl, #instView .trade-pnl-pill { font-family: var(--mono) !important; }
+      /* ===== Broker account (Dhan, read-only) ===== */
+    .view-tabs:has(.tab-broker) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 640px) { .view-tabs:has(.tab-broker) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .brk-section-title { font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); font-weight: 800; margin: 18px 2px 10px; }
+    .brk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .brk-kpi { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px; }
+    .brk-val { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; }
+    .brk-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-card); }
+    .brk-table { width: 100%; border-collapse: collapse; font-size: .8rem; min-width: 560px; }
+    .brk-table th { text-align: left; font-size: .66rem; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); font-weight: 700; white-space: nowrap; }
+    .brk-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+    .brk-table td.num, .brk-table th.num { text-align: right; font-family: var(--mono); }
+    .brk-table tr:last-child td { border-bottom: none; }
+    .brk-pos { color: var(--emerald); }
+    .brk-neg { color: var(--rose); }
+    .brk-empty { padding: 18px; text-align: center; color: var(--text-muted); font-size: .85rem; }
+    .brk-err { padding: 14px; border-radius: 10px; color: var(--amber); background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.35); font-size: .84rem; line-height: 1.5; }
+    .brk-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+    .brk-filter label { display: flex; flex-direction: column; gap: 4px; font-size: .7rem; color: var(--text-muted); font-weight: 600; }
+    .brk-filter input { min-width: 150px; }
+    .brk-loading { height: 60px; border-radius: 12px; background: linear-gradient(90deg, var(--bg-card) 25%, var(--border-subtle) 50%, var(--bg-card) 75%); background-size: 200% 100%; animation: skel 1.2s infinite; }
   </style>
 </head>
 <body>
@@ -1112,6 +1133,7 @@
         <button type="button" class="view-tab tab-perf active" id="tabPerf" onclick="setView('perf')">Performance</button>
         <button type="button" class="view-tab tab-inst" id="tabInst" onclick="setView('inst')">Instruments</button>
         <button type="button" class="view-tab tab-news" onclick="setView('news')">News</button>
+        <button type="button" class="view-tab tab-broker" onclick="setView('broker')">Account</button>
         <button type="button" class="view-tab tab-about" onclick="setView('about')">About</button>
       </div>
 
@@ -1174,6 +1196,7 @@
         <button type="button" class="view-tab tab-perf active" onclick="setView('perf')">Performance</button>
         <button type="button" class="view-tab tab-inst" onclick="setView('inst')">Instruments</button>
         <button type="button" class="view-tab tab-news" onclick="setView('news')">News</button>
+        <button type="button" class="view-tab tab-broker" onclick="setView('broker')">Account</button>
         <button type="button" class="view-tab tab-about" onclick="setView('about')">About</button>
       </div>
       <div class="header-bar">
@@ -1421,6 +1444,37 @@
         </div>
         <div class="news-list" id="newsList"></div>
         <p class="news-foot">Headlines come from Google News (India edition) and open on the publisher's site. Similar stories are merged. Lists refresh after 20 minutes. Market status ignores exchange holidays. For information only, not investment advice.</p>
+      </section>
+      <section id="brokerView" style="display:none;">
+        <div class="news-top">
+          <span class="ai-sub">Read-only view of your broker account. Your broker token stays on the server and never reaches this page.</span>
+          <button type="button" class="nav-btn-ghost" onclick="brokerRefresh()">⟳ Refresh</button>
+        </div>
+        <div class="inst-subtabs">
+          <button type="button" class="sub-tab active" data-bt="portfolio" onclick="setBrokerTab('portfolio')">Portfolio &amp; Positions</button>
+          <button type="button" class="sub-tab" data-bt="funds" onclick="setBrokerTab('funds')">Funds &amp; Margin</button>
+          <button type="button" class="sub-tab" data-bt="trades" onclick="setBrokerTab('trades')">Past Trades</button>
+          <button type="button" class="sub-tab" data-bt="ledger" onclick="setBrokerTab('ledger')">Ledger</button>
+        </div>
+        <div class="brk-pane" id="bp-portfolio"><div class="brk-body"></div></div>
+        <div class="brk-pane" id="bp-funds" style="display:none;"><div class="brk-body"></div></div>
+        <div class="brk-pane" id="bp-trades" style="display:none;">
+          <div class="brk-filter">
+            <label>From<input type="date" id="trFrom"></label>
+            <label>To<input type="date" id="trTo"></label>
+            <button type="button" class="nav-btn-ghost" onclick="loadBrokerTab('trades')">Load trades</button>
+          </div>
+          <div class="brk-body"></div>
+        </div>
+        <div class="brk-pane" id="bp-ledger" style="display:none;">
+          <div class="brk-filter">
+            <label>From<input type="date" id="lgFrom"></label>
+            <label>To<input type="date" id="lgTo"></label>
+            <button type="button" class="nav-btn-ghost" onclick="loadBrokerTab('ledger')">Load ledger</button>
+          </div>
+          <div class="brk-body"></div>
+        </div>
+        <p class="news-foot">Figures come from your broker and may lag live prices. For information only, not investment advice.</p>
       </section>
     </main>
   </div>
@@ -2666,7 +2720,7 @@
 
     function setView(v) {
       currentView = v;
-      const perf = v === 'perf', inst = v === 'inst', news = v === 'news', about = v === 'about', tools = v === 'tools', learn = v === 'learn';
+      const perf = v === 'perf', inst = v === 'inst', news = v === 'news', about = v === 'about', tools = v === 'tools', learn = v === 'learn', broker = v === 'broker';
       el('learnView').style.display = learn ? 'block' : 'none';
       el('aboutView').style.display = about ? 'block' : 'none';
       document.querySelectorAll('.tab-about').forEach(b => b.classList.toggle('active', about));
@@ -2679,14 +2733,17 @@
       document.querySelectorAll('.discipline-box, .leak-tracker').forEach(n => n.style.display = perf ? 'none' : '');
       el('instView').style.display = inst ? 'block' : 'none';
       el('newsView').style.display = news ? 'block' : 'none';
+      el('brokerView').style.display = broker ? 'block' : 'none';
       document.querySelectorAll('.tab-perf').forEach(b => b.classList.toggle('active', perf));
       document.querySelectorAll('.tab-inst').forEach(b => b.classList.toggle('active', inst));
       document.querySelectorAll('.tab-news').forEach(b => b.classList.toggle('active', news));
-      el('viewHeading').textContent = perf ? 'Performance Matrix' : inst ? 'Instrument Calendar' : about ? 'About Quark' : tools ? 'Tools' : learn ? 'Learning Centre' : 'Market News';
-      document.querySelector('.month-selector').style.display = (news || about || learn) ? 'none' : '';
+      document.querySelectorAll('.tab-broker').forEach(b => b.classList.toggle('active', broker));
+      el('viewHeading').textContent = perf ? 'Performance Matrix' : inst ? 'Instrument Calendar' : about ? 'About Quark' : tools ? 'Tools' : learn ? 'Learning Centre' : broker ? 'Broker account' : 'Market News';
+      document.querySelector('.month-selector').style.display = (news || about || learn || broker) ? 'none' : '';
       if (tools) tvOpenTools();
       if (inst) renderInstruments();
       if (news) { renderNewsCats(); updateMarketStatus(); loadNews(false); }
+      if (broker) setBrokerTab(brokerTab);
     }
 
     function selectInstrument(key) { instSelected = key; renderInstruments(); }
@@ -2859,6 +2916,7 @@
       if (target === 'news') setView('news');
       if (target === 'tools') openPicker();
       if (target === 'learn') setView('learn');
+      if (target === 'broker') setView('broker');
       if (target === 'about') setView('about');
       if (target === 'sites') { if (currentView === 'perf') setView('inst'); setTimeout(() => { el('platformsCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); openSiteForm(); }, 450); }
       document.getElementById('workspace').scrollIntoView({ behavior: 'smooth' });
@@ -3630,6 +3688,191 @@
         }, 9000);
       });
     }
+    /* ===== Broker account: Portfolio, Funds, Past trades, Ledger (read-only, via secure proxy) ===== */
+    // After you deploy dhan-proxy-worker.js, paste its URL here (no trailing slash).
+    const DHAN_PROXY_URL = '';
+    let brokerTab = 'portfolio';
+    let brokerUserKey = null;
+    const brokerLoaded = {};
+
+    function brkEsc(s) {
+      return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function brkHas(v) { return v !== null && v !== undefined && v !== '' && !isNaN(Number(v)); }
+    function brkInr(v) { return brkHas(v) ? '₹' + Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'; }
+    function brkQty(v) { return brkHas(v) ? Number(v).toLocaleString('en-IN', { maximumFractionDigits: 4 }) : '—'; }
+    function brkSign(v) { return !brkHas(v) || Number(v) === 0 ? '' : Number(v) > 0 ? 'brk-pos' : 'brk-neg'; }
+    function brkCell(text, cls = '') { return `<span class="${cls}">${brkEsc(text)}</span>`; }
+    function brkIso(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+    function brkBody(name) { return document.querySelector(`#bp-${name} .brk-body`); }
+    function brkKpi(label, value, cls = '') {
+      return `<div class="brk-kpi"><div class="kpi-label">${brkEsc(label)}</div><div class="brk-val ${cls}">${brkEsc(value)}</div></div>`;
+    }
+    // rows hold ready-made (already escaped) cell HTML
+    function brkTable(headers, rows, numCols = []) {
+      if (!rows.length) return '<div class="brk-empty">Nothing to show for this period.</div>';
+      const th = headers.map((h, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${brkEsc(h)}</th>`).join('');
+      const body = rows.map(r => `<tr>${r.map((c, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('');
+      return `<div class="brk-wrap"><table class="brk-table"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+    function brkEnsureRange(prefix) {
+      const from = document.getElementById(prefix + 'From'), to = document.getElementById(prefix + 'To');
+      if (!to.value) to.value = brkIso(new Date());
+      if (!from.value) { const d = new Date(); d.setDate(d.getDate() - 30); from.value = brkIso(d); }
+    }
+    function brkReadRange(prefix) {
+      brkEnsureRange(prefix);
+      const from = document.getElementById(prefix + 'From').value;
+      const to = document.getElementById(prefix + 'To').value;
+      if (from > to) throw new Error('The "From" date must be before the "To" date.');
+      return { from, to };
+    }
+
+    async function brokerApi(route) {
+      if (!DHAN_PROXY_URL) throw new Error('Broker connection is not set up yet. The site owner needs to deploy the proxy and set DHAN_PROXY_URL.');
+      if (!authToken) throw new Error('Sign in to see your broker account.');
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const res = await fetch(`${DHAN_PROXY_URL}/${route}`, { headers: { Authorization: 'Bearer ' + authToken }, cache: 'no-store', signal: ctrl.signal });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error((body && (body.errorMessage || body.error)) || `Request failed (${res.status}).`);
+        return body;
+      } catch (e) {
+        if (e.name === 'AbortError') throw new Error('The broker took too long to respond. Try again.');
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
+
+    async function buildPortfolio() {
+      const [positions, holdings] = await Promise.all([brokerApi('positions'), brokerApi('holdings')]);
+      const pos = Array.isArray(positions) ? positions : [];
+      const hold = Array.isArray(holdings) ? holdings : [];
+      const unreal = pos.reduce((s, p) => s + (Number(p.unrealizedProfit) || 0), 0);
+      const real = pos.reduce((s, p) => s + (Number(p.realizedProfit) || 0), 0);
+      const costValue = hold.reduce((s, h) => s + (Number(h.totalQty) || 0) * (Number(h.avgCostPrice) || 0), 0);
+      const kpis = `<div class="brk-kpis">${brkKpi('Open positions', pos.length)}${brkKpi('Unrealised P&L', brkInr(unreal), brkSign(unreal))}${brkKpi('Realised P&L', brkInr(real), brkSign(real))}${brkKpi('Holdings at cost', brkInr(costValue))}</div>`;
+
+      const posRows = pos.map(p => [
+        brkEsc(p.tradingSymbol || p.securityId || '—'),
+        brkEsc(p.productType || '—'),
+        brkEsc(brkQty(p.netQty)),
+        brkEsc(brkInr(p.buyAvg)),
+        brkEsc(brkInr(p.sellAvg)),
+        brkCell(brkInr(p.realizedProfit), brkSign(p.realizedProfit)),
+        brkCell(brkInr(p.unrealizedProfit), brkSign(p.unrealizedProfit)),
+      ]);
+      const holdRows = hold.map(h => {
+        const ltp = h.lastTradedPrice;
+        const pnl = brkHas(ltp) && brkHas(h.avgCostPrice) && brkHas(h.totalQty) ? (Number(ltp) - Number(h.avgCostPrice)) * Number(h.totalQty) : null;
+        return [
+          brkEsc(h.tradingSymbol || h.isin || '—'),
+          brkEsc(brkQty(h.totalQty)),
+          brkEsc(brkQty(h.availableQty)),
+          brkEsc(brkInr(h.avgCostPrice)),
+          brkEsc(brkInr(ltp)),
+          brkCell(brkInr(pnl), brkSign(pnl)),
+        ];
+      });
+      return kpis
+        + '<div class="brk-section-title">Open positions</div>'
+        + brkTable(['Symbol', 'Product', 'Net qty', 'Buy avg', 'Sell avg', 'Realised', 'Unrealised'], posRows, [2, 3, 4, 5, 6])
+        + '<div class="brk-section-title">Holdings</div>'
+        + brkTable(['Symbol', 'Total qty', 'Available', 'Avg cost', 'LTP', 'P&L'], holdRows, [1, 2, 3, 4, 5]);
+    }
+
+    async function buildFunds() {
+      const f = await brokerApi('fundlimit');
+      if (!f || typeof f !== 'object') throw new Error('No funds data was returned.');
+      const avail = f.availabelBalance ?? f.availableBalance; // Dhan's field name may be spelled either way
+      const kpis = `<div class="brk-kpis">${brkKpi('Available balance', brkInr(avail))}${brkKpi('Withdrawable', brkInr(f.withdrawableBalance))}${brkKpi('Utilised margin', brkInr(f.utilizedAmount))}${brkKpi('Start-of-day limit', brkInr(f.sodLimit))}</div>`;
+      const detail = [
+        ['Collateral', brkInr(f.collateralAmount)],
+        ['Receivables', brkInr(f.receiveableAmount)],
+        ['Blocked for payout', brkInr(f.blockedPayoutAmount)],
+      ].map(([a, b]) => [brkEsc(a), brkEsc(b)]);
+      return kpis + '<div class="brk-section-title">Details</div>' + brkTable(['Item', 'Amount'], detail, [1]);
+    }
+
+    async function buildTrades() {
+      const { from, to } = brkReadRange('tr');
+      let all = [];
+      for (let page = 0; page < 10; page++) {
+        const chunk = await brokerApi(`trades/${from}/${to}/${page}`);
+        if (!Array.isArray(chunk) || !chunk.length) break;
+        all = all.concat(chunk);
+      }
+      const sideSum = side => all
+        .filter(t => String(t.transactionType || '').toUpperCase() === side)
+        .reduce((s, t) => s + (Number(t.tradedQuantity ?? t.quantity) || 0) * (Number(t.tradedPrice) || 0), 0);
+      const kpis = `<div class="brk-kpis">${brkKpi('Trades', all.length)}${brkKpi('Buy value', brkInr(sideSum('BUY')))}${brkKpi('Sell value', brkInr(sideSum('SELL')))}</div>`;
+      const rows = all.map(t => {
+        const qty = t.tradedQuantity ?? t.quantity;
+        const price = t.tradedPrice;
+        const value = brkHas(qty) && brkHas(price) ? Number(qty) * Number(price) : null;
+        const side = String(t.transactionType || '').toUpperCase();
+        const when = t.createTime || t.exchangeTime || '';
+        return { when, cells: [
+          brkEsc(when || '—'),
+          brkEsc(t.tradingSymbol || '—'),
+          brkCell(side || '—', side === 'BUY' ? 'brk-pos' : side === 'SELL' ? 'brk-neg' : ''),
+          brkEsc(brkQty(qty)),
+          brkEsc(brkInr(price)),
+          brkEsc(brkInr(value)),
+          brkEsc(t.productType || '—'),
+        ] };
+      }).sort((a, b) => String(b.when).localeCompare(String(a.when)));
+      return kpis + brkTable(['Time', 'Symbol', 'Side', 'Qty', 'Price', 'Value', 'Product'], rows.map(r => r.cells), [3, 4, 5]);
+    }
+
+    async function buildLedger() {
+      const { from, to } = brkReadRange('lg');
+      const list = await brokerApi(`ledger?from-date=${from}&to-date=${to}`);
+      const arr = Array.isArray(list) ? list : [];
+      const rows = arr.map(e => [
+        brkEsc(e.voucherdate || e.date || '—'),
+        brkEsc(e.narration || e.voucherdesc || '—'),
+        brkEsc(brkInr(e.debit)),
+        brkEsc(brkInr(e.credit)),
+        brkEsc(brkInr(e.runbal ?? e.balance)),
+      ]);
+      return brkTable(['Date', 'Narration', 'Debit', 'Credit', 'Balance'], rows, [2, 3, 4]);
+    }
+
+    const BROKER_LOADERS = { portfolio: buildPortfolio, funds: buildFunds, trades: buildTrades, ledger: buildLedger };
+
+    // Clear cached results when the signed-in user changes (e.g. after logout).
+    function brokerSyncUser() {
+      if (brokerUserKey === currentSessionUser) return;
+      brokerUserKey = currentSessionUser;
+      Object.keys(brokerLoaded).forEach(k => delete brokerLoaded[k]);
+    }
+
+    async function loadBrokerTab(name = brokerTab) {
+      brokerSyncUser();
+      const body = brkBody(name);
+      body.innerHTML = '<div class="brk-loading"></div>';
+      try {
+        body.innerHTML = await BROKER_LOADERS[name]();
+        brokerLoaded[name] = true;
+      } catch (e) {
+        body.innerHTML = `<div class="brk-err">${brkEsc(e.message || 'Could not load this data.')}</div>`;
+        brokerLoaded[name] = false;
+      }
+    }
+
+    function setBrokerTab(name) {
+      brokerTab = name;
+      ['portfolio', 'funds', 'trades', 'ledger'].forEach(t => {
+        document.getElementById('bp-' + t).style.display = t === name ? 'block' : 'none';
+      });
+      document.querySelectorAll('[data-bt]').forEach(b => b.classList.toggle('active', b.dataset.bt === name));
+      brokerSyncUser();
+      if (!brokerLoaded[name]) loadBrokerTab(name);
+    }
+
+    function brokerRefresh() { loadBrokerTab(brokerTab); }
+
     setView('perf');
     renderMarketPulse();
 
