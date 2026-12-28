@@ -1260,6 +1260,69 @@
       #bp-portfolio .brk-table th, #bp-portfolio .brk-table td { padding: 12px; }
     }
 
+    /* ===== Portfolio & Positions: match Quark dashboard reference (portfolio tab only) ===== */
+    #bp-portfolio { --pf-stroke: rgba(255,255,255,.08); --pf-card: #0e1117; --pf-gold: #d4af37; }
+    #brokerView .inst-subtabs { gap: 30px; margin-bottom: 26px; border-bottom: 1px solid var(--pf-stroke); }
+    #brokerView .sub-tab {
+      padding: 14px 2px; font-size: .92rem; letter-spacing: 0; text-transform: none;
+      font-weight: 500; color: #8b95a3; border-bottom: 2px solid transparent;
+    }
+    #brokerView .sub-tab:hover { color: #e5e9f0; }
+    #brokerView .sub-tab.active { color: #f5f7fa; border-bottom: 2px solid var(--pf-gold); }
+
+    #bp-portfolio .brk-kpis { gap: 14px; margin-bottom: 22px; }
+    #bp-portfolio .brk-kpi {
+      background: var(--pf-card); border: 1px solid var(--pf-stroke); border-radius: 14px;
+      min-height: 118px; padding: 20px 22px; gap: 12px;
+    }
+    #bp-portfolio .brk-kpi:first-child {
+      border: 1px solid rgba(212,175,55,.6);
+      background: linear-gradient(160deg, rgba(212,175,55,.14), var(--pf-card) 70%);
+      box-shadow: 0 0 28px rgba(212,175,55,.10);
+    }
+    #bp-portfolio .brk-kpi:last-child {
+      border: 1px solid rgba(40,197,139,.35);
+      background: linear-gradient(160deg, rgba(40,197,139,.12), var(--pf-card) 70%);
+    }
+    #bp-portfolio .brk-kpi .kpi-label {
+      color: #9aa4b2; font-size: .84rem; font-weight: 500; letter-spacing: 0; text-transform: none;
+    }
+    #bp-portfolio .brk-kpi:first-child .kpi-label { color: #e6cd87; }
+    #bp-portfolio .brk-val {
+      font-family: var(--sans, Inter, sans-serif); font-weight: 600;
+      font-size: clamp(1.3rem, 2.4vw, 1.75rem); letter-spacing: -.02em; color: #f5f7fa;
+    }
+    #bp-portfolio .brk-val.brk-pos { color: #28c58b; }
+    #bp-portfolio .brk-val.brk-neg { color: #f06b70; }
+
+    #bp-portfolio .brk-section-title {
+      display: flex; align-items: center; gap: 10px; margin: 26px 0 14px;
+      color: #f5f7fa; font-size: 1.02rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+    }
+    #bp-portfolio .brk-section-title::after { display: none; }
+
+    #bp-portfolio .brk-wrap {
+      background: var(--pf-card); border: 1px solid var(--pf-stroke); border-radius: 14px;
+    }
+    #bp-portfolio .brk-table th {
+      color: #8b95a3; font-size: .8rem; font-weight: 500; letter-spacing: 0; text-transform: none;
+      padding: 14px 16px; background: transparent; border-bottom: 1px solid var(--pf-stroke);
+    }
+    #bp-portfolio .brk-table td {
+      font-family: var(--sans, Inter, sans-serif); font-size: .9rem; color: #e5e9f0;
+      padding: 15px 16px; border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    #bp-portfolio .brk-table td:first-child { font-weight: 600; color: #f5f7fa; }
+    #bp-portfolio .brk-table tbody tr:hover td { background: rgba(212,175,55,.05); }
+    #bp-portfolio .brk-table button {
+      background: transparent; color: var(--pf-gold); border: 1px solid rgba(212,175,55,.55);
+      border-radius: 8px; padding: 6px 16px; font-size: .8rem; font-weight: 600; cursor: pointer;
+      transition: background .18s ease;
+    }
+    #bp-portfolio .brk-table button:hover { background: rgba(212,175,55,.12); }
+
+    #brokerView .news-foot { border-top: 1px solid var(--pf-stroke); }
+
 </style>
 </head>
 <body>
