@@ -3657,7 +3657,7 @@
       else { pill.classList.add('closed'); txt.textContent = weekday && mins < 540 ? 'NSE closed · pre-open 9:00 AM IST' : 'NSE closed · next session 9:15 AM IST'; }
     }
     nseStatus(); setInterval(nseStatus, 60000);
-    calcPosition(); calcRR(); calcOptions();
+    document.addEventListener('DOMContentLoaded', () => { calcPosition(); calcRR(); calcOptions(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { tvCloseFull(); closeCalFull(); closeCalcFull(); closePicker(); closeToolFull(); } });
 
     // Performance-page chart (NIFTY)
