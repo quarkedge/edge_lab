@@ -1260,70 +1260,60 @@
       #bp-portfolio .brk-table th, #bp-portfolio .brk-table td { padding: 12px; }
     }
 
-    /* ===== Portfolio & Positions: match Quark dashboard reference (portfolio tab only) ===== */
-    #bp-portfolio { --pf-stroke: rgba(255,255,255,.08); --pf-card: #0e1117; --pf-gold: #d4af37; }
-    #brokerView .inst-subtabs { gap: 30px; margin-bottom: 26px; border-bottom: 1px solid var(--pf-stroke); }
-    #brokerView .sub-tab {
-      padding: 14px 2px; font-size: .92rem; letter-spacing: 0; text-transform: none;
-      font-weight: 500; color: #8b95a3; border-bottom: 2px solid transparent;
-    }
-    #brokerView .sub-tab:hover { color: #e5e9f0; }
-    #brokerView .sub-tab.active { color: #f5f7fa; border-bottom: 2px solid var(--pf-gold); }
 
-    #bp-portfolio .brk-kpis { gap: 14px; margin-bottom: 22px; }
-    #bp-portfolio .brk-kpi {
-      background: var(--pf-card); border: 1px solid var(--pf-stroke); border-radius: 14px;
-      min-height: 118px; padding: 20px 22px; gap: 12px;
-    }
-    #bp-portfolio .brk-kpi:first-child {
-      border: 1px solid rgba(212,175,55,.6);
-      background: linear-gradient(160deg, rgba(212,175,55,.14), var(--pf-card) 70%);
-      box-shadow: 0 0 28px rgba(212,175,55,.10);
-    }
-    #bp-portfolio .brk-kpi:last-child {
-      border: 1px solid rgba(40,197,139,.35);
-      background: linear-gradient(160deg, rgba(40,197,139,.12), var(--pf-card) 70%);
-    }
-    #bp-portfolio .brk-kpi .kpi-label {
-      color: #9aa4b2; font-size: .84rem; font-weight: 500; letter-spacing: 0; text-transform: none;
-    }
-    #bp-portfolio .brk-kpi:first-child .kpi-label { color: #e6cd87; }
-    #bp-portfolio .brk-val {
-      font-family: var(--sans, Inter, sans-serif); font-weight: 600;
-      font-size: clamp(1.3rem, 2.4vw, 1.75rem); letter-spacing: -.02em; color: #f5f7fa;
-    }
-    #bp-portfolio .brk-val.brk-pos { color: #28c58b; }
-    #bp-portfolio .brk-val.brk-neg { color: #f06b70; }
-
-    #bp-portfolio .brk-section-title {
-      display: flex; align-items: center; gap: 10px; margin: 26px 0 14px;
-      color: #f5f7fa; font-size: 1.02rem; font-weight: 600; letter-spacing: 0; text-transform: none;
-    }
-    #bp-portfolio .brk-section-title::after { display: none; }
-
-    #bp-portfolio .brk-wrap {
-      background: var(--pf-card); border: 1px solid var(--pf-stroke); border-radius: 14px;
-    }
-    #bp-portfolio .brk-table th {
-      color: #8b95a3; font-size: .8rem; font-weight: 500; letter-spacing: 0; text-transform: none;
-      padding: 14px 16px; background: transparent; border-bottom: 1px solid var(--pf-stroke);
-    }
-    #bp-portfolio .brk-table td {
-      font-family: var(--sans, Inter, sans-serif); font-size: .9rem; color: #e5e9f0;
-      padding: 15px 16px; border-bottom: 1px solid rgba(255,255,255,.05);
-    }
-    #bp-portfolio .brk-table td:first-child { font-weight: 600; color: #f5f7fa; }
-    #bp-portfolio .brk-table tbody tr:hover td { background: rgba(212,175,55,.05); }
-    #bp-portfolio .brk-table button {
-      background: transparent; color: var(--pf-gold); border: 1px solid rgba(212,175,55,.55);
-      border-radius: 8px; padding: 6px 16px; font-size: .8rem; font-weight: 600; cursor: pointer;
-      transition: background .18s ease;
-    }
-    #bp-portfolio .brk-table button:hover { background: rgba(212,175,55,.12); }
-
-    #brokerView .news-foot { border-top: 1px solid var(--pf-stroke); }
-
-</style>
+    /* ===== Sidebar + portfolio dashboard ===== */
+    .copilot-sidebar-card[hidden]{display:none}
+    .qnav{display:flex;flex-direction:column;gap:4px;margin-bottom:16px}
+    .qn-item{display:flex;align-items:center;gap:14px;width:100%;padding:11px 14px;background:none;border:0;border-left:3px solid transparent;border-radius:6px;color:var(--text-muted);font:600 .86rem inherit;font-family:inherit;text-align:left;cursor:pointer;list-style:none}
+    .qn-item svg{width:19px;height:19px;flex:none}
+    .qn-item::-webkit-details-marker{display:none}
+    summary.qn-item::after{content:"▾";margin-left:auto}
+    details[open]>summary.qn-item::after{content:"▴"}
+    .qn-item:hover{color:var(--text-main)}
+    .qn-item.active{color:var(--text-main);border-left-color:var(--gold);background:rgba(212,175,55,.14)}
+    .qn-sub{display:flex;flex-direction:column;padding-left:36px;gap:2px}
+    .qn-sub>*{background:none;border:0;border-radius:8px;padding:9px 12px;color:var(--text-muted);font-family:inherit;font-size:.82rem;text-align:left;text-decoration:none;cursor:pointer}
+    .qn-sub>.active{color:var(--gold);background:rgba(212,175,55,.12)}
+    .qn-item:focus-visible,.qn-sub>:focus-visible{outline:2px solid var(--gold)}
+    @media (max-width:1000px){.qnav{display:none}}
+    .pf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+    .pf-card,.pf-panel{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:14px;padding:18px}
+    .pf-card:first-child{border-color:var(--gold);background:linear-gradient(135deg,rgba(212,175,55,.18),transparent 70%),var(--bg-card)}
+    .pf-label,.pf-note{font-size:.78rem;color:var(--text-muted)}
+    .pf-value{font-size:1.5rem;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums}
+    .pf-panel{margin-bottom:16px}
+    .pf-panel h3{font-size:1rem;margin-bottom:14px}
+    .pf-panel .brk-wrap{border:0;background:none}
+    .pf-alloc{display:flex;flex-wrap:wrap;gap:36px;align-items:center}
+    .pf-donut{width:170px;aspect-ratio:1;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 57%,#000 58%);mask:radial-gradient(circle,transparent 57%,#000 58%)}
+    .pf-legend{flex:1;min-width:220px;max-width:360px}
+    .pf-legend div{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:.85rem}
+    .pf-legend i{width:11px;height:11px;border-radius:50%}
+    .pf-legend b{margin-left:auto}
+  
+    /* Portfolio screen, matched to the reference design */
+    :root:not([data-theme="light"]) main.pf-mode{background:#0d0e12;--bg-card:#17181e;--bg-surface:#17181e;--border-subtle:#2b2c34;--text-muted:#a2a3ad;--gold:#d9b35b}
+    main.pf-mode>.header-bar{display:none}
+    main.pf-mode #brokerView{background-image:none;padding-top:0}
+    main.pf-mode #brokerView .news-top{border:0;margin:0;padding:0;justify-content:flex-end}
+    main.pf-mode #brokerView .news-top .ai-sub{display:none}
+    main.pf-mode #brokerView .sub-tab{font-size:.95rem;letter-spacing:0;text-transform:none;padding:14px 22px}
+    main.pf-mode #brokerView .sub-tab.active{border-bottom:3px solid var(--gold)}
+    .pf-head h2{font-family:Georgia,'Times New Roman',serif;font-size:2.2rem;margin-bottom:6px}
+    .pf-head p{color:var(--text-muted);margin-bottom:22px}
+    .pf-cards{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+    .pf-card{display:flex;gap:16px;align-items:flex-start;min-height:132px}
+    .pf-card:last-child{border-color:rgba(16,185,129,.35);background:linear-gradient(135deg,rgba(16,185,129,.14),transparent 80%),var(--bg-card)}
+    .pf-ico{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:rgba(127,127,127,.14);color:var(--gold)}
+    .pf-ico svg{width:26px;height:26px}
+    .pf-label{font-size:.9rem}.pf-value{font-size:1.6rem;color:var(--text-main)}
+    .pf-value.brk-pos{color:var(--emerald)}.pf-value.brk-neg{color:var(--rose)}
+    .pf-warn{margin-bottom:14px;padding:14px}
+    main.pf-mode #brokerView .brk-wrap,main.pf-mode #brokerView .brk-table td{background:transparent}
+    main.pf-mode #brokerView .brk-wrap{border:0}
+    main.pf-mode #brokerView .brk-table th{font-size:.82rem;letter-spacing:0;text-transform:none}
+    main.pf-mode #brokerView .brk-table td{font-family:var(--sans);font-size:.88rem}
+  </style>
 </head>
 <body>
 
@@ -1515,13 +1505,7 @@
       </div>
 
       
-      <div class="view-tabs">
-        <button type="button" class="view-tab tab-perf active" id="tabPerf" onclick="setView('perf')">Performance</button>
-        <button type="button" class="view-tab tab-inst" id="tabInst" onclick="setView('inst')">Instruments</button>
-        <button type="button" class="view-tab tab-news" onclick="setView('news')">News</button>
-        <button type="button" class="view-tab tab-broker" onclick="setView('broker')">Account</button>
-        <button type="button" class="view-tab tab-about" onclick="setView('about')">About</button>
-      </div>
+      <nav class="qnav" aria-label="Main"><button type="button" class="qn-item" data-qn="perf" onclick="qnGo('perf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Dashboard</span></button><details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Markets</span></summary><div class="qn-sub"><a href="https://www.nseindia.com/market-data/live-equity-market" target="_blank" rel="noopener">Indian Equities</a><a href="https://www.tradingview.com/markets/cryptocurrencies/" target="_blank" rel="noopener">Crypto</a><a href="https://www.tradingview.com/markets/currencies/" target="_blank" rel="noopener">Forex</a><a href="https://www.tradingview.com/markets/futures/" target="_blank" rel="noopener">Futures</a></div></details><button type="button" class="qn-item" data-qn="inst" onclick="qnGo('inst')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Instruments</span></button><button type="button" class="qn-item" data-qn="cal" onclick="qnGo('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Calendar</span></button><button type="button" class="qn-item" data-qn="news" onclick="qnGo('news')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg><span>News</span></button><details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg><span>Portfolio</span></summary><div class="qn-sub"><button type="button" data-qn="bt-portfolio" onclick="qnGo('broker','portfolio')">Positions</button><button type="button" data-qn="bt-funds" onclick="qnGo('broker','funds')">Funds &amp; Margin</button><button type="button" data-qn="bt-trades" onclick="qnGo('broker','trades')">Past Trades</button><button type="button" data-qn="bt-ledger" onclick="qnGo('broker','ledger')">Ledger</button></div></details><button type="button" class="qn-item" data-qn="tools" onclick="openPicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a4 4 0 005 5l-9 9-4-4 9-9z"/></svg><span>Tools</span></button><button type="button" class="qn-item" data-qn="audit" onclick="el('openAiReportBtn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg><span>AI Edge Audit</span></button><button type="button" class="qn-item" data-qn="learn" onclick="qnGo('learn')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c4 3 8 3 12 0v-5"/></svg><span>Learning Centre</span></button><button type="button" class="qn-item" data-qn="about" onclick="qnGo('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01"/></svg><span>About</span></button></nav>
 
       <!-- Clean Profile & Dropdown Section -->
       <div class="user-profile-wrapper" id="profileWrapper">
@@ -1548,7 +1532,7 @@
         <input type="file" id="avatarFileInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)" />
       </div>
 
-      <div class="copilot-sidebar-card">
+      <div class="copilot-sidebar-card" hidden>
         <div class="copilot-badge">✨ AI Edge Audit</div>
         <p>Autonomous scan of execution leaks, playbook expectancy, and discipline score.</p>
         <button class="btn-ai-trigger" id="openAiReportBtn">Generate Audit</button>
@@ -1842,6 +1826,7 @@
           <button type="button" class="sub-tab" data-bt="trades" onclick="setBrokerTab('trades')">Past Trades</button>
           <button type="button" class="sub-tab" data-bt="ledger" onclick="setBrokerTab('ledger')">Ledger</button>
         </div>
+        <div class="pf-head" id="pfHead"><h2>Portfolio &amp; Positions</h2><p>Track your holdings, positions and overall portfolio performance.</p></div>
         <div class="brk-pane" id="bp-portfolio"><div class="brk-body"></div></div>
         <div class="brk-pane" id="bp-funds" style="display:none;"><div class="brk-body"></div></div>
         <div class="brk-pane" id="bp-trades" style="display:none;">
@@ -4131,40 +4116,59 @@
     }
 
     async function buildPortfolio() {
-      const [positions, holdings] = await Promise.all([brokerApi('positions'), brokerApi('holdings')]);
+      const results = await Promise.allSettled([brokerApi('positions'), brokerApi('holdings'), brokerApi('fundlimit')]);
+      const [positions, holdings, funds] = results.map(r => r.status === 'fulfilled' ? r.value : null);
+      const failed = results.find(r => r.status === 'rejected');
+      const posOk = Array.isArray(positions), holdOk = Array.isArray(holdings);
       const pos = Array.isArray(positions) ? positions : [];
       const hold = Array.isArray(holdings) ? holdings : [];
-      const unreal = pos.reduce((s, p) => s + (Number(p.unrealizedProfit) || 0), 0);
-      const real = pos.reduce((s, p) => s + (Number(p.realizedProfit) || 0), 0);
-      const costValue = hold.reduce((s, h) => s + (Number(h.totalQty) || 0) * (Number(h.avgCostPrice) || 0), 0);
-      const kpis = `<div class="brk-kpis">${brkKpi('Open positions', pos.length)}${brkKpi('Unrealised P&L', brkInr(unreal), brkSign(unreal))}${brkKpi('Realised P&L', brkInr(real), brkSign(real))}${brkKpi('Holdings at cost', brkInr(costValue))}</div>`;
+      const f = funds || {};
+      const total = (list, fn) => list.reduce((s, x) => s + fn(x), 0);
+      const real = total(pos, p => Number(p.realizedProfit) || 0);
+      const unreal = total(pos, p => Number(p.unrealizedProfit) || 0);
+      // Market value is shown only if the broker sent a price for every holding.
+      const priced = hold.length > 0 && hold.every(h => brkHas(h.lastTradedPrice) && Number(h.lastTradedPrice) > 0);
+      const valueOf = h => (Number(h.totalQty) || 0) * (Number(priced ? h.lastTradedPrice : h.avgCostPrice) || 0);
+      const value = total(hold, valueOf);
+      const cost = total(hold, h => (Number(h.totalQty) || 0) * (Number(h.avgCostPrice) || 0));
+      const icon = d => `<span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></span>`;
+      const card = (d, label, val, note = '', cls = '') => `<article class="pf-card">${icon(d)}<div><div class="pf-label">${label}</div><div class="pf-value ${cls}">${brkEsc(val)}</div><div class="pf-note">${note}</div></div></article>`;
+      const gain = value - cost;
+      const used = f.utilizedAmount;
+      const usedNote = brkHas(used) && Number(f.sodLimit) > 0 ? `${(Number(used) / Number(f.sodLimit) * 100).toFixed(2)}% of start-of-day limit` : '';
+      const cards = card('M5 20v-6M12 20V9M19 20V4', priced || !holdOk ? 'Portfolio value' : 'Holdings at cost', brkInr(holdOk ? value : null),
+          priced && cost > 0 ? `<span class="${brkSign(gain)}">${brkEsc(brkInr(gain))} (${(gain / cost * 100).toFixed(2)}%)</span> on cost` : '')
+        + card('M3 7h17v12H3zM3 7l13-3v3M16 13h1', 'Available balance', brkInr(f.availabelBalance ?? f.availableBalance))
+        + card('M11 4a8 8 0 108 9h-8zM15 3v6h6', 'Used margin', brkInr(used), usedNote)
+        + card('M13 2L5 14h6l-1 8 8-12h-6z', 'Realised P&amp;L', brkInr(posOk ? real : null), posOk ? `Unrealised <span class="${brkSign(unreal)}">${brkEsc(brkInr(unreal))}</span>` : '', posOk ? brkSign(real) : '');
 
-      const posRows = pos.map(p => [
-        brkEsc(p.tradingSymbol || p.securityId || '—'),
-        brkEsc(p.productType || '—'),
-        brkEsc(brkQty(p.netQty)),
-        brkEsc(brkInr(p.buyAvg)),
-        brkEsc(brkInr(p.sellAvg)),
+      // Allocation by holding, built only from the holdings response.
+      const colors = ['#d4af37', '#4d8fd6', '#45b08c', '#8b6fd1', '#7b8494'];
+      const sorted = hold.map(h => ({ name: h.tradingSymbol || h.isin || '—', v: valueOf(h) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+      const parts = sorted.length > 5 ? sorted.slice(0, 4).concat({ name: 'Others', v: total(sorted.slice(4), x => x.v) }) : sorted;
+      let at = 0;
+      const stops = parts.map((p, i) => { const from = at; at += p.v / value * 100; return `${colors[i]} ${from}% ${at}%`; }).join(',');
+      const alloc = parts.length ? `<section class="pf-panel"><h3>Holdings allocation${priced ? '' : ' (at cost)'}</h3><div class="pf-alloc">
+        <div class="pf-donut" style="background:conic-gradient(${stops})" aria-hidden="true"></div>
+        <div class="pf-legend">${parts.map((p, i) => `<div><i style="background:${colors[i]}"></i>${brkEsc(p.name)}<b>${(p.v / value * 100).toFixed(1)}%</b></div>`).join('')}</div></div></section>` : '<section class="pf-panel"><h3>Holdings allocation</h3><div class="brk-empty">No holdings to show.</div></section>';
+
+      const posRows = pos.filter(p => Number(p.netQty) !== 0).map(p => [
+        brkEsc(p.tradingSymbol || p.securityId || '—'), brkEsc(p.productType || '—'), brkEsc(brkQty(p.netQty)),
+        brkEsc(brkInr(p.buyAvg)), brkEsc(brkInr(p.sellAvg)),
         brkCell(brkInr(p.realizedProfit), brkSign(p.realizedProfit)),
         brkCell(brkInr(p.unrealizedProfit), brkSign(p.unrealizedProfit)),
       ]);
       const holdRows = hold.map(h => {
         const ltp = h.lastTradedPrice;
-        const pnl = brkHas(ltp) && brkHas(h.avgCostPrice) && brkHas(h.totalQty) ? (Number(ltp) - Number(h.avgCostPrice)) * Number(h.totalQty) : null;
-        return [
-          brkEsc(h.tradingSymbol || h.isin || '—'),
-          brkEsc(brkQty(h.totalQty)),
-          brkEsc(brkQty(h.availableQty)),
-          brkEsc(brkInr(h.avgCostPrice)),
-          brkEsc(brkInr(ltp)),
-          brkCell(brkInr(pnl), brkSign(pnl)),
-        ];
+        const pnl = brkHas(ltp) && Number(ltp) > 0 && brkHas(h.avgCostPrice) && brkHas(h.totalQty) ? (Number(ltp) - Number(h.avgCostPrice)) * Number(h.totalQty) : null;
+        return [brkEsc(h.tradingSymbol || h.isin || '—'), brkEsc(brkQty(h.totalQty)), brkEsc(brkQty(h.availableQty)),
+          brkEsc(brkInr(h.avgCostPrice)), brkEsc(brkInr(ltp)), brkCell(brkInr(pnl), brkSign(pnl))];
       });
-      return kpis
-        + '<div class="brk-section-title">Open positions</div>'
-        + brkTable(['Symbol', 'Product', 'Net qty', 'Buy avg', 'Sell avg', 'Realised', 'Unrealised'], posRows, [2, 3, 4, 5, 6])
-        + '<div class="brk-section-title">Holdings</div>'
-        + brkTable(['Symbol', 'Total qty', 'Available', 'Avg cost', 'LTP', 'P&L'], holdRows, [1, 2, 3, 4, 5]);
+      const panel = (title, table) => `<section class="pf-panel"><h3>${title}</h3>${table}</section>`;
+      const warn = failed ? `<div class="brk-err pf-warn">${brkEsc(failed.reason.message || 'Could not load some data.')}</div>` : '';
+      return warn + `<div class="pf-cards">${cards}</div>` + alloc
+        + panel('Current positions', brkTable(['Symbol', 'Product', 'Net qty', 'Buy avg', 'Sell avg', 'Realised', 'Unrealised'], posRows, [2, 3, 4, 5, 6]))
+        + panel('Holdings', brkTable(['Symbol', 'Total qty', 'Available', 'Avg cost', 'LTP', 'P&L'], holdRows, [1, 2, 3, 4, 5]));
     }
 
     async function buildFunds() {
@@ -4328,6 +4332,36 @@
     }
 
     function brokerRefresh() { loadBrokerTab(brokerTab); }
+
+    /* Sidebar: open the chosen screen at the top and highlight it */
+    function qnMark(key) {
+      document.querySelectorAll('[data-qn]').forEach(b => b.classList.toggle('active', b.dataset.qn === key));
+    }
+    const qnSetView = setView;
+    setView = function (v) {
+      qnSetView(v);
+      document.querySelector('.app-workspace > main').classList.toggle('pf-mode', v === 'broker');
+      document.querySelectorAll('.app-workspace > main > [id^="home"]').forEach(n => n.style.display = v === 'perf' ? '' : 'none');
+      qnMark(v === 'broker' ? 'bt-' + brokerTab : v);
+      if (v === 'broker') document.querySelector('[data-qn^="bt-"]').closest('details').open = true;
+    };
+    const qnSetTab = setBrokerTab;
+    setBrokerTab = function (name) {
+      qnSetTab(name);
+      el('pfHead').style.display = name === 'portfolio' ? '' : 'none';
+      if (currentView === 'broker') {
+        qnMark('bt-' + name);
+        el('viewHeading').textContent = { portfolio: 'Portfolio & Positions', funds: 'Funds & Margin', trades: 'Past Trades', ledger: 'Ledger' }[name];
+      }
+    };
+    function qnGo(view, tab) {
+      if (tab) brokerTab = tab;
+      setView(view === 'cal' ? 'perf' : view);
+      if (view === 'cal') qnMark('cal');
+      (view === 'cal' ? el('perfCalendar') : el('workspace')).scrollIntoView({ behavior: 'smooth' });
+      const main = document.querySelector('.app-workspace > main');
+      if (view !== 'cal') main.scrollTop = 0;
+    }
 
     setView('perf');
     renderMarketPulse();
