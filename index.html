@@ -3851,7 +3851,7 @@
     async function loadBrokerTab(name = brokerTab) {
       brokerSyncUser();
       const body = brkBody(name);
-      body.innerHTML = '<div class="brk-loading"></div>';
+      body.innerHTML = '<div class="brk-empty">Loading your broker data…</div>';
       try {
         body.innerHTML = await BROKER_LOADERS[name]();
         brokerLoaded[name] = true;
