@@ -937,6 +937,40 @@
     .brk-filter label { display: flex; flex-direction: column; gap: 4px; font-size: .7rem; color: var(--text-muted); font-weight: 600; }
     .brk-filter input { min-width: 150px; }
     .brk-loading { height: 60px; border-radius: 12px; background: linear-gradient(90deg, var(--bg-card) 25%, var(--border-subtle) 50%, var(--bg-card) 75%); background-size: 200% 100%; animation: skel 1.2s infinite; }
+      /* ===== Account view: mission-control restyle ===== */
+    #brokerView {
+      background-image:
+        linear-gradient(var(--border-subtle) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+      background-size: 56px 56px;
+      background-position: -1px -1px;
+      border-radius: 0;
+      padding-top: 6px;
+    }
+    #brokerView .news-top { border-bottom: 1px solid var(--border-subtle); padding-bottom: 14px; margin-bottom: 14px; }
+    #brokerView .news-top .ai-sub { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
+    #brokerView .inst-subtabs { background: transparent; border: none; border-bottom: 1px solid var(--border-subtle); border-radius: 0; padding: 0; gap: 0; margin-bottom: 22px; display: flex; flex-wrap: wrap; }
+    #brokerView .sub-tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 12px 18px; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; box-shadow: none; }
+    #brokerView .sub-tab:hover { color: var(--text-main); }
+    #brokerView .sub-tab.active { background: transparent; color: var(--text-main); border: none; border-bottom: 2px solid var(--text-main); }
+    #brokerView .brk-kpis { gap: 0; border: 1px solid var(--border-subtle); margin-bottom: 26px; background: var(--bg-surface); }
+    #brokerView .brk-kpi { background: transparent; border: none; border-right: 1px solid var(--border-subtle); border-radius: 0; padding: 20px 18px; }
+    #brokerView .brk-kpi:last-child { border-right: none; }
+    #brokerView .brk-kpi .kpi-label { font-size: .62rem; letter-spacing: .18em; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+    #brokerView .brk-val { font-family: var(--mono); font-size: 1.5rem; font-weight: 500; letter-spacing: -.02em; color: var(--text-main); }
+    #brokerView .brk-val.brk-pos { color: var(--emerald); }
+    #brokerView .brk-val.brk-neg { color: var(--rose); }
+    #brokerView .brk-section-title { font-size: .64rem; letter-spacing: .18em; color: var(--text-muted); font-weight: 700; margin: 26px 0 10px; display: flex; align-items: center; gap: 10px; }
+    #brokerView .brk-section-title::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+    #brokerView .brk-wrap { border: 1px solid var(--border-subtle); border-radius: 0; background: var(--bg-surface); }
+    #brokerView .brk-table th { font-size: .6rem; letter-spacing: .16em; color: var(--text-muted); padding: 12px 14px; background: transparent; }
+    #brokerView .brk-table td { padding: 12px 14px; font-size: .8rem; font-family: var(--mono); }
+    #brokerView .brk-table td:first-child { font-family: var(--sans); font-weight: 600; }
+    #brokerView .brk-table tbody tr:hover td { background: var(--gold-soft); }
+    #brokerView .brk-empty { border: 1px dashed var(--border-subtle); border-radius: 0; padding: 22px; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); text-align: center; background: transparent; }
+    #brokerView .brk-err { border: 1px solid var(--rose-border); border-radius: 0; background: var(--rose-bg); color: var(--rose); font-size: .8rem; letter-spacing: .02em; }
+    #brokerView .brk-loading { border-radius: 0; }
+    #brokerView .news-foot { font-size: .68rem; letter-spacing: .04em; color: var(--text-muted); border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-top: 24px; }
   </style>
 </head>
 <body>
