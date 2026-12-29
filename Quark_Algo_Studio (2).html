@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>Quark Algo Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#131315;--raise:#1b1b1e;--line:#2a2a2e;--text:#f4f4f5;--muted:#9a9aa1;--gold:#d6b84f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.bar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.brand strong{color:var(--gold);letter-spacing:3px;font-size:17px}.brand span{color:var(--muted);margin-left:10px;font-size:13px}
+.right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.status{color:var(--muted);font-size:12px}
+.nav{display:flex;gap:4px;overflow-x:auto;padding:6px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:999px;width:fit-content;max-width:100%}
+.nav button{flex:none;white-space:nowrap;background:none;border:1px solid transparent;border-radius:999px;color:var(--muted);padding:7px 15px;font-size:13px}
+.nav button:hover{color:var(--text);background:var(--raise)}
+.nav button.active{color:#fff;border-color:#6d6d73;background:linear-gradient(#4c4c51,#2b2b2f);box-shadow:inset 0 1px rgba(255,255,255,.22)}
+main.wrap{padding-top:32px;padding-bottom:56px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.page{display:none}.page.active{display:block}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.intro h2{margin:0 0 6px;font-size:28px;letter-spacing:-.03em;font-weight:650}.intro p{margin:0;color:var(--muted);max-width:62ch}
+.btn{display:inline-block;border:1px solid #3a3a40;background:var(--raise);color:var(--text);border-radius:999px;padding:8px 16px;font-size:12px;font-weight:600}
+.btn:hover{border-color:#66666d}.btn.primary{background:var(--gold);border-color:var(--gold);color:#14110a}
+.flow{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.flow li{padding:18px 20px;border-top:2px solid transparent;border-left:1px solid var(--line)}.flow li:first-child{border-left:0}
+.flow li.on{border-top-color:var(--gold)}.flow h3{margin:0;font-size:13px;color:var(--muted);font-weight:550}
+.flow strong{display:block;font-size:24px;margin:6px 0 2px;font-weight:600}.flow small{color:var(--muted)}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}.builder{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+h3{font-size:14px;margin:0 0 12px}
+.strategy{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.strategy h4{margin:0;font-size:14px}.strategy p{margin:2px 0 0;color:var(--muted);font-size:12px}.strategy .btn{flex:none}
+.activity{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.activity small{display:block;color:var(--muted)}
+.dot{width:6px;height:6px;margin-top:8px;border-radius:50%;background:var(--gold);flex:none}
+.field{margin-bottom:15px}.field label{display:block;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;background:var(--bg);border:1px solid #38383d;border-radius:10px;color:var(--text);padding:11px 12px}
+.field textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.notice{margin-top:16px;border-left:2px solid var(--gold);padding:4px 14px;color:var(--muted);font-size:12px}
+.empty{padding:32px 12px;text-align:center;color:var(--muted)}.empty h3{color:var(--text)}
+.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}.table th{color:var(--muted);font-size:12px;font-weight:500}
+.toast{position:fixed;right:16px;bottom:16px;max-width:calc(100vw - 32px);display:none;background:var(--raise);border:1px solid #47474d;border-radius:12px;padding:12px 16px;z-index:30}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:860px){.cols,.builder{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:1fr 1fr}.flow li:nth-child(3){border-left:0}.wrap{padding-left:14px;padding-right:14px}.table{display:block;overflow-x:auto;white-space:nowrap}}
+
+/* Quark glass, matched to the main site header */
+body{background:radial-gradient(ellipse 50% 45% at 85% 5%,rgba(150,130,60,.20),transparent),radial-gradient(ellipse 45% 50% at 5% 70%,rgba(90,90,105,.14),transparent),#0a0a0a;background-attachment:fixed;min-height:100vh}
+.bar{top:10px;background:none;border:0;margin:10px auto 0;max-width:1240px;width:calc(100% - 24px)}
+.dock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 18px;position:relative}
+.dock:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:30px;background:rgba(28,28,31,.66);border:1px solid rgba(255,255,255,.12);border-top:2px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.logo{width:34px;height:34px;border:3px solid var(--gold);border-radius:50%;position:relative;margin-right:14px;box-shadow:0 0 22px rgba(214,184,79,.25);flex:none}
+.logo:before{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--gold);left:11px;top:11px}
+.logo:after{content:"";position:absolute;width:19px;height:3px;border-radius:3px;background:var(--gold);left:13px;top:20px;transform:rotate(48deg)}
+.nav{display:flex;flex-wrap:wrap;overflow:visible;gap:4px;margin:0;padding:0;background:none;border:0;border-radius:0;width:auto}
+.nav>button,.grp>button{background:none;border:1px solid transparent;border-radius:16px;color:#fff;padding:10px 16px;font-size:15px;font-weight:600}
+.nav>button:hover,.grp:hover>button,.grp.open>button,.grp:has(.active)>button,.nav>button.active{background:rgba(255,255,255,.07);box-shadow:none;border-color:transparent}
+.grp{position:relative}
+.menu{display:none;position:absolute;top:100%;left:0;width:300px;padding:9px;z-index:20;border-radius:30px;background:rgba(24,23,28,.9);border:1px solid rgba(255,255,255,.14);border-top:3px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.grp:hover .menu,.grp:focus-within .menu,.grp.open .menu{display:block}
+.grp.shut .menu{display:none}
+.menu button{display:block;width:100%;text-align:left;white-space:normal;background:none;border:2px solid transparent;border-radius:40px;padding:10px 26px;color:#f4f1e8;font-size:15px;font-weight:700}
+.menu small{display:block;color:#b4b1a9;font-weight:400;font-size:13px}
+.menu button:hover,.menu button.active{color:#fff;border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.09);box-shadow:inset 0 0 14px rgba(255,255,255,.1)}
+.right{margin-left:auto}
+.panel,.flow{background:rgba(26,26,30,.55);border-color:rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.2);border-radius:28px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.panel{padding:24px}.flow{overflow:hidden}
+.btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px rgba(255,255,255,.14)}
+.btn.primary{background:var(--gold);border-color:var(--gold)}
+.field input,.field select,.field textarea{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.14);border-radius:16px}
+.field select option{background:#1b1b1e}
+@media(max-width:860px){.bar{position:relative;top:0}.grp{position:static}.menu{left:8px;right:8px;width:auto}.right{margin-left:0;width:100%}}
+
+/* Side menu */
+.shell{display:grid;grid-template-columns:264px minmax(0,1fr)}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:24px 16px;display:flex;flex-direction:column;gap:20px;background:rgba(18,18,20,.66);border-right:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.head{display:flex;align-items:center;gap:6px;padding:0 6px 18px;border-bottom:1px solid var(--line)}
+.head strong{display:block;color:var(--gold);letter-spacing:3px;font-size:17px}.head span{display:block;color:var(--muted);letter-spacing:2px;font-size:10px}
+.side>.btn{border-radius:14px;padding:12px 14px}
+.label{color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:700;padding-left:12px;margin-bottom:-10px}
+.side .nav{display:grid;gap:8px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:30px;background:rgba(255,255,255,.03)}
+.side .nav>button{display:flex;align-items:center;gap:14px;text-align:left;border-radius:999px;padding:12px 16px;font-size:13px;color:#b4b4ba}
+.side .nav>button i{width:18px;text-align:center;font-style:normal}
+.side .nav>button:hover{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+.side .nav>button.active{color:#fff;border-color:rgba(255,255,255,.38);background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.09));box-shadow:inset 0 1px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.3)}
+.shell main.wrap{width:100%;min-width:0}
+@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;gap:14px;padding:14px}.label{display:none}.side .nav{display:flex;overflow-x:auto;border-radius:999px}.side .nav>button{flex:none}}
+
+.btn:not(.primary){background:linear-gradient(rgba(90,90,98,.42),rgba(25,25,28,.55));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px rgba(255,255,255,.22),0 6px 16px rgba(0,0,0,.25)}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:24px;position:relative;z-index:25}
+.av{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:var(--raise);color:var(--gold);font-weight:700}
+.pop{position:absolute;right:0;top:50px;width:min(290px,calc(100vw - 28px));padding:12px;border-radius:24px;background:var(--panel);border:1px solid var(--line);box-shadow:0 22px 50px rgba(0,0,0,.4);transform-origin:top;animation:flip .25s ease}
+@keyframes flip{from{opacity:0;transform:perspective(600px) rotateX(-35deg)}}
+[hidden]{display:none!important}
+.pass{padding:14px;border-radius:16px;background:linear-gradient(135deg,#d6b84f,#8c742a);color:#14110a;margin-bottom:8px}.pass strong,.pass span{display:block}
+.pop .item,.dm button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:8px 10px;border-radius:10px}
+.pop .item:hover,.dm button:hover{background:var(--raise)}
+.pop label{display:flex;justify-content:space-between;align-items:center;padding:6px 10px}.pop select{background:var(--raise);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px}
+.dots{background:none;border:0;color:var(--text);font-size:20px;padding:0 10px}
+.dm{position:fixed;z-index:40;width:170px;padding:6px;border-radius:14px;background:var(--raise);border:1px solid var(--line)}
+.sk{height:14px;margin:16px 0;border-radius:8px;background:linear-gradient(90deg,var(--raise) 25%,rgba(150,150,160,.3) 50%,var(--raise) 75%) 0 0/200% 100%;animation:sh 1s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.sketch{margin-top:16px}.stage{display:flex;flex-direction:column;gap:44px}.stage canvas{width:100%;min-width:0;background:rgba(127,127,135,.08);border-radius:16px;touch-action:none;cursor:crosshair}
+.tray{position:relative;align-self:center;display:flex;gap:6px;padding:8px;border-radius:20px;background:var(--raise);border:1px solid var(--line);order:2}
+.tray button{width:44px;height:44px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font-size:18px}
+.tray button.on{transform:translateY(-6px);background:var(--panel);border-color:var(--gold);box-shadow:0 6px 0 #6f5c22}
+.tag{position:absolute;bottom:calc(100% + 8px);left:0;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:4px 9px;border-radius:8px;background:var(--text);color:var(--bg);transition:left .18s,top .18s;pointer-events:none}
+.stage.up{flex-direction:row;align-items:center;gap:16px}.up .tray{order:0;flex-direction:column}.up .tray button.on{transform:translateX(6px);box-shadow:-6px 0 0 #6f5c22}
+.up .tag{bottom:auto;left:calc(100% + 10px)!important;transform:translateY(-50%)}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f0ea;--panel:#fff;--raise:#e9e6de;--line:#d5d1c6;--text:#17171a;--muted:#5d5d64;--gold:#8a6f14}
+[data-theme=light] body{background:var(--bg)}
+[data-theme=light] :is(.side,.panel,.flow){background:rgba(255,255,255,.75);border-color:var(--line)}
+[data-theme=light] :is(.btn:not(.primary),.field input,.field select,.field textarea,.field select option){background:#fff;color:var(--text);border-color:var(--line)}
+[data-theme=light] .btn.primary{color:#fff}
+[data-theme=light] .side .nav>button{color:var(--muted)}
+[data-theme=light] .side .nav>button:is(.active,:hover){color:var(--text);background:var(--raise);border-color:var(--line)}
+
+/* Institutional pass: solid surfaces, tight corners */
+*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body{background:var(--bg)!important}
+.side,.panel,.flow{background:var(--panel)!important;border-color:var(--line)!important}
+.panel,.flow,.pop{border-radius:8px;box-shadow:none}.panel{padding:20px}
+.btn,.btn:not(.primary){background:var(--raise);border-color:var(--line);box-shadow:none;border-radius:6px}
+.btn.primary{background:var(--gold);border-color:var(--gold)}.btn:hover{border-color:var(--gold)}
+.field input,.field select,.field textarea{border-radius:6px;background:var(--bg)!important}
+.side .nav{padding:0;border:0;background:none;gap:2px}
+.side .nav>button,.side .nav>button.active,.side .nav>button:hover{border:0;border-radius:4px;background:none;box-shadow:none}
+.side .nav>button:hover{background:var(--raise)}
+.side .nav>button.active{background:var(--raise);box-shadow:inset 3px 0 var(--gold);color:var(--text)}
+.side>.btn{border-radius:6px}.pass{background:var(--gold);border-radius:6px}
+.tray,.tray button,.stage canvas{border-radius:6px}
+.intro h2{font-size:24px}
+
+.blocks{margin-bottom:16px}.pal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lane{border:1px dashed var(--line);border-radius:8px;padding:10px;min-height:150px}.lane.over{border-color:var(--gold)}
+.blk{background:var(--raise);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:6px;padding:10px;margin-top:8px;cursor:grab}
+.blk header{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.blk header button{background:none;border:0;color:var(--muted);padding:0 4px}
+.blk label{display:inline-flex;gap:5px;align-items:center;margin:8px 8px 0 0;font-size:12px;color:var(--muted)}
+.blk input,.blk select{width:84px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px}
+#words{margin:14px 0 0;color:var(--muted)}
+@media(max-width:1100px){.lanes{grid-template-columns:1fr}}
+
+.tb{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:10px;background:var(--panel);border:1px solid var(--line)}
+.tb label{display:grid;gap:3px;font-size:11px;color:var(--muted)}
+.tb input,.tb select,.nd input,.nd select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 7px}
+.wrapc{position:relative}.view{height:560px;overflow:auto;border:1px solid var(--line);border-width:0 1px}
+.world{position:relative;width:1500px;height:720px;transform-origin:0 0;background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/22px 22px}
+.world svg{position:absolute;inset:0;width:100%;height:100%}.world path{fill:none;stroke:var(--gold);stroke-width:2;cursor:pointer}.world path:hover{stroke:#e5645f;stroke-width:4}
+.nd{position:absolute;width:184px;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding-bottom:8px}
+.nd header{display:flex;justify-content:space-between;padding:7px 10px;font-weight:700;background:#4a3818;color:#fff;border-radius:5px 5px 0 0;cursor:move;touch-action:none}
+.nd.logic header{background:#2b4c52}.nd.buy header{background:#245034}.nd.sell header{background:#6a2826}.nd header button{background:none;border:0;color:#fff}
+.nd label{display:flex;justify-content:space-between;align-items:center;margin:6px 10px 0;font-size:12px;color:var(--muted)}.nd input,.nd select{width:96px}
+.port{position:absolute;width:14px;height:14px;padding:0;border-radius:50%;background:var(--panel);border:2px solid var(--gold);touch-action:none}
+.port.in{left:-8px}.port.out{right:-8px;top:40px}.port.sel{background:var(--gold)}
+.add{position:absolute;left:12px;top:12px;z-index:5}.zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:4px}
+.menu2{position:absolute;left:12px;top:52px;z-index:6;display:grid;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px}
+.menu2 button{background:none;border:0;color:var(--text);text-align:left;padding:6px 18px}.menu2 button:hover{background:var(--raise)}
+.foot{justify-content:space-between;align-items:center}#words{margin:10px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="shell"><aside class="side">
+<div class="head"><div class="logo"></div><div><strong>QUARK</strong><span>ALGO STUDIO</span></div></div>
+<a class="btn" href="Quark_Terminal.html">← Back to Quark Terminal</a>
+<div class="label">WORKSPACE</div>
+<nav class="nav" id="nav"><button class="active" data-page="dashboard"><i>▦</i>Dashboard</button><button data-page="builder"><i>◇</i>Visual Builder</button><button data-page="python"><i>⌘</i>Python Editor</button><button data-page="backtesting"><i>◷</i>Backtesting</button><button data-page="paper"><i>▤</i>Paper Trading</button><button data-page="strategies"><i>☷</i>My Strategies</button></nav></aside>
+<main class="wrap"><div class="top"><span class="status" id="stat">● Available</span><button class="av" id="av" aria-label="Account menu" aria-expanded="false">GU</button>
+<div class="pop" id="acct" hidden><div class="pass"><strong>Guest user</strong><span>Member no. QK-0000 (demo)</span><span>Plan: Preview</span></div>
+<button class="item" data-go="strategies">My Strategies</button><a class="item" style="display:block;padding:8px 10px" href="Quark_Terminal.html">Quark Terminal</a>
+<label>Theme<select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+<label>Status<select id="st"><option>Available</option><option>Researching</option><option>Away</option></select></label>
+<button class="item" id="out">Sign out</button></div></div>
+<h1 class="sr" id="heading">Algo Studio Dashboard</h1>
+<section class="page active" id="dashboard">
+ <div class="intro"><div><h2>Build. Test. Refine.</h2><p>Create systematic trading ideas with a visual workflow or Python. Start with a template, then validate the logic before any simulated run.</p></div><button class="btn primary" onclick="showPage('builder')">Create strategy</button></div>
+ <ol class="flow">
+<li class="on"><h3>1. Build</h3><strong id="count">0</strong><small>saved drafts</small></li>
+<li><h3>2. Backtest</h3><strong>—</strong><small>Engine not connected</small></li>
+<li><h3>3. Paper trade</h3><strong>—</strong><small>Not connected yet</small></li>
+<li><h3>4. Live</h3><strong>Off</strong><small>Not available</small></li></ol>
+ <div class="cols">
+  <div class="panel"><h3>Strategy templates</h3><div class="strategy"><div><h4>Moving Average Crossover</h4><p>Equity, beginner. Trend following with two averages.</p></div><button class="btn" onclick="useTemplate('Moving Average Crossover')">Use template</button></div><div class="strategy"><div><h4>RSI Mean Reversion</h4><p>Equity. Oversold and overbought conditions.</p></div><button class="btn" onclick="useTemplate('RSI Mean Reversion')">Use template</button></div><div class="strategy"><div><h4>Opening Range Breakout</h4><p>Intraday. Breakout rules from the opening range.</p></div><button class="btn" onclick="useTemplate('Opening Range Breakout')">Use template</button></div><div class="strategy"><div><h4>Options Premium Strategy</h4><p>Options, advanced. Expiry-aware rules.</p></div><button class="btn" onclick="useTemplate('Options Premium Strategy')">Use template</button></div></div>
+  <div class="panel"><h3>Recent drafts</h3><div id="activity"><div class="empty">No strategies created yet.</div></div></div>
+ </div>
+ <div class="notice">Prototype status: this separate page is a front-end workspace. Strategy drafts are saved in this browser only. Historical data, a real backtesting engine, Firebase sync and broker-connected paper trading are not connected yet.</div>
+</section>
+
+<section class="page" id="builder">
+<div class="tb"><label>Symbol<input id="symbol" placeholder="e.g. NIFTY 50"></label><label>Benchmark<input id="bench" placeholder="e.g. NIFTY 500"></label>
+<label>Market<select id="market"><option>Indian Equities</option><option>Index Futures</option><option>Stock Futures</option><option>Index Options</option><option>Stock Options</option></select></label>
+<label>Interval<select id="timeframe"><option>5 minutes</option><option>15 minutes</option><option>1 hour</option><option>Daily</option></select></label><label>Years<input id="years" type="number" min="1" value="5" style="width:70px"></label></div>
+<div class="wrapc"><button class="btn add" id="addn">+ Add node</button><div class="menu2" id="menu2" hidden></div>
+<div class="view"><div id="sizer"><div class="world" id="world"><svg id="wires"></svg></div></div></div>
+<div class="zoom"><button class="btn" data-z=".1" aria-label="Zoom in">+</button><button class="btn" data-z="-.1" aria-label="Zoom out">−</button></div></div>
+<div class="tb foot"><label>Strategy<input id="strategyName" placeholder="Trend follower"></label><button class="btn" id="check">Check strategy</button><button class="btn primary" onclick="saveStrategy()">Save strategy</button></div>
+<p id="words" aria-live="polite">Drag a node by its title. To connect, click a right-hand dot and then a left-hand dot. Click a wire to remove it.</p>
+<details><summary>Notes</summary><div class="field"><label>Entry notes</label><textarea id="entry"></textarea></div><div class="field"><label>Risk notes</label><textarea id="risk"></textarea></div></details>
+<div class="panel sketch"><div class="intro"><h3>Sketch your setup</h3><button class="btn" id="turn">Stand tray up</button></div><div class="stage" id="stage"><canvas id="cv" width="900" height="360"></canvas><div class="tray" id="tray"><button data-t="pen" data-n="Pen (P)" data-k="p" aria-label="Pen" class=on>✎</button><button data-t="line" data-n="Line (L)" data-k="l" aria-label="Line">╱</button><button data-t="box" data-n="Box (R)" data-k="r" aria-label="Box">▭</button><button data-t="erase" data-n="Eraser (E)" data-k="e" aria-label="Eraser">⌫</button><button data-t="undo" data-n="Undo (Z)" data-k="z" aria-label="Undo">↶</button><span class="tag" id="tip" hidden></span></div></div></div>
+</section>
+<section class="page" id="python">
+ <div class="intro"><div><h2>Python Strategy Editor</h2><p>Write and review strategy logic. Code execution is intentionally not enabled in this preview.</p></div></div>
+ <div class="panel"><div class="field"><label>Strategy file</label><input value="strategy.py" readonly></div><div class="field"><label>Python code</label><textarea style="min-height:310px" spellcheck="false"># Quark Algo Studio — Python strategy draft
+# This editor is a UI preview. Code is not executed.
+
+def generate_signals(data):
+    """
+    Define your strategy logic here.
+    Return a signal series after validating
+    timestamps, missing values and indicators.
+    """
+    signals = []
+
+    # TODO: Add entry and exit conditions.
+    # TODO: Add position sizing and risk limits.
+
+    return signals
+</textarea></div><div class="notice">Secure Python execution requires an isolated server-side sandbox. Never run untrusted strategy code directly in the browser or expose broker credentials to it.</div><button class="btn" onclick="toast('Code editor preview only — execution is not enabled.')">Validate code (preview)</button></div>
+</section>
+
+<section class="page" id="backtesting">
+ <div class="intro"><div><h2>Backtesting</h2><p>Evaluate strategy behaviour on historical market data, including realistic Indian market costs and execution assumptions.</p></div></div>
+ <div class="panel"><div class="empty"><div style="display:none">◷</div><h3>Backtesting engine not connected</h3><p>Connect a licensed historical data source and server-side simulation engine to enable this workspace.</p></div><div class="notice">A credible backtest must account for brokerage, STT, exchange charges, GST, stamp duty, slippage, realistic fills, expiry/lot-size changes and look-ahead bias.</div></div>
+</section>
+
+<section class="page" id="paper">
+ <div class="intro"><div><h2>Paper Trading</h2><p>Practice strategy execution with simulated orders and no real capital at risk.</p></div></div>
+ <div class="panel"><div class="empty"><div style="display:none">▤</div><h3>Paper trading connection coming next</h3><p>This page does not currently stream market prices or simulate fills.</p></div><div class="notice">Paper trading must use a defined data source, timestamped prices, order-fill assumptions and a clear simulated P&amp;L ledger. No live orders are placed from this page.</div></div>
+</section>
+
+<section class="page" id="strategies">
+ <div class="intro"><div><h2>My Strategies</h2><p>Strategy drafts saved in this browser.</p></div><button class="btn primary" onclick="showPage('builder')">New draft</button></div>
+ <div class="panel"><div id="strategyList"><div class="empty">No saved strategy drafts yet.</div></div></div>
+</section>
+</main></div>
+<div class="toast" id="toast"></div>
+<script>
+const titles={dashboard:'Algo Studio Dashboard',builder:'Visual Strategy Builder',python:'Python Strategy Editor',backtesting:'Backtesting',paper:'Paper Trading',strategies:'My Strategies'};
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('heading').textContent=titles[id];if(id==='strategies')renderStrategies();window.scrollTo({top:0,behavior:'smooth'});}
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
+function getDrafts(){try{return JSON.parse(localStorage.getItem('quarkAlgoDrafts')||'[]')}catch(e){return []}}
+function setDrafts(v){localStorage.setItem('quarkAlgoDrafts',JSON.stringify(v))}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2800)}
+function useTemplate(name){showPage('builder');document.getElementById('strategyName').value=name;const ideas={'Moving Average Crossover':'Long when the fast moving average crosses above the slow moving average. Define the reverse crossover for exit.','RSI Mean Reversion':'Explore a long entry after RSI crosses back above an oversold threshold. Define an explicit exit.','Opening Range Breakout':'Define the first N-minute range and test a confirmed breakout with a fixed invalidation level.','Options Premium Strategy':'Specify the underlying, option selection, expiry, entry trigger, premium risk and exit conditions.'};document.getElementById('entry').value=ideas[name]||'';toast('Template loaded. Complete the risk rules and save your draft.')}
+function saveStrategy(){const name=document.getElementById('strategyName').value.trim();if(!name){toast('Enter a strategy name first.');return}const d=getDrafts();d.unshift({name,market:document.getElementById('market').value,timeframe:document.getElementById('timeframe').value,entry:document.getElementById('entry').value,risk:document.getElementById('risk').value,rules:getRules(),created:new Date().toLocaleString()});setDrafts(d);setRules();document.getElementById('entry').value='';document.getElementById('risk').value='';document.getElementById('count').textContent=d.length;document.getElementById('strategyName').value='';toast('Strategy draft saved.');renderActivity();showPage('strategies')}
+function renderStrategies(){const d=getDrafts();document.getElementById('count').textContent=d.length;const el=document.getElementById('strategyList');if(!d.length){el.innerHTML='<div class="empty">No saved strategy drafts yet.</div>';return}el.innerHTML='<table class="table"><thead><tr><th>Strategy</th><th>Market</th><th>Timeframe</th><th>Created</th><th></th></tr></thead><tbody>'+d.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.market)+'</td><td>'+esc(x.timeframe)+'</td><td>'+esc(x.created)+'</td><td><button class="dots" aria-label="Strategy options">⋯</button></td></tr>').join('')+'</tbody></table>'}
+function renderActivity(){const d=getDrafts();document.getElementById('activity').innerHTML=d.length?d.slice(0,4).map(x=>'<div class="activity"><span class="dot"></span><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.market)+' · '+esc(x.created)+'</small></div></div>').join(''):'<div class="empty">No strategies created yet.</div>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+renderStrategies();renderActivity();
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const acct=$('acct'),closeA=()=>{acct.hidden=true;$('av').setAttribute('aria-expanded','false')};
+$('av').onclick=()=>{acct.hidden=!acct.hidden;$('av').setAttribute('aria-expanded',String(!acct.hidden))};
+acct.querySelector('[data-go]').onclick=()=>{closeA();showPage('strategies')};
+$('theme').onchange=e=>document.documentElement.dataset.theme=e.target.value;
+$('st').onchange=e=>$('stat').textContent='● '+e.target.value;
+$('out').onclick=()=>{closeA();toast('Demo account. Sign-in is not connected yet.')};
+let dm;const closeD=()=>{dm&&dm.remove();dm=null};
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.top'))closeA();
+ const d=e.target.closest('.dots');if(e.target.closest('.dm'))return;closeD();if(!d)return;
+ const i=d.closest('tr').sectionRowIndex,r=d.getBoundingClientRect();
+ dm=document.createElement('div');dm.className='dm';dm.innerHTML='<button>Duplicate</button><button>Delete</button><button>Open in builder</button>';
+ dm.style.cssText='top:'+Math.min(r.bottom,innerHeight-90)+'px;left:'+Math.max(8,r.right-170)+'px';document.body.append(dm);
+ const [dup,del,open]=dm.children,done=m=>{closeD();renderStrategies();renderActivity();toast(m)};
+ open.onclick=()=>{const x=getDrafts()[i];closeD();showPage('builder');$('strategyName').value=x.name;$('market').value=x.market;$('timeframe').value=x.timeframe;$('entry').value=x.entry;$('risk').value=x.risk;setRules(x.rules)};
+ dup.onclick=()=>{const a=getDrafts();a.splice(i,0,{...a[i],name:a[i].name+' copy'});setDrafts(a);done('Draft duplicated.')};
+ del.onclick=()=>{if(del.textContent==='Delete'){del.textContent='Confirm delete';return}const a=getDrafts();a.splice(i,1);setDrafts(a);done('Draft deleted.')};
+});
+addEventListener('scroll',closeD,true);
+const act=$('activity');act.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';setTimeout(renderActivity,700);
+const cv=$('cv'),c=cv.getContext('2d'),tray=$('tray'),tip=$('tip');let tool='pen',shapes=[],cur;
+function draw(){c.clearRect(0,0,900,360);for(const s of shapes){c.globalCompositeOperation=s.t==='erase'?'destination-out':'source-over';c.lineWidth=s.t==='erase'?24:2.5;c.lineCap='round';c.lineJoin='round';c.strokeStyle='#c9a93f';c.beginPath();const a=s.p[0],b=s.p[s.p.length-1];if(s.t==='box')c.rect(a[0],a[1],b[0]-a[0],b[1]-a[1]);else{c.moveTo(...a);(s.t==='line'?[b]:s.p).forEach(q=>c.lineTo(...q))}c.stroke()}}
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*360/r.height]};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);cur={t:tool,p:[at(e)]};shapes.push(cur)};
+cv.onpointermove=e=>{if(cur){cur.p.push(at(e));draw()}};
+cv.onpointerup=cv.onpointercancel=()=>cur=null;
+function pick(b){if(b.dataset.t==='undo'){shapes.pop();draw();return}tool=b.dataset.t;tray.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
+function show(b){tip.textContent=b.dataset.n;tip.hidden=false;if($('stage').classList.contains('up'))tip.style.top=b.offsetTop+22+'px';else{tip.style.top='';tip.style.left=b.offsetLeft+22+'px'}}
+tray.querySelectorAll('button').forEach(b=>{b.onclick=()=>pick(b);b.onpointerenter=b.onfocus=()=>show(b);b.onblur=()=>tip.hidden=true});
+tray.onpointerleave=()=>tip.hidden=true;
+$('turn').onclick=e=>{const up=$('stage').classList.toggle('up');tip.hidden=true;e.target.textContent=up?'Lay tray down':'Stand tray up'};
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeA();closeD()}if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select')||!$('builder').classList.contains('active'))return;const b=tray.querySelector('[data-k="'+e.key.toLowerCase()+'"]');if(b)pick(b)});
+</script>
+<script>
+const num=(k,d)=>[k,d],sel=(k,...o)=>[k,o[0],o];
+const order=a=>[sel('direction',a,a==='Enter long'?'Exit long':'Enter long'),num('percent',100),sel('order','Market','Limit')];
+const T={
+ EMA:{f:[sel('direction','above','below'),num('fast',9),num('slow',21)],t:v=>`EMA ${v.fast} crosses ${v.direction} EMA ${v.slow}`},
+ RSI:{f:[sel('is','below','above'),num('period',14),num('level',30)],t:v=>`RSI ${v.period} is ${v.is} ${v.level}`},
+ MACD:{f:[sel('cross','bullish','bearish'),num('fast',12),num('slow',26),num('signal',9)],t:v=>`${v.cross} MACD cross`},
+ AND:{c:'logic',i:2,f:[],t:(v,a,b)=>`(${a} and ${b})`},
+ OR:{c:'logic',i:2,f:[],t:(v,a,b)=>`(${a} or ${b})`},
+ Sequence:{c:'logic',i:2,f:[num('candles',4)],t:(v,a,b)=>`${a}, then ${b} within ${v.candles} candles`},
+ Wait:{c:'logic',i:1,f:[num('periods',1)],t:(v,a)=>`${a}, after ${v.periods} candle(s)`},
+ Buy:{c:'buy',i:1,end:1,f:order('Enter long')},
+ Sell:{c:'sell',i:1,end:1,f:order('Exit long')},
+ Risk:{c:'sell',end:1,f:[num('stop %',1),num('target %',2),num('trades a day',3)]}
+};
+let G={nodes:[],wires:[]},from=null,zoom=1;
+const W=document.getElementById('world'),SVG=document.getElementById('wires'),say=m=>document.getElementById('words').textContent=m;
+const getRules=()=>JSON.parse(JSON.stringify({...G,symbol:symbol.value,bench:bench.value,years:years.value}));
+function setRules(r){G=JSON.parse(JSON.stringify({nodes:r?.nodes||[],wires:r?.wires||[]}));symbol.value=r?.symbol||'';bench.value=r?.bench||'';years.value=r?.years||5;from=null;draw()}
+const node=(type,x,y,v={})=>({id:Math.random().toString(36).slice(2,9),type,x,y,v:{...Object.fromEntries(T[type].f.map(f=>[f[0],f[1]])),...v}});
+const feeds=(a,b)=>a===b||G.wires.some(w=>w.a===a&&feeds(w.b,b));
+function link(to,p){if(!from)return;if(feeds(to,from))say('That wire would make a loop.');else{G.wires=G.wires.filter(w=>!(w.b===to&&w.p===p));G.wires.push({a:from,b:to,p})}from=null;draw()}
+function wires(){SVG.innerHTML='';G.wires.forEach((w,i)=>{const at=(id,q)=>{const d=W.querySelector(`[data-id="${id}"]`),e=d.querySelector(q);return[d.offsetLeft+e.offsetLeft+7,d.offsetTop+e.offsetTop+7]};
+ const [x1,y1]=at(w.a,'.out'),[x2,y2]=at(w.b,`[data-p="${w.p}"]`),h=Math.max(40,Math.abs(x2-x1)/2),l=document.createElementNS('http://www.w3.org/2000/svg','path');
+ l.setAttribute('d',`M${x1} ${y1}C${x1+h} ${y1} ${x2-h} ${y2} ${x2} ${y2}`);l.onclick=()=>{G.wires.splice(i,1);draw()};SVG.append(l)})}
+function draw(){W.querySelectorAll('.nd').forEach(n=>n.remove());G.nodes.forEach(n=>{const d=document.createElement('div'),def=T[n.type];d.className='nd '+(def.c||'');d.dataset.id=n.id;d.style.cssText=`left:${n.x}px;top:${n.y}px`;
+  d.innerHTML=`<header>${n.type}<button type="button" aria-label="Delete ${n.type}">×</button></header>`;
+  const head=d.firstChild;head.lastChild.onclick=()=>{G.nodes=G.nodes.filter(m=>m!==n);G.wires=G.wires.filter(w=>w.a!==n.id&&w.b!==n.id);draw()};
+  head.onpointerdown=e=>{if(e.target.tagName==='BUTTON')return;head.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y;
+   head.onpointermove=m=>{n.x=Math.max(8,Math.min(1300,ox+(m.clientX-sx)/zoom));n.y=Math.max(0,Math.min(560,oy+(m.clientY-sy)/zoom));d.style.left=n.x+'px';d.style.top=n.y+'px';wires()};
+   head.onpointerup=head.onpointercancel=()=>head.onpointermove=null};
+  def.f.forEach(([k,,o])=>{const l=document.createElement('label'),c=document.createElement(o?'select':'input');if(o)o.forEach(x=>c.add(new Option(x)));else c.type='number';c.value=n.v[k];c.oninput=()=>n.v[k]=c.value;l.append(k,c);d.append(l)});
+  const port=(cls,label)=>{const b=document.createElement('button');b.type='button';b.className='port '+cls;b.setAttribute('aria-label',label);d.append(b);return b};
+  for(let p=0;p<(def.i||0);p++){const b=port('in',n.type+' input '+(p+1));b.dataset.p=p;b.style.top=40+p*26+'px';b.onclick=b.onpointerup=()=>link(n.id,p)}
+  if(!def.end){const b=port('out',n.type+' output');if(from===n.id)b.classList.add('sel');
+   const start=()=>{from=n.id;W.querySelectorAll('.port.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')};
+   b.onpointerdown=e=>{start();b.releasePointerCapture(e.pointerId)};b.onclick=start}
+  W.append(d)});wires()}
+function expr(id){const n=G.nodes.find(m=>m.id===id),def=T[n.type],ins=[];for(let p=0;p<(def.i||0);p++){const w=G.wires.find(w=>w.b===id&&w.p===p);if(!w)throw n.type+' has an empty input.';ins.push(expr(w.a))}return def.t(n.v,...ins)}
+document.getElementById('check').onclick=()=>{try{const acts=G.nodes.filter(n=>n.type==='Buy'||n.type==='Sell');if(!acts.some(n=>n.type==='Buy'))throw 'Add a Buy node.';
+ say(acts.map(n=>`${n.type} when ${expr(G.wires.find(w=>w.b===n.id)?.a||(()=>{throw n.type+' has no condition.'})())}.`).join(' ')+' Wiring is complete. This does not run a backtest.')}catch(e){say(String(e))}};
+const menu=document.getElementById('menu2');
+document.getElementById('addn').onclick=()=>menu.hidden=!menu.hidden;
+Object.keys(T).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>{const v=W.parentNode.parentNode,o=G.nodes.length%6*24;G.nodes.push(node(k,v.scrollLeft/zoom+220+o,v.scrollTop/zoom+40+o));menu.hidden=true;draw()};menu.append(b)});
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zoom=Math.max(.5,Math.min(1.4,zoom+Number(b.dataset.z)));W.style.transform=`scale(${zoom})`;sizer.style.cssText=`width:${1500*zoom}px;height:${720*zoom}px;overflow:hidden`});
+function sample(exitType){const e=node('EMA',30,70,{fast:7,slow:100}),r=node('RSI',30,260,{is:'above',level:50}),a=node('AND',290,140),b=node('Buy',580,100),m=node('MACD',290,380,{cross:'bearish'}),x=node('Sell',580,370);
+ const w=(p,q,i=0)=>({a:p.id,b:q.id,p:i});setRules({nodes:[e,r,a,b,m,x],wires:[w(e,a),w(r,a,1),w(a,b),w(m,x)]})}
+const baseTemplate=useTemplate;
+useTemplate=name=>{baseTemplate(name);if(name==='Moving Average Crossover')sample();else setRules()};
+const basePage=showPage;
+showPage=id=>{basePage(id);if(id==='builder')wires()};
+sample();
+</script>
+<script type="module">
+// 1. Paste your Firebase web config here
+const firebaseConfig = {
+  apiKey: "PASTE_HERE",
+  authDomain: "PASTE_HERE",
+  projectId: "PASTE_HERE",
+  appId: "PASTE_HERE"
+};
+
+const out=$('out'), pass=document.querySelector('.pass'), av=$('av');
+const local={get:window.getDrafts,set:window.setDrafts};
+const refresh=()=>{renderStrategies();renderActivity()};
+function showUser(u){
+  const name=u?(u.displayName||u.email):'Guest user';
+  const [a,b,c]=pass.children;
+  a.textContent=name;
+  b.textContent=u?u.email:'Not signed in';
+  c.textContent=u?'Plan: Preview, cloud drafts':'Plan: Preview, this browser only';
+  av.textContent=name.split(/[ @.]+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  out.textContent=u?'Sign out':'Sign in with Google';
+}
+showUser(null);
+out.onclick=()=>toast('Add your Firebase config to turn on sign-in.');
+
+if(firebaseConfig.apiKey!=='PASTE_HERE') start().catch(e=>{console.error(e);toast('Could not load sign-in. Drafts stay in this browser.')});
+
+async function start(){
+  const base='https://www.gstatic.com/firebasejs/12.19.0/';
+  const [{initializeApp},A,F]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(base+f)));
+  const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
+  out.onclick=()=>(auth.currentUser?A.signOut(auth):A.signInWithPopup(auth,new A.GoogleAuthProvider()))
+    .catch(e=>toast('Sign-in failed: '+e.code));
+  A.onAuthStateChanged(auth,async user=>{
+    window.getDrafts=local.get; window.setDrafts=local.set;
+    showUser(user); refresh();
+    if(!user) return;
+    try{
+      const ref=F.doc(db,'algoDrafts',user.uid), snap=await F.getDoc(ref);
+      let drafts=snap.exists()?snap.data().drafts||[]:local.get();
+      if(!snap.exists()) await F.setDoc(ref,{drafts});
+      if(auth.currentUser?.uid!==user.uid) return;
+      window.getDrafts=()=>drafts.map(d=>({...d}));
+      window.setDrafts=next=>{drafts=next;F.setDoc(ref,{drafts:next}).catch(()=>toast('Cloud save failed. Check your connection and try again.'))};
+      refresh();
+    }catch(e){console.error(e);toast('Could not load cloud drafts. Saving in this browser.')}
+  });
+}
+</script>
+</body></html>
