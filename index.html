@@ -645,7 +645,7 @@
     .news-day { font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); margin: 12px 2px 2px; }
     .news-item { display: block; text-decoration: none; color: var(--text-main); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px 16px; transition: all .2s; }
     .news-item:hover { border-color: var(--gold); transform: translateX(3px); }
-    .news-item.mine { border-left: 3px solid var(--gold); }
+    .news-item.mine { border-left: 1px solid var(--border-subtle) !important; }
     .news-title { font-size: 0.95rem; font-weight: 600; line-height: 1.45; margin-bottom: 8px; }
     .news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--text-muted); }
     .news-src { font-weight: 700; color: var(--text-main); opacity: .85; }
@@ -5377,6 +5377,57 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 (function(){
   const nav=document.getElementById('siteNav');
   if(nav && nav.parentElement!==document.body) document.body.insertBefore(nav,document.body.firstChild);
+})();
+</script>
+
+
+<style id="quark-glassy-sidebar-slider">
+/* Quark sidebar: one travelling frosted-glass highlight shared by hover and active state. */
+.qnav{position:relative;isolation:isolate;overflow:hidden;background:rgba(18,18,24,.58)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:24px!important;padding:8px!important;backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.035),0 14px 34px rgba(0,0,0,.34)!important}
+:root[data-theme="light"] .qnav{background:rgba(255,255,255,.62)!important;border-color:rgba(30,41,59,.18)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 12px 28px rgba(15,23,42,.12)!important}
+.qnav .qn-glass-lens{position:absolute;z-index:0;top:8px;left:8px;right:8px;height:44px;border:1px solid rgba(255,255,255,.46);border-radius:24px;background:linear-gradient(115deg,rgba(255,255,255,.13),rgba(255,255,255,.055));box-shadow:inset 0 1px 7px rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.08),0 7px 18px rgba(0,0,0,.28);backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);opacity:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .38s cubic-bezier(.22,.75,.25,1),height .28s ease,opacity .18s ease;will-change:transform,height}
+.qnav .qn-glass-lens.visible{opacity:1}
+.qnav>.qn-item,.qnav>.qn-group{position:relative;z-index:1}
+.qnav .qn-item{position:relative;z-index:1;min-height:44px;padding:11px 14px!important;border:1px solid transparent!important;border-left:1px solid transparent!important;border-radius:22px!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:var(--text-muted);transition:color .2s ease!important}
+.qnav .qn-item:hover,.qnav .qn-item:focus-visible,.qnav .qn-item.active{color:var(--text-main)!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;transform:none!important}
+.qnav .qn-item.active{font-weight:700}
+.qnav .qn-item:focus-visible{outline:2px solid rgba(255,255,255,.65)!important;outline-offset:2px}
+.qnav .qn-sub{position:relative;z-index:1}
+:root[data-theme="light"] .qnav .qn-glass-lens{background:rgba(15,23,42,.055);border-color:rgba(15,23,42,.24);box-shadow:inset 0 1px 5px rgba(255,255,255,.7),0 5px 14px rgba(15,23,42,.12)}
+:root[data-theme="light"] .qnav .qn-item:hover,:root[data-theme="light"] .qnav .qn-item:focus-visible,:root[data-theme="light"] .qnav .qn-item.active{color:#111827!important}
+/* The matching-symbol news marker remains in its metadata chip; no gold stripe on the card. */
+#newsView .news-item.mine{border-left:1px solid var(--border-subtle)!important}
+@media(prefers-reduced-motion:reduce){.qnav .qn-glass-lens{transition:none!important}}
+</style>
+<script id="quark-glassy-sidebar-slider-init">
+(()=>{
+  const nav=document.querySelector('.qnav');
+  if(!nav||nav.dataset.glassSliderReady==='1')return;
+  nav.dataset.glassSliderReady='1';
+  const lens=document.createElement('span');
+  lens.className='qn-glass-lens';lens.setAttribute('aria-hidden','true');nav.prepend(lens);
+  const items=()=>Array.from(nav.querySelectorAll(':scope > .qn-item, :scope > .qn-group > .qn-item'));
+  let hovered=null,raf=0;
+  const moveTo=node=>{
+    if(!node||!nav.contains(node))return;
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{
+      const nr=nav.getBoundingClientRect(),r=node.getBoundingClientRect();
+      lens.style.height=Math.max(40,r.height)+'px';
+      lens.style.transform=`translate3d(0,${Math.round(r.top-nr.top-nav.clientTop-8+nav.scrollTop)}px,0)`;
+      lens.classList.add('visible');
+    });
+  };
+  const active=()=>items().find(n=>n.classList.contains('active'))||null;
+  const restore=()=>{hovered=null;moveTo(active());if(!active())lens.classList.remove('visible')};
+  nav.addEventListener('pointerover',e=>{const n=e.target.closest('.qn-item');if(n&&nav.contains(n)){hovered=n;moveTo(n)}});
+  nav.addEventListener('pointerleave',restore);
+  nav.addEventListener('focusin',e=>{const n=e.target.closest('.qn-item');if(n){hovered=n;moveTo(n)}});
+  nav.addEventListener('focusout',e=>{if(!nav.contains(e.relatedTarget))restore()});
+  const observer=new MutationObserver(()=>{if(!hovered)moveTo(active())});
+  observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',()=>moveTo(hovered||active()),{passive:true});
+  requestAnimationFrame(()=>{if(active())moveTo(active())});
 })();
 </script>
 
