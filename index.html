@@ -5117,5 +5117,14 @@ const watch=()=>document.querySelectorAll('#blogsView .bl-card,#aboutUs .faq-h,#
 watch();['blogsView','aboutUs'].forEach(id=>{const n=document.getElementById(id);n&&new MutationObserver(watch).observe(n,{childList:true,subtree:true})});
 })();
 </script>
+<style>
+/* clear glass calendar, very little gold */
+:root:not([data-theme="light"]) .app-workspace>main{--text-muted:#a1a1a1;background:radial-gradient(ellipse 45% 380px at 80% 120px,rgba(255,255,255,.09),transparent 70%),radial-gradient(ellipse 45% 420px at 15% 520px,rgba(212,175,55,.07),transparent 70%),#0a0a0a!important}
+:root:not([data-theme="light"]) .app-workspace :is(.kpi-card,.calendar-container,.month-nav-btn,#monthSelect,.btn-today){background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.025) 45%,rgba(255,255,255,.05))!important;border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.45)}
+:root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 55%);border-color:rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+:root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.3)}
+:root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell.today-cell{border-color:var(--gold)}
+:root:not([data-theme="light"]) .app-workspace .weekday-summary-col{background:rgba(255,255,255,.025)!important;border-color:rgba(255,255,255,.18)}
+</style>
 </body>
 </html>
