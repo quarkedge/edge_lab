@@ -4588,8 +4588,13 @@
 .qnav{border-radius:20px;padding:8px}
 :root[data-theme="light"] .qnav{background:rgba(255,255,255,.65)}
 #siteNav .nav-link,.qnav .qn-item{border-radius:12px;transition:transform .2s,box-shadow .2s,background .2s}
-#siteNav .nav-link.key,.qnav .qn-item.active{transform:translateY(-3px);background:linear-gradient(rgba(255,230,160,.22),rgba(212,175,55,.1));box-shadow:0 4px 0 rgba(140,108,25,.9),0 9px 16px rgba(0,0,0,.35)}
-#siteNav :is(a,button):not(.nav-link,.nav-logo,.nav-btn-ghost,.nav-burger):hover{background:radial-gradient(circle at 75% 50%,rgba(255,190,80,.75),transparent 34%),rgba(255,255,255,.08);box-shadow:inset 0 1px 6px rgba(255,255,255,.3);border-radius:20px}
+.qnav .qn-item.active{transform:translateY(-3px);background:linear-gradient(rgba(255,230,160,.22),rgba(212,175,55,.1));box-shadow:0 4px 0 rgba(140,108,25,.9),0 9px 16px rgba(0,0,0,.35)}
+/* Top menus: frosted glass, clear lens and sun, like the dots menu */
+#siteNav .nav-menu{background:rgba(22,22,28,.94);border:1px solid rgba(255,255,255,.18);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 36px rgba(0,0,0,.45)}
+#siteNav .nav-menu :is(a,button){position:relative;color:#f6f1e7;font-size:.75rem;border:1px solid transparent;border-radius:24px;padding:8px 16px;transition:transform .25s}
+#siteNav .nav-menu small{font-size:.64rem;color:#b9b6ad}
+#siteNav .nav-menu :is(a,button):is(:hover,:focus-visible),#siteNav .nav-menu:not(:hover) > :first-child{color:#fff;transform:scale(1.04);border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.25);background:radial-gradient(circle at 76% 50%,rgba(255,213,106,.95),rgba(240,121,42,.8) 22%,transparent 40%),rgba(255,255,255,.07);text-shadow:0 1px 4px #000}
+#siteNav .nav-menu :is(a,button):is(:hover,:focus-visible) small{color:#f6f1e7}
 .qnav .qn-item span{background:linear-gradient(100deg,currentColor,currentColor)}
 .qnav{position:relative;overflow:hidden;flex:none}
 .qnav::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-100%);animation:trSweep 1.6s .3s ease-out 1}
@@ -4605,7 +4610,6 @@
 .ac-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .ac-row button{flex:1;background:none;color:inherit;border:1px solid var(--border-subtle);border-radius:9px;padding:6px;font-size:.75rem;cursor:pointer}
 .ac-row button[aria-pressed="true"]{border-color:var(--gold);background:rgba(212,175,55,.18)}
-#userAvatar{box-shadow:0 0 0 3px var(--st,#10b981)}
 @media (prefers-reduced-motion:reduce){.qnav::after,.ac-pass{animation:none}}
 </style>
 <script>
@@ -4645,18 +4649,12 @@
     const node = byKey[e.key.toLowerCase()];
     if (node) node.click();
   });
-  document.querySelectorAll('#siteNav .nav-link').forEach(node => {
-    bind(node, node.textContent.replace(/[▼▾⋯•]/g, '').trim(), false);
-    node.addEventListener('click', () => {
-      document.querySelectorAll('#siteNav .nav-link').forEach(n => n.classList.toggle('key', n === node));
-    });
-  });
 
   // Account menu: member pass, links, light or dark, status
   const menu = document.getElementById('profileDropdown');
   const make = (tagName, cls, text) => { const n = document.createElement(tagName); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
-  const pass = make('div', 'ac-pass'), who = make('b'), num = make('small'), state = make('small');
-  pass.append(who, num, state);
+  const pass = make('div', 'ac-pass'), who = make('b'), state = make('small');
+  pass.append(who, state);
   const links = make('div', 'ac-row'), theme = make('div', 'ac-row'), status = make('div', 'ac-row');
   const button = (row, text, fn) => { const b = make('button', '', text); b.type = 'button'; b.onclick = () => fn(b); row.appendChild(b); return b; };
   button(links, 'Dashboard', () => qnGo('perf'));
@@ -4671,11 +4669,9 @@
   }));
   function refresh() {
     who.textContent = document.getElementById('displayUsername').textContent;
-    num.textContent = currentSessionUser ? `Member: ${typeof currentSessionUser === 'string' ? currentSessionUser : who.textContent}` : 'Not signed in';
     state.textContent = `Status: ${current}`;
     themes.forEach(b => b.setAttribute('aria-pressed', (b.textContent === 'Light') === isLight()));
     statuses.forEach(b => b.setAttribute('aria-pressed', b.textContent === current));
-    wrap.style.setProperty('--st', colors[current] || colors.Available);
   }
   menu.prepend(pass, links, theme, status);
   document.getElementById('themeToggleLabel').closest('button').style.display = 'none';
