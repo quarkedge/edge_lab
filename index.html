@@ -1362,6 +1362,27 @@
       .faq-q{padding:22px 20px}.faq-a>div{padding:0 20px}
     }
     @media (prefers-reduced-motion:reduce){.faq-a,.faq-pm{transition:none}.faq-main,.faq-panel{scroll-behavior:auto}}
+  
+    /* ===== Home: About us + FAQ sections ===== */
+    @media (max-width:960px){.nav-group.right .nav-extra.nav-more{display:block}}
+    .hs{padding:clamp(64px,9vw,112px) clamp(20px,5vw,64px);border-top:1px solid var(--border-subtle);background:var(--bg-base)}
+    .hs-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:5fr 7fr;gap:clamp(32px,6vw,72px);align-items:start}
+    .hs .faq-h{font-size:clamp(2.2rem,4vw,3.6rem)}
+    .hs .faq-lede{margin-top:22px}
+    .hs-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+    .hs .faq-topics{margin-top:36px;padding-top:0}
+    .hs .faq-side{padding:0;overflow:visible}
+    .ab-list{margin:0}
+    .ab-list>div{display:grid;grid-template-columns:11rem 1fr;gap:20px;padding:22px 0;border-top:1px solid var(--border-subtle)}
+    .ab-list>div:last-child{border-bottom:1px solid var(--border-subtle)}
+    .ab-list dt{font:600 1.05rem var(--sans);color:var(--text-main)}
+    .ab-list dd{margin:0;font-size:1rem;line-height:1.7;color:var(--text-muted);max-width:56ch}
+    .ab-note{margin-top:22px;font-size:.85rem;color:var(--text-muted)}
+    @media (max-width:860px){
+      .hs-in{grid-template-columns:1fr}
+      .hs .faq-topics{position:static;flex-direction:row;flex-wrap:wrap;margin:24px 0 0;padding:0;border:0;overflow:visible;background:none}
+      .ab-list>div{grid-template-columns:1fr;gap:6px}
+    }
   </style>
 </head>
 <body>
@@ -1499,7 +1520,6 @@
         </div>
         <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('tools')">Tools</button></div>
         <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('learn')">Learning Centre</button></div>
-        <div class="nav-item"><button class="nav-link" type="button" onclick="openFaq()">FAQ</button></div>
       </div>
 
       <a class="nav-logo" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Quark home">
@@ -1511,12 +1531,13 @@
       </a>
 
       <div class="nav-group right">
-        <div class="nav-item nav-extra"><a class="nav-link" href="#about" onclick="navGo('about');return false;">About</a></div>
-        <div class="nav-item nav-extra">
+                <div class="nav-item nav-extra nav-more">
           <button class="nav-link" type="button" onclick="toggleNavItem(this)">More <span class="caret">•••</span></button>
           <div class="nav-menu">
             <button type="button" onclick="toggleDarkMode()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg> Switch Theme<small>Dark / light mode</small></button>
             <button type="button" onclick="navGo('perf')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Open Journal<small>Go to your dashboard</small></button>
+            <button type="button" onclick="goAboutUs()">About us<small>What Quark is and who it is for</small></button>
+            <button type="button" onclick="openFaq()">FAQ<small>Answers, filed by topic</small></button>
           </div>
         </div>
         <button class="nav-btn-ghost" type="button" onclick="openLoginModalFromProfile()">Sign In</button>
@@ -1555,7 +1576,7 @@
       </div>
 
       
-      <nav class="qnav" aria-label="Main"><button type="button" class="qn-item" data-qn="perf" onclick="qnGo('perf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Dashboard</span></button><details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Markets</span></summary><div class="qn-sub"><a href="https://www.nseindia.com/market-data/live-equity-market" target="_blank" rel="noopener">Indian Equities</a><a href="https://www.tradingview.com/markets/cryptocurrencies/" target="_blank" rel="noopener">Crypto</a><a href="https://www.tradingview.com/markets/currencies/" target="_blank" rel="noopener">Forex</a><a href="https://www.tradingview.com/markets/futures/" target="_blank" rel="noopener">Futures</a></div></details><button type="button" class="qn-item" data-qn="inst" onclick="qnGo('inst')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Instruments</span></button><button type="button" class="qn-item" data-qn="cal" onclick="qnGo('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Calendar</span></button><button type="button" class="qn-item" data-qn="news" onclick="qnGo('news')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg><span>News</span></button><details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg><span>Portfolio</span></summary><div class="qn-sub"><button type="button" data-qn="bt-portfolio" onclick="qnGo('broker','portfolio')">Positions</button><button type="button" data-qn="bt-funds" onclick="qnGo('broker','funds')">Funds &amp; Margin</button><button type="button" data-qn="bt-trades" onclick="qnGo('broker','trades')">Past Trades</button><button type="button" data-qn="bt-ledger" onclick="qnGo('broker','ledger')">Ledger</button></div></details><button type="button" class="qn-item" data-qn="tools" onclick="openPicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a4 4 0 005 5l-9 9-4-4 9-9z"/></svg><span>Tools</span></button><button type="button" class="qn-item" data-qn="audit" onclick="el('openAiReportBtn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg><span>AI Edge Audit</span></button><button type="button" class="qn-item" data-qn="learn" onclick="qnGo('learn')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c4 3 8 3 12 0v-5"/></svg><span>Learning Centre</span></button><button type="button" class="qn-item" data-qn="about" onclick="qnGo('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01"/></svg><span>About</span></button><button type="button" class="qn-item" data-qn="faq" onclick="openFaq()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg><span>FAQ</span></button></nav>
+      <nav class="qnav" aria-label="Main"><button type="button" class="qn-item" data-qn="perf" onclick="qnGo('perf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Dashboard</span></button><details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Markets</span></summary><div class="qn-sub"><a href="https://www.nseindia.com/market-data/live-equity-market" target="_blank" rel="noopener">Indian Equities</a><a href="https://www.tradingview.com/markets/cryptocurrencies/" target="_blank" rel="noopener">Crypto</a><a href="https://www.tradingview.com/markets/currencies/" target="_blank" rel="noopener">Forex</a><a href="https://www.tradingview.com/markets/futures/" target="_blank" rel="noopener">Futures</a></div></details><button type="button" class="qn-item" data-qn="inst" onclick="qnGo('inst')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Instruments</span></button><button type="button" class="qn-item" data-qn="cal" onclick="qnGo('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Calendar</span></button><button type="button" class="qn-item" data-qn="news" onclick="qnGo('news')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg><span>News</span></button><details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg><span>Portfolio</span></summary><div class="qn-sub"><button type="button" data-qn="bt-portfolio" onclick="qnGo('broker','portfolio')">Positions</button><button type="button" data-qn="bt-funds" onclick="qnGo('broker','funds')">Funds &amp; Margin</button><button type="button" data-qn="bt-trades" onclick="qnGo('broker','trades')">Past Trades</button><button type="button" data-qn="bt-ledger" onclick="qnGo('broker','ledger')">Ledger</button></div></details><button type="button" class="qn-item" data-qn="tools" onclick="openPicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a4 4 0 005 5l-9 9-4-4 9-9z"/></svg><span>Tools</span></button><button type="button" class="qn-item" data-qn="audit" onclick="el('openAiReportBtn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg><span>AI Edge Audit</span></button><button type="button" class="qn-item" data-qn="learn" onclick="qnGo('learn')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c4 3 8 3 12 0v-5"/></svg><span>Learning Centre</span></button><button type="button" class="qn-item" data-qn="about" onclick="qnGo('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01"/></svg><span>About</span></button></nav>
 
       <!-- Clean Profile & Dropdown Section -->
       <div class="user-profile-wrapper" id="profileWrapper">
@@ -1899,6 +1920,37 @@
       </section>
     </main>
   </div>
+
+  <section class="hs" id="aboutUs" aria-labelledby="aboutUsT">
+    <div class="hs-in">
+      <div>
+        <h2 class="faq-h" id="aboutUsT">About us</h2>
+        <p class="faq-lede">Quark is a trading journal that tells you the truth about your edge. It is built for discretionary traders in Indian and global markets.</p>
+        <div class="hs-cta"><button type="button" class="nav-btn-solid" onclick="navGo('perf')">Open my journal <span class="arrow">→</span></button><button type="button" class="nav-btn-ghost" onclick="openFaq()">Read the FAQ</button></div>
+      </div>
+      <div>
+        <dl class="ab-list">
+          <div><dt>Log every trade</dt><dd>Record the setup, the result, your mistake tag and a chart screenshot. Each session shows up colour-coded on the calendar.</dd></div>
+          <div><dt>See what pays you</dt><dd>Each instrument gets its own calendar, so you can tell which symbols earn money and which ones leak it.</dd></div>
+          <div><dt>Fix one leak</dt><dd>The AI Edge Audit ranks your costliest mistakes and gives you one rule to follow next session.</dd></div>
+          <div><dt>Keep it private</dt><dd>Sign in with email or Google. Your journal is linked to your account, and the audit is calculated on your device.</dd></div>
+        </dl>
+        <p class="ab-note">Quark is a journaling and analytics tool. It is not investment advice.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="hs" id="homeFaq" aria-labelledby="homeFaqT">
+    <div class="hs-in">
+      <div>
+        <h2 class="faq-h" id="homeFaqT">Questions,<br>filed by topic.</h2>
+        <p class="faq-lede">Pick a topic to see its answers. Each answer has its own link you can share.</p>
+        <nav class="faq-topics" id="hfTopics" aria-label="FAQ topics"></nav>
+        <div class="hs-cta"><button type="button" class="nav-btn-ghost" onclick="openFaq()">See every question</button></div>
+      </div>
+      <div id="hfList" aria-live="polite"></div>
+    </div>
+  </section>
 
   <div class="modal-overlay" id="aiModalOverlay">
     <div class="modal">
@@ -4555,14 +4607,6 @@
 @media (prefers-reduced-motion:reduce){.gx *,.sk,.sk *{animation:none!important;transition:none!important}}
 </style>
 
-<div class="gx" id="gxDots">
-  <div class="gx-panel gx-glass"><div class="gx-sun"></div><div class="gx-lens"></div></div>
-  <button type="button" class="gx-fab gx-glass" aria-label="Open navigation" aria-expanded="false">•••</button>
-</div>
-<div class="gx" id="gxOrder">
-  <div class="gx-panel gx-glass"></div>
-  <button type="button" class="gx-main gx-glass" aria-expanded="false"><div class="gx-broth"></div><span aria-live="polite">Pause before trade</span></button>
-</div>
 
 <script>
 (() => {
@@ -4579,44 +4623,6 @@
   const closeAll = () => boxes.forEach(b => open(b, false));
   document.addEventListener('click', e => { if (!e.target.closest('.gx')) closeAll(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
-
-  // Navigation: a lens follows the row, and the sun moves behind it
-  const [dots, order] = boxes;
-  const panel = dots.querySelector('.gx-panel');
-  const focusRow = (row, i) => {
-    panel.querySelectorAll('.gx-row').forEach(r => r.classList.toggle('on', r === row));
-    panel.querySelector('.gx-lens').style.transform = `translateY(${i * 42}px)`;
-    Object.assign(panel.querySelector('.gx-sun').style, { top: (i * 42 - 26) + 'px', left: (i % 2 ? 62 : 45) + '%' });
-  };
-  [['Dashboard', () => qnGo('perf')], ['Instruments', () => qnGo('inst')], ['Portfolio', () => qnGo('broker', 'portfolio')],
-   ['News', () => qnGo('news')], ['Tools', () => openPicker()], ['Learning Centre', () => qnGo('learn')]]
-    .forEach(([name, go], i) => {
-      const row = make(panel, name, () => { closeAll(); go(); });
-      row.onpointerenter = row.onfocus = () => focusRow(row, i);
-      if (!i) focusRow(row, 0);
-    });
-
-  // Order button: pick minutes, the broth rises while they count down
-  const main = order.querySelector('.gx-main'), label = main.querySelector('span'), broth = main.querySelector('.gx-broth');
-  const list = order.querySelector('.gx-panel');
-  let timer;
-  const stop = text => { clearInterval(timer); timer = null; broth.style.height = '0'; broth.innerHTML = ''; label.textContent = text; };
-  [1, 3, 5].forEach(min => make(list, `${min} minute${min > 1 ? 's' : ''}`, () => {
-    stop(''); closeAll();
-    const total = min * 60000, end = Date.now() + total;
-    broth.innerHTML = [12, 30, 48, 66, 84].map((x, i) => `<i style="left:${x}%;animation-delay:${i * .27}s"></i>`).join('');
-    const tick = () => {
-      const left = Math.max(0, end - Date.now()), s = Math.ceil(left / 1000);
-      if (!left) return stop('Ready. Check your plan');
-      broth.style.height = (1 - left / total) * 100 + '%';
-      label.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`;
-    };
-    timer = setInterval(tick, 250); tick();
-  }));
-  make(list, 'Cancel timer', () => { stop('Pause before trade'); closeAll(); });
-  boxes.forEach(box => box.querySelector('.gx-fab,.gx-main').onclick = () => {
-    const on = !box.classList.contains('open'); closeAll(); open(box, on);
-  });
 
   // Skeletons over the real feature cards, resolved by a passing light
   const host = document.getElementById('homeAbout');
@@ -4784,6 +4790,7 @@
       ['calculators', 'How exact are the calculators?', 'They are estimates. Charge rates are approximate and change over time, so confirm figures with your broker before you trade.'],
       ['advice', 'Is Quark investment advice?', 'No. Quark is for education and information only. It is not a recommendation to buy or sell any security.'] ] }
   ];
+  window.QUARK_FAQ = FAQ;
   const ov = document.getElementById('faqOverlay'), main = document.getElementById('faqMain'), topics = document.getElementById('faqTopics'), panel = document.getElementById('faqPanel');
   const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0010 18.7l1-1"/></svg>';
   main.innerHTML = FAQ.map(g => `<section class="faq-sec" id="faq-sec-${g.id}" data-g="${g.id}"><h3>${g.t}</h3>${g.q.map(([id, q, a]) => `<article class="faq-item" id="faq-${id}"><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-a-${id}" data-id="${id}"><span>${q}</span><i class="faq-pm" aria-hidden="true"></i></button><div class="faq-a" id="faq-a-${id}" role="region" aria-label="${q}"><div><p>${a}</p><button type="button" class="faq-copy" data-copy="${id}">${LINK}<span>Copy link</span></button></div></div></article>`).join('')}</section>`).join('');
@@ -4846,6 +4853,34 @@
   function fromHash() { const m = location.hash.match(/^#faq(?:\/([a-z0-9-]+))?$/); if (m) openFaq(m[1]); else if (ov.classList.contains('open') && !location.hash) closeFaq(); }
   window.addEventListener('hashchange', fromHash);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromHash); else fromHash();
+})();
+</script>
+<script>
+/* Home FAQ section (topic tabs + accordion) and About us scroll */
+(function () {
+  const F = window.QUARK_FAQ, tp = document.getElementById('hfTopics'), list = document.getElementById('hfList');
+  if (!F || !tp || !list) return;
+  const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0010 18.7l1-1"/></svg>';
+  let cur = 0;
+  function draw() {
+    tp.innerHTML = F.map((g, i) => `<button type="button" class="faq-topic" data-i="${i}" aria-current="${i === cur}"><b style="font-weight:inherit">${g.t}</b><span>${g.q.length}</span></button>`).join('');
+    list.innerHTML = F[cur].q.map(([id, q, a], n) => `<article class="faq-item${n ? '' : ' open'}"><button type="button" class="faq-q" aria-expanded="${!n ? 'true' : 'false'}"><span>${q}</span><i class="faq-pm" aria-hidden="true"></i></button><div class="faq-a" role="region" aria-label="${q}"><div><p>${a}</p><button type="button" class="faq-copy" data-copy="${id}">${LINK}<span>Copy link</span></button></div></div></article>`).join('');
+  }
+  tp.addEventListener('click', e => { const b = e.target.closest('.faq-topic'); if (b) { cur = +b.dataset.i; draw(); } });
+  list.addEventListener('click', e => {
+    const q = e.target.closest('.faq-q');
+    if (q) { const it = q.parentNode, on = !it.classList.contains('open'); list.querySelectorAll('.faq-item').forEach(x => { x.classList.remove('open'); x.querySelector('.faq-q').setAttribute('aria-expanded', 'false'); }); if (on) { it.classList.add('open'); q.setAttribute('aria-expanded', 'true'); } return; }
+    const c = e.target.closest('.faq-copy'); if (!c) return;
+    const url = location.href.split('#')[0] + '#faq/' + c.dataset.copy, lab = c.querySelector('span'), ok = () => { lab.textContent = 'Link copied'; setTimeout(() => lab.textContent = 'Copy link', 1600); };
+    const fb = () => { const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (x) {} t.remove(); };
+    navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(url).then(ok, fb) : fb();
+  });
+  draw();
+  window.goAboutUs = function () {
+    document.querySelectorAll('.nav-item.open').forEach(i => i.classList.remove('open'));
+    document.getElementById('siteNav').classList.remove('menu-open');
+    document.getElementById('aboutUs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 })();
 </script>
 </body>
