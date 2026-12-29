@@ -5158,5 +5158,40 @@ watch();['blogsView','aboutUs'].forEach(id=>{const n=document.getElementById(id)
 :root:not([data-theme="light"]) .profile-dropdown .dropdown-btn:is(:hover,:focus-visible){background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3)}
 .user-profile-bar .dropdown-arrow{color:var(--text-muted)}
 </style>
+<script>
+/* Add today's Dhan realised P&L to the calendar after market close */
+(()=>{
+const TAG='DHAN DAY', btn=document.createElement('button');
+btn.type='button';btn.className='btn-today';btn.textContent="Add today’s Dhan P&L";
+document.querySelector('.btn-today').after(btn);
+const ist=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+return{date:`${p.year}-${p.month}-${p.day}`,closed:!/Sat|Sun/.test(p.weekday)&&+p.hour*60+ +p.minute>=930}};
+let busy=false,doneFor='';
+async function sync(manual){
+const say=m=>{if(manual)alert(m)},{date,closed}=ist(),user=currentSessionUser,key=user+date;
+if(busy||(!manual&&doneFor===key))return;
+if(!user||!authToken)return say('Sign in first.');
+if(!tradesFresh)return say('Your trades are still loading. Try again in a moment.');
+if(!closed)return say('This works on weekdays after 3:30 pm IST.');
+const mine=()=>trades.find(t=>t.date===date&&t.symbol===TAG);
+if(!mine()&&trades.some(t=>t.date===date))return say('You already logged trades for today, so nothing was added. This avoids counting the same profit twice.');
+busy=true;
+try{
+const pos=await brokerApi('positions');
+if(user!==currentSessionUser||!tradesFresh)return;
+const pnl=Math.round((Array.isArray(pos)?pos:[]).reduce((a,p)=>a+(Number(p.realizedProfit)||0),0)*100)/100;
+const old=mine();
+if(!old&&(!pnl||trades.some(t=>t.date===date)))return say('Dhan shows no realised profit or loss for today.');
+if(old&&old.pnl===pnl){doneFor=key;return say('Today is already up to date.')}
+const backup=trades;
+const entry={...(old||{id:Date.now(),date,symbol:TAG,direction:'Long',riskR:null,setup:'',mistake:'None',notes:'Added from Dhan: realised P&L in ₹, before charges.'}),pnl};
+trades=old?trades.map(t=>t===old?entry:t):[...trades,entry];
+if(await persistAllTradeData()){doneFor=key;renderDashboard();say('Added today’s P&L: ₹'+pnl.toLocaleString('en-IN'))}else trades=backup;
+}catch(e){say(e.message)}finally{busy=false}
+}
+btn.onclick=()=>sync(true);
+setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
+})();
+</script>
 </body>
 </html>
