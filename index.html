@@ -2012,6 +2012,7 @@
     </div>
   </div>
 
+    <footer class="qf"><div class="qf-in"><div><b>Quark</b><p>A trading journal that tells you the truth.</p></div><nav aria-label="Footer"><button type="button" onclick="navGo('perf')">Calendar</button><button type="button" onclick="navGo('inst')">Instruments</button><button type="button" onclick="navGo('news')">News</button><button type="button" onclick="navGo('tools')">Tools</button><button type="button" onclick="navGo('learn')">Learning Centre</button><button type="button" onclick="goAboutUs()">About us</button><button type="button" onclick="openFaq()">FAQ</button></nav></div><div class="qf-end"><span>© 2026 Quark. All rights reserved.</span><span>Quark is a journaling and analytics tool. It is not investment advice.</span></div></footer>
     <div class="faq-ov" id="blogOverlay" role="dialog" aria-modal="true" aria-labelledby="blTitle" aria-hidden="true">
     <div class="bl-sheet">
       <button type="button" class="faq-x bl-x" id="blogClose" aria-label="Close article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
@@ -5035,6 +5036,51 @@ const logos=document.querySelectorAll('.nav-logo,.brand-left');
 logos.forEach(l=>{l.removeAttribute('onclick');l.title='Refresh Quark';if(l.tagName!=='A'){l.tabIndex=0;l.setAttribute('role','button')}
 const go=e=>{e.preventDefault();history.scrollRestoration='manual';history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'instant'});location.reload()};
 l.addEventListener('click',go);l.addEventListener('keydown',e=>{if(e.key==='Enter')go(e)})});
+})();
+</script>
+<style>
+/* Glass journal popup */
+#tradeModalOverlay{background:radial-gradient(circle at 22% 22%,rgba(212,175,55,.22),transparent 45%),radial-gradient(circle at 80% 78%,rgba(70,130,255,.18),transparent 45%),rgba(3,5,10,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#tradeModalBox{--g-bg:rgba(22,26,36,.62);--g-in:rgba(255,255,255,.055);--g-line:rgba(255,255,255,.14);background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.015) 45%),var(--g-bg);border:1px solid var(--g-line);border-radius:28px;-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 30px 80px rgba(0,0,0,.55)}
+[data-theme="light"] #tradeModalBox{--g-bg:rgba(255,255,255,.72);--g-in:rgba(15,23,42,.045);--g-line:rgba(15,23,42,.12)}
+#tradeModalBox .modal-header{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none;position:static;border-bottom-color:var(--g-line)}
+#tradeModalBox .modal-header h3{background:none}
+#tradeModalBox #modalDateTitle{font-family:var(--serif);font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
+#tradeModalBox #tradeForm{background:none;border:0;padding:4px 0 0;box-shadow:none}
+#tradeModalBox .form-group label{font-size:.85rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-main);opacity:.82}
+#tradeModalBox :is(input:not([type=hidden]),select,textarea){background-color:var(--g-in);border:1px solid var(--g-line);border-radius:14px;padding:13px 16px;font-size:1rem;color:var(--text-main);transition:border-color .2s,box-shadow .2s,background-color .2s}
+#tradeModalBox :is(input,select,textarea):focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft)}
+#tradeModalBox option{background:var(--bg-surface);color:var(--text-main)}
+#tradeModalBox .dz{background:var(--g-in);border-width:1.5px;font-weight:500}
+#tradeModalBox .dz:is(:hover,:focus-visible){border-color:var(--gold);background:var(--gold-soft)}
+#tradeModalBox [type=submit]{border-radius:999px;padding:15px;font-size:1rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 28px rgba(212,175,55,.3);transition:transform .2s}
+#tradeModalBox [type=submit]:hover{transform:translateY(-2px)}
+#tradeModalBox .close-btn{border-radius:50%;background:var(--g-in);border:1px solid var(--g-line)}
+</style>
+<style>
+/* small sidebar button that stays level with the sidebar */
+.side-toggle{top:26px!important;margin-top:26px!important;margin-bottom:calc(100vh - 60px)!important;width:20px!important;height:34px!important;margin-right:-20px!important;font-size:1rem!important;border-radius:0 9px 9px 0!important}
+.qf{padding:56px clamp(20px,6vw,80px) 28px;border-top:1px solid var(--border-subtle);background:linear-gradient(180deg,#131a2a,#0e1422);color:#aeb8c8}
+[data-theme="light"] .qf{background:#e6ebf3;color:#475569}
+.qf-in{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap}.qf b{font-size:1.6rem;color:var(--gold)}.qf p{margin-top:8px}
+.qf nav{display:flex;flex-wrap:wrap;gap:8px 26px}.qf button{background:none;border:0;color:inherit;font-size:.95rem;cursor:pointer;padding:4px 0}.qf button:hover{color:var(--gold)}
+.qf-end{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:40px;padding-top:20px;border-top:1px solid var(--border-subtle);font-size:.82rem}
+/* questions section: same raised gold topic as Blogs */
+#hfTopics .faq-topic{border:0!important;border-radius:14px}
+#hfTopics .faq-topic[aria-current="true"]{box-shadow:inset 3px 0 0 var(--gold),0 4px 0 rgba(140,108,25,.9),0 9px 16px rgba(0,0,0,.35)!important}
+#homeFaq{overflow-x:clip}
+:root:not([data-theme="light"]) :is(#homeFaq,#aboutUs){background:#0e1422}
+</style>
+<script>
+(()=>{
+/* questions section slides in while you scroll down */
+const sec=document.getElementById('homeFaq');
+if(!sec||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const io=new IntersectionObserver(es=>es.forEach(e=>{const t=e.target;if(e.isIntersecting&&!t.seen){t.seen=true;const left=!t.closest('#hfList');
+t.animate([{opacity:0,translate:(left?'-60px':'60px')+' 0'},{opacity:1,translate:'0 0'}],{duration:600,delay:(+t.dataset.n||0)*90,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'})}
+else if(!e.isIntersecting&&e.boundingClientRect.top>0)t.seen=false}),{threshold:.15});
+const watch=()=>sec.querySelectorAll('#homeFaqT,.faq-lede,#hfTopics .faq-topic,#hfList>*').forEach(el=>{if(el.watched)return;el.watched=true;el.dataset.n=[...el.parentElement.children].indexOf(el);io.observe(el)});
+watch();new MutationObserver(watch).observe(sec,{childList:true,subtree:true});
 })();
 </script>
 </body>
