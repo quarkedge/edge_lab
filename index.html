@@ -4473,7 +4473,7 @@
 .gx-broth i{position:absolute;bottom:2px;width:7px;height:7px;border-radius:50%;border:1px solid #ffe6ae;animation:gxBub 1.4s ease-in infinite}
 @keyframes gxBub{to{transform:translateY(-46px) scale(1.4);opacity:0}}
 .gx-fab{display:block;margin-left:auto;width:52px;height:52px;border-radius:50%;letter-spacing:2px;font-size:20px!important}
-.gx-sun{position:absolute;left:55%;top:0;width:110px;height:110px;border-radius:50%;background:radial-gradient(#ffd56a,#f0792a 55%,transparent 72%);transition:.5s cubic-bezier(.32,.72,0,1)}
+.gx-sun{display:none;position:absolute;left:55%;top:0;width:110px;height:110px;border-radius:50%;background:radial-gradient(#ffd56a,#f0792a 55%,transparent 72%);transition:.5s cubic-bezier(.32,.72,0,1)}
 .gx-lens{position:absolute;left:8px;right:8px;top:8px;height:42px;border-radius:21px;border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.25);background:rgba(255,255,255,.07);transition:transform .35s cubic-bezier(.32,.72,0,1)}
 .gx-row.on{transform:translateX(6px) scale(1.14);transform-origin:left;font-weight:700;text-shadow:0 1px 5px #000}
 .sk-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -4593,7 +4593,7 @@
 #siteNav .nav-menu{background:rgba(22,22,28,.94);border:1px solid rgba(255,255,255,.18);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 36px rgba(0,0,0,.45)}
 #siteNav .nav-menu :is(a,button){position:relative;color:#f6f1e7;font-size:.75rem;border:1px solid transparent;border-radius:24px;padding:8px 16px;transition:transform .25s}
 #siteNav .nav-menu small{font-size:.64rem;color:#b9b6ad}
-#siteNav .nav-menu :is(a,button):is(:hover,:focus-visible),#siteNav .nav-menu:not(:hover) > :first-child{color:#fff;transform:scale(1.04);border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.25);background:radial-gradient(circle at 76% 50%,rgba(255,213,106,.95),rgba(240,121,42,.8) 22%,transparent 40%),rgba(255,255,255,.07);text-shadow:0 1px 4px #000}
+#siteNav .nav-menu :is(a,button):is(:hover,:focus-visible),#siteNav .nav-menu:not(:hover) > :first-child{color:#fff;transform:scale(1.04);border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.25);background:rgba(255,255,255,.09);text-shadow:0 1px 4px #000}
 #siteNav .nav-menu :is(a,button):is(:hover,:focus-visible) small{color:#f6f1e7}
 .qnav .qn-item span{background:linear-gradient(100deg,currentColor,currentColor)}
 .qnav{position:relative;overflow:hidden;flex:none}
@@ -4650,34 +4650,54 @@
     if (node) node.click();
   });
 
-  // Account menu: member pass, links, light or dark, status
-  const menu = document.getElementById('profileDropdown');
-  const make = (tagName, cls, text) => { const n = document.createElement(tagName); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
-  const pass = make('div', 'ac-pass'), who = make('b'), state = make('small');
-  pass.append(who, state);
-  const links = make('div', 'ac-row'), theme = make('div', 'ac-row'), status = make('div', 'ac-row');
-  const button = (row, text, fn) => { const b = make('button', '', text); b.type = 'button'; b.onclick = () => fn(b); row.appendChild(b); return b; };
-  button(links, 'Dashboard', () => qnGo('perf'));
-  button(links, 'Portfolio', () => qnGo('broker', 'portfolio'));
-  const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
-  const themes = ['Light', 'Dark'].map(name => button(theme, name, () => { if (isLight() !== (name === 'Light')) toggleDarkMode(); refresh(); }));
-  const colors = { Available: '#10b981', Focus: '#d4af37', Away: '#8b93a3' };
-  let current = 'Available';
-  try { current = localStorage.getItem('quark_status') || current; } catch (e) {}
-  const statuses = Object.keys(colors).map(name => button(status, name, () => {
-    current = name; try { localStorage.setItem('quark_status', name); } catch (e) {} refresh();
-  }));
-  function refresh() {
-    who.textContent = document.getElementById('displayUsername').textContent;
-    state.textContent = `Status: ${current}`;
-    themes.forEach(b => b.setAttribute('aria-pressed', (b.textContent === 'Light') === isLight()));
-    statuses.forEach(b => b.setAttribute('aria-pressed', b.textContent === current));
-  }
-  menu.prepend(pass, links, theme, status);
-  document.getElementById('themeToggleLabel').closest('button').style.display = 'none';
-  menu.querySelector('.dropdown-btn.danger').textContent = 'Sign out';
-  wrap.querySelector('.user-profile-bar').addEventListener('click', refresh);
-  refresh();
+  const out = document.querySelector('#profileDropdown .dropdown-btn.danger');
+  if (out) out.textContent = 'Sign out';
+})();
+</script>
+<!-- Contact column, shown inside About -->
+<style>
+.ct{position:relative;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:36px;margin-top:28px;padding:clamp(24px,5vw,56px);border:1px solid var(--border-subtle);border-radius:24px;background:var(--bg-card)}
+.ct-head{display:flex;align-items:center;margin:-24px;padding:24px;background-image:radial-gradient(rgba(140,140,155,.35) 1.2px,transparent 1.4px);background-size:18px 18px}
+.ct h2{font-family:var(--serif,Georgia);font-size:clamp(3rem,7vw,5.4rem);line-height:1;color:var(--text-main)}
+.ct-col{position:relative;isolation:isolate;align-self:center}
+.ct-col::before{content:"";position:absolute;z-index:-1;inset:-60px;background:radial-gradient(circle at 70% 30%,rgba(212,175,55,.32),transparent 55%),radial-gradient(circle at 25% 80%,rgba(240,121,42,.24),transparent 55%);filter:blur(24px)}
+.ct-row{padding:14px 0;border-bottom:1px solid var(--border-subtle)}
+.ct-row small{display:block;color:var(--text-muted);margin-bottom:4px}
+.ct-row a{color:var(--text-main);margin-right:16px;overflow-wrap:anywhere}
+.ct-row a:hover{color:var(--gold)}
+</style>
+<script>
+(() => {
+  // PUT YOUR REAL DETAILS HERE. Empty ones show as "Not added yet".
+  const CONTACT = {
+    email: '',
+    phone: '',
+    address: '',
+    social: { Instagram: '', X: '', LinkedIn: '', YouTube: '' }
+  };
+  const about = document.getElementById('aboutView');
+  if (!about) return;
+  const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  const link = (text, href) => {
+    const a = node('a', '', text); a.href = href;
+    if (href.startsWith('https:')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    return a;
+  };
+  const section = node('div', 'ct'), head = node('div', 'ct-head'), col = node('div', 'ct-col');
+  head.appendChild(node('h2', '', 'Say hello'));
+  const row = (label, items) => {
+    const r = node('div', 'ct-row');
+    r.appendChild(node('small', '', label));
+    if (items.length) r.append(...items); else r.appendChild(node('span', '', 'Not added yet'));
+    col.appendChild(r);
+  };
+  const { email, phone, address, social } = CONTACT;
+  row('Email', email ? [link(email, 'mailto:' + email)] : []);
+  row('Phone', phone ? [link(phone, 'tel:' + phone.replace(/\s/g, ''))] : []);
+  row('Studio address', address ? [node('span', '', address)] : []);
+  row('Social', Object.entries(social).filter(([, url]) => url).map(([name, url]) => link(name, url)));
+  section.append(head, col);
+  about.appendChild(section);
 })();
 </script>
 </body>
