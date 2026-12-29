@@ -471,11 +471,11 @@
 
     .site-nav {
       position: absolute; top: 16px; left: 16px; right: 16px; z-index: 20; height: 66px; padding: 0 22px;
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
       background: rgba(9,13,21,0.55); border: 1px solid var(--border-subtle); border-radius: 22px; backdrop-filter: blur(14px);
     }
     [data-theme="light"] .site-nav { background: rgba(255,255,255,0.7); }
-    .nav-group { display: flex; align-items: center; gap: 4px; }
+    .nav-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .nav-group.right { justify-content: flex-end; }
     .nav-item { position: relative; }
     .nav-link {
@@ -497,8 +497,8 @@
     }
     .nav-menu a small, .nav-menu button small { font-size: 0.7rem; color: var(--text-muted); font-weight: 400; }
     .nav-menu a:hover, .nav-menu button:hover { background: var(--gold-soft); color: var(--gold); }
-    .nav-logo { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; text-decoration: none; }
-    .nav-logo svg { width: 38px; height: 38px; filter: drop-shadow(0 0 12px rgba(212,175,55,0.45)); }
+    .nav-logo { display: inline-flex; align-items: center; justify-content: flex-start; gap: 9px; width: auto; min-width: 158px; height: 44px; cursor: pointer; text-decoration: none; color: var(--gold); font-size: 1.02rem; font-weight: 850; letter-spacing: .04em; white-space: nowrap; }
+    .nav-logo svg { width: 38px; height: 38px; flex: 0 0 38px; filter: drop-shadow(0 0 12px rgba(212,175,55,0.45)); }
     .nav-btn-ghost { background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.3); color: var(--gold); padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
     .nav-btn-ghost:hover { background: rgba(212,175,55,0.22); }
     .nav-btn-solid { background: var(--gold-gradient); color: #05070b; border: none; padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 18px rgba(212,175,55,0.3); margin-left: 6px; }
@@ -1437,6 +1437,11 @@
   </style>
 
 <style id="quark-market-news-refinement">
+/* Restore the Market News page title/header without restoring removed action buttons. */
+#newsView .news-page-heading{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid var(--border-subtle);}
+#newsView .news-page-heading h1{margin:0;font-size:clamp(1.35rem,2vw,1.75rem);font-weight:750;letter-spacing:-.035em;color:var(--text-main);}
+#newsView .news-back{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border-subtle);border-radius:11px;background:var(--bg-card);color:var(--gold);font-size:1.8rem;line-height:1;cursor:pointer;}
+#newsView .news-back:hover{border-color:var(--gold);background:var(--gold-soft);}
 /* Quark Market News — compact institutional layout */
 #newsView{max-width:100%;}
 #newsView .news-top{display:flex;align-items:center;gap:10px;padding:2px 0 13px;margin:0 0 14px;border-bottom:1px solid var(--border-subtle);}
@@ -1586,6 +1591,14 @@
     </div>
 
     <nav class="site-nav" id="siteNav">
+      <a class="nav-logo" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Quark home">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="50" cy="46" r="8" fill="#d4af37"/><circle cx="50" cy="46" r="3" fill="#ffffff"/>
+        </svg>
+        <span>QUARK</span>
+      </a>
       <div class="nav-group left">
         <div class="nav-item"><a class="nav-link" href="Quark_Algo_Studio.html" style="text-decoration:none">Quark Terminal<em style="font-style:normal;font-size:9px;font-weight:700;letter-spacing:1px;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:1px 6px;margin-left:8px">BETA</em></a></div>
         <div class="nav-item">
@@ -1612,14 +1625,6 @@
         <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('tools')">Tools</button></div>
         <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('learn')">Learning Centre</button></div>
       </div>
-
-      <a class="nav-logo" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Quark home">
-        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5" stroke-linecap="round"/>
-            <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
-            <circle cx="50" cy="46" r="8" fill="#d4af37"/><circle cx="50" cy="46" r="3" fill="#ffffff"/>
-          </svg>
-      </a>
 
       <div class="nav-group right">
                 <div class="nav-item nav-extra nav-more">
@@ -1950,6 +1955,10 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       </section>
 
       <section id="newsView" style="display:none;">
+        <div class="news-page-heading">
+          <button type="button" class="news-back" onclick="qnGo('home')" aria-label="Back to dashboard">‹</button>
+          <h1>Market News</h1>
+        </div>
         <div class="news-top">
           <span class="mkt-pill" id="mktStatus"></span>
           <span class="ai-sub" id="mktTimeline">Pre-open 9:00 · Open 9:15 · Close 15:30 IST</span>
@@ -5357,5 +5366,39 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
   sync();
 })();
 </script>
+
+<!-- Persistent Quark brand/profile header: matches the supplied reference -->
+<style id="quark-persistent-brand-header">
+  #siteNav{
+    position:fixed!important;top:22px!important;left:3vw!important;right:3vw!important;
+    width:auto!important;height:98px!important;min-height:98px!important;
+    box-sizing:border-box!important;padding:0 30px!important;border-radius:60px!important;
+    z-index:10000!important;display:flex!important;justify-content:space-between!important;
+    align-items:center!important;background:rgba(16,16,18,.78)!important;
+    border:1px solid rgba(255,255,255,.17)!important;
+    -webkit-backdrop-filter:blur(22px) saturate(150%)!important;
+    backdrop-filter:blur(22px) saturate(150%)!important;
+    box-shadow:0 12px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.08)!important;
+  }
+  #siteNav .nav-logo{display:flex!important;align-items:center!important;gap:12px!important;
+    color:#d4af37!important;font-weight:800!important;font-size:1.12rem!important;letter-spacing:1px!important}
+  #siteNav .nav-logo svg{width:34px!important;height:34px!important}
+  #siteNav .nav-group.right{margin-left:auto!important;display:flex!important;align-items:center!important}
+  #siteNav .tb-profile{display:flex!important;align-items:center!important;gap:12px!important;
+    min-height:54px!important;padding:5px 14px 5px 5px!important;border-radius:40px!important;
+    color:#f6f1e7!important;font-size:1rem!important}
+  #siteNav .tb-av{width:52px!important;height:52px!important;border-radius:50%!important;
+    background:rgba(255,255,255,.12)!important}
+  #siteNav .tb-menu{z-index:10001!important}
+  body{scroll-padding-top:140px}
+  @media(max-width:700px){#siteNav{top:12px!important;left:12px!important;right:12px!important;height:72px!important;min-height:72px!important;padding:0 16px!important;border-radius:42px!important}#siteNav .nav-logo svg{width:29px!important;height:29px!important}#siteNav .tb-av{width:40px!important;height:40px!important}}
+</style>
+<script>
+(function(){
+  const nav=document.getElementById('siteNav');
+  if(nav && nav.parentElement!==document.body) document.body.insertBefore(nav,document.body.firstChild);
+})();
+</script>
+
 </body>
 </html>
