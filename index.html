@@ -4582,5 +4582,107 @@
   host.prepend(bar);
 })();
 </script>
+<!-- Tool tray navigation, smoked glass, account pass -->
+<style>
+#siteNav,.qnav{background:rgba(20,20,26,.6);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.3)}
+.qnav{border-radius:20px;padding:8px}
+:root[data-theme="light"] .qnav{background:rgba(255,255,255,.65)}
+#siteNav .nav-link,.qnav .qn-item{border-radius:12px;transition:transform .2s,box-shadow .2s,background .2s}
+#siteNav .nav-link.key,.qnav .qn-item.active{transform:translateY(-3px);background:linear-gradient(rgba(255,230,160,.22),rgba(212,175,55,.1));box-shadow:0 4px 0 rgba(140,108,25,.9),0 9px 16px rgba(0,0,0,.35)}
+#siteNav :is(a,button):not(.nav-link,.nav-logo,.nav-btn-ghost,.nav-burger):hover{background:radial-gradient(circle at 75% 50%,rgba(255,190,80,.75),transparent 34%),rgba(255,255,255,.08);box-shadow:inset 0 1px 6px rgba(255,255,255,.3);border-radius:20px}
+.qnav .qn-item span{background:linear-gradient(100deg,currentColor,currentColor)}
+.qnav{position:relative;overflow:hidden;flex:none}
+.qnav::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-100%);animation:trSweep 1.6s .3s ease-out 1}
+@keyframes trSweep{to{transform:translateX(100%)}}
+.qnav .qn-item span{background:none}
+.tr-tag{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;white-space:nowrap;padding:5px 10px;border-radius:9px;background:#f4ead0;color:#17130a;font-size:.75rem;font-weight:700;opacity:0;transition:transform .25s cubic-bezier(.32,.72,0,1),opacity .2s}
+.tr-tag.on{opacity:1}
+#profileWrapper{margin:0 0 14px}
+#profileWrapper .profile-dropdown.open{position:static;display:flex;flex-direction:column;margin-top:8px;max-height:60vh;overflow:auto;transform:none}
+.ac-pass{flex:none;border-radius:14px;padding:14px;background:linear-gradient(135deg,#e8c869,#9a741d);color:#171105;transform-origin:top;animation:acFlip .6s cubic-bezier(.32,.72,0,1)}
+@keyframes acFlip{from{transform:perspective(600px) rotateX(-90deg)}}
+.ac-pass b{display:block;font-size:1.05rem}.ac-pass small{display:block;word-break:break-all}
+.ac-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.ac-row button{flex:1;background:none;color:inherit;border:1px solid var(--border-subtle);border-radius:9px;padding:6px;font-size:.75rem;cursor:pointer}
+.ac-row button[aria-pressed="true"]{border-color:var(--gold);background:rgba(212,175,55,.18)}
+#userAvatar{box-shadow:0 0 0 3px var(--st,#10b981)}
+@media (prefers-reduced-motion:reduce){.qnav::after,.ac-pass{animation:none}}
+</style>
+<script>
+(() => {
+  // Account box sits above the menu
+  const wrap = document.getElementById('profileWrapper'), nav = document.querySelector('.qnav');
+  if (!wrap || !nav) return;
+  nav.before(wrap);
+
+  // Tool tray: one travelling tag, plus keyboard shortcuts
+  const keys = { perf: '1', inst: '2', cal: '3', news: '4', tools: '5', audit: '6', learn: '7', about: '8' };
+  const tag = document.createElement('div');
+  tag.className = 'tr-tag'; document.body.appendChild(tag);
+  const show = (node, text, side) => {
+    tag.textContent = text;
+    const r = node.getBoundingClientRect();
+    const x = side ? r.right + 10 : r.left + r.width / 2 - tag.offsetWidth / 2;
+    const y = side ? r.top + r.height / 2 - tag.offsetHeight / 2 : r.bottom + 8;
+    tag.style.transform = `translate(${x}px,${y}px)`; tag.classList.add('on');
+  };
+  const hide = () => tag.classList.remove('on');
+  const bind = (node, text, side) => {
+    node.addEventListener('pointerenter', () => show(node, text, side));
+    node.addEventListener('focus', () => show(node, text, side));
+    node.addEventListener('pointerleave', hide); node.addEventListener('blur', hide);
+  };
+  const byKey = {};
+  nav.querySelectorAll('.qn-item').forEach(node => {
+    const name = node.textContent.trim();
+    const key = keys[node.dataset.qn] || (name === 'Markets' ? 'm' : name === 'Portfolio' ? 'p' : '');
+    if (key) byKey[key] = node;
+    bind(node, key ? `${name}  (${key.toUpperCase()})` : name, true);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if ([...document.querySelectorAll('[class*="overlay"]')].some(o => o.getClientRects().length && getComputedStyle(o).visibility !== 'hidden')) return;
+    const node = byKey[e.key.toLowerCase()];
+    if (node) node.click();
+  });
+  document.querySelectorAll('#siteNav .nav-link').forEach(node => {
+    bind(node, node.textContent.replace(/[▼▾⋯•]/g, '').trim(), false);
+    node.addEventListener('click', () => {
+      document.querySelectorAll('#siteNav .nav-link').forEach(n => n.classList.toggle('key', n === node));
+    });
+  });
+
+  // Account menu: member pass, links, light or dark, status
+  const menu = document.getElementById('profileDropdown');
+  const make = (tagName, cls, text) => { const n = document.createElement(tagName); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  const pass = make('div', 'ac-pass'), who = make('b'), num = make('small'), state = make('small');
+  pass.append(who, num, state);
+  const links = make('div', 'ac-row'), theme = make('div', 'ac-row'), status = make('div', 'ac-row');
+  const button = (row, text, fn) => { const b = make('button', '', text); b.type = 'button'; b.onclick = () => fn(b); row.appendChild(b); return b; };
+  button(links, 'Dashboard', () => qnGo('perf'));
+  button(links, 'Portfolio', () => qnGo('broker', 'portfolio'));
+  const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+  const themes = ['Light', 'Dark'].map(name => button(theme, name, () => { if (isLight() !== (name === 'Light')) toggleDarkMode(); refresh(); }));
+  const colors = { Available: '#10b981', Focus: '#d4af37', Away: '#8b93a3' };
+  let current = 'Available';
+  try { current = localStorage.getItem('quark_status') || current; } catch (e) {}
+  const statuses = Object.keys(colors).map(name => button(status, name, () => {
+    current = name; try { localStorage.setItem('quark_status', name); } catch (e) {} refresh();
+  }));
+  function refresh() {
+    who.textContent = document.getElementById('displayUsername').textContent;
+    num.textContent = currentSessionUser ? `Member: ${typeof currentSessionUser === 'string' ? currentSessionUser : who.textContent}` : 'Not signed in';
+    state.textContent = `Status: ${current}`;
+    themes.forEach(b => b.setAttribute('aria-pressed', (b.textContent === 'Light') === isLight()));
+    statuses.forEach(b => b.setAttribute('aria-pressed', b.textContent === current));
+    wrap.style.setProperty('--st', colors[current] || colors.Available);
+  }
+  menu.prepend(pass, links, theme, status);
+  document.getElementById('themeToggleLabel').closest('button').style.display = 'none';
+  menu.querySelector('.dropdown-btn.danger').textContent = 'Sign out';
+  wrap.querySelector('.user-profile-bar').addEventListener('click', refresh);
+  refresh();
+})();
+</script>
 </body>
 </html>
