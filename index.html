@@ -645,7 +645,7 @@
     .news-day { font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); margin: 12px 2px 2px; }
     .news-item { display: block; text-decoration: none; color: var(--text-main); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px 16px; transition: all .2s; }
     .news-item:hover { border-color: var(--gold); transform: translateX(3px); }
-    .news-item.mine { border-left: 1px solid var(--border-subtle) !important; }
+    .news-item.mine { border-left: 3px solid var(--gold); }
     .news-title { font-size: 0.95rem; font-weight: 600; line-height: 1.45; margin-bottom: 8px; }
     .news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--text-muted); }
     .news-src { font-weight: 700; color: var(--text-main); opacity: .85; }
@@ -1479,6 +1479,17 @@
 }
 </style>
 
+
+<style id="quark-insights-ambient-gold-glow">
+/* Subtle warm ambient glow inspired by the Quark Insights reference.
+   Applied to the workspace content only; sidebar and cards remain unchanged. */
+:root:not([data-theme="light"]) .app-workspace > main {
+  background:
+    radial-gradient(ellipse 68% 520px at 88% 5%, rgba(212, 175, 55, 0.085) 0%, rgba(212, 175, 55, 0.038) 36%, transparent 74%),
+    radial-gradient(ellipse 42% 390px at 18% 48%, rgba(212, 175, 55, 0.022) 0%, transparent 72%),
+    #0a0a0a !important;
+}
+</style>
 </head>
 <body>
 
@@ -5379,7 +5390,6 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
   if(nav && nav.parentElement!==document.body) document.body.insertBefore(nav,document.body.firstChild);
 })();
 </script>
-
 
 <style id="quark-glassy-sidebar-slider">
 /* Quark sidebar: one travelling frosted-glass highlight shared by hover and active state. */
