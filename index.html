@@ -471,11 +471,11 @@
 
     .site-nav {
       position: absolute; top: 16px; left: 16px; right: 16px; z-index: 20; height: 66px; padding: 0 22px;
-      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
       background: rgba(9,13,21,0.55); border: 1px solid var(--border-subtle); border-radius: 22px; backdrop-filter: blur(14px);
     }
     [data-theme="light"] .site-nav { background: rgba(255,255,255,0.7); }
-    .nav-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .nav-group { display: flex; align-items: center; gap: 4px; }
     .nav-group.right { justify-content: flex-end; }
     .nav-item { position: relative; }
     .nav-link {
@@ -497,8 +497,8 @@
     }
     .nav-menu a small, .nav-menu button small { font-size: 0.7rem; color: var(--text-muted); font-weight: 400; }
     .nav-menu a:hover, .nav-menu button:hover { background: var(--gold-soft); color: var(--gold); }
-    .nav-logo { display: inline-flex; align-items: center; justify-content: flex-start; gap: 9px; width: auto; min-width: 158px; height: 44px; cursor: pointer; text-decoration: none; color: var(--gold); font-size: 1.02rem; font-weight: 850; letter-spacing: .04em; white-space: nowrap; }
-    .nav-logo svg { width: 38px; height: 38px; flex: 0 0 38px; filter: drop-shadow(0 0 12px rgba(212,175,55,0.45)); }
+    .nav-logo { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; text-decoration: none; }
+    .nav-logo svg { width: 38px; height: 38px; filter: drop-shadow(0 0 12px rgba(212,175,55,0.45)); }
     .nav-btn-ghost { background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.3); color: var(--gold); padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
     .nav-btn-ghost:hover { background: rgba(212,175,55,0.22); }
     .nav-btn-solid { background: var(--gold-gradient); color: #05070b; border: none; padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 18px rgba(212,175,55,0.3); margin-left: 6px; }
@@ -1591,14 +1591,6 @@
     </div>
 
     <nav class="site-nav" id="siteNav">
-      <a class="nav-logo" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Quark home">
-        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5" stroke-linecap="round"/>
-            <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
-            <circle cx="50" cy="46" r="8" fill="#d4af37"/><circle cx="50" cy="46" r="3" fill="#ffffff"/>
-        </svg>
-        <span>QUARK</span>
-      </a>
       <div class="nav-group left">
         <div class="nav-item"><a class="nav-link" href="Quark_Algo_Studio.html" style="text-decoration:none">Quark Terminal<em style="font-style:normal;font-size:9px;font-weight:700;letter-spacing:1px;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:1px 6px;margin-left:8px">BETA</em></a></div>
         <div class="nav-item">
@@ -1625,6 +1617,14 @@
         <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('tools')">Tools</button></div>
         <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('learn')">Learning Centre</button></div>
       </div>
+
+      <a class="nav-logo" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Quark home">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="50" cy="46" r="8" fill="#d4af37"/><circle cx="50" cy="46" r="3" fill="#ffffff"/>
+          </svg>
+      </a>
 
       <div class="nav-group right">
                 <div class="nav-item nav-extra nav-more">
@@ -5321,23 +5321,26 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 })();
 </script>
 <!-- Quark navigation: preserve the original full navigation and switch Sign In/Profile by auth state -->
-<style id="quark-header-layout-fix">
-#siteNav{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:clamp(10px,1.4vw,24px)!important}
-#siteNav .nav-logo{flex:0 0 auto!important;width:auto!important;min-width:150px!important;gap:8px!important;color:var(--gold)!important;font-weight:800!important;font-size:1.05rem!important;letter-spacing:1px!important}
-#siteNav .nav-logo svg{width:34px!important;height:34px!important;flex:0 0 34px!important}
-#siteNav .nav-group.left{display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:flex-start!important;min-width:0!important;gap:clamp(2px,.45vw,8px)!important}
-#siteNav .nav-group.right{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;margin-left:auto!important;gap:8px!important}
+<style>
+#siteNav{display:flex!important;justify-content:flex-start;align-items:center;gap:18px}
+#siteNav .nav-group.left{display:flex!important;align-items:center;gap:4px;flex:1;min-width:0}
 #siteNav .nav-more{display:block!important}
-#siteNav .nav-link{white-space:nowrap!important;padding-inline:clamp(7px,.8vw,14px)!important;font-size:clamp(.76rem,.9vw,.92rem)!important}
-.tb-profile{display:none;align-items:center;gap:10px;background:none;border:0;color:var(--text-main);font:600 .9rem var(--sans);cursor:pointer;padding:3px 12px 3px 3px;white-space:nowrap}
-.tb-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700;flex:0 0 36px}
-.tb-menu{display:none;position:absolute;right:0;top:calc(100% + 14px);min-width:200px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45)}
-.tb-menu.open{display:grid}
-.tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer}
-.tb-menu button:hover{background:rgba(255,255,255,.09)}
-.tb-wrap{position:relative;flex:0 0 auto}
-@media(max-width:1100px){#siteNav .nav-group.left{display:none!important}#siteNav.menu-open .nav-group.left{display:flex!important;flex-direction:column!important;align-items:stretch!important;position:absolute!important;top:calc(100% + 10px)!important;left:0!important;right:0!important;background:var(--bg-surface)!important;border:1px solid var(--border-focus)!important;border-radius:18px!important;padding:12px!important;z-index:10001!important}#siteNav .nav-group.right .nav-extra{display:none!important}#siteNav .nav-burger{display:inline-flex!important}}
-@media(min-width:1101px){#siteNav .nav-burger{display:none!important}}
+#siteNav .nav-logo{order:0;flex:0 0 auto;width:auto;gap:8px;color:var(--gold);font-weight:800;font-size:1.05rem;letter-spacing:1px}
+#siteNav .nav-logo svg{width:30px;height:30px}
+#siteNav .nav-group.left{order:1}
+#siteNav .nav-group.right{order:2;margin-left:auto;flex:0 0 auto}
+.tb-wrap{position:relative}
+.tb-profile{display:none;align-items:center;gap:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.12);border-radius:999px;color:var(--text-main);font:600 .85rem var(--sans);cursor:pointer;padding:5px 13px 5px 6px;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s,box-shadow .25s}
+.tb-profile:hover,.tb-profile:focus-visible{transform:translateY(-2px);background:rgba(255,255,255,.10);border-color:rgba(212,175,55,.55);box-shadow:0 7px 22px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18);outline:none}
+.tb-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f7df8b,#997c1f);color:#17130a;font-weight:800;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.tb-profile:hover .tb-av{transform:scale(1.08) rotate(-5deg);box-shadow:0 0 0 4px rgba(212,175,55,.12)}
+.tb-menu{display:none;position:absolute;right:0;top:calc(100% + 12px);min-width:210px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45);transform-origin:top right}
+.tb-menu.open{display:grid;animation:tbMenuIn .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tbMenuIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.tb-menu button:hover{background:rgba(255,255,255,.09);color:var(--gold);transform:translateX(3px)}
+@media(max-width:1000px){#siteNav{gap:8px}#siteNav .nav-group.left{display:none!important}#siteNav.menu-open .nav-group.left{display:flex!important;order:3;position:absolute;top:74px;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg-surface);border:1px solid var(--border-focus);border-radius:16px;padding:10px}#siteNav .nav-group.left .nav-item{width:100%}#siteNav .nav-group.left .nav-link{width:100%;justify-content:flex-start}#siteNav .nav-group.right .nav-more{display:none!important}}
+@media(min-width:1001px){#siteNav .nav-burger{display:none}}
 </style>
 <script>
 (function () {
@@ -5369,53 +5372,7 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 </script>
 
 <!-- Persistent Quark brand/profile header: matches the supplied reference -->
-<style id="quark-persistent-brand-header">
-  /* Match the original Quark pill navigation from the user's reference screenshot. */
-  #siteNav{
-    position:fixed!important;top:0!important;left:2.5vw!important;right:2.5vw!important;
-    width:95vw!important;max-width:none!important;height:106px!important;min-height:106px!important;
-    box-sizing:border-box!important;padding:0 clamp(24px,2.2vw,42px)!important;
-    border-radius:58px!important;z-index:10000!important;display:flex!important;
-    justify-content:space-between!important;align-items:center!important;gap:clamp(12px,1.15vw,24px)!important;
-    background:rgba(16,16,18,.72)!important;border:1px solid rgba(255,255,255,.19)!important;
-    -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
-    backdrop-filter:blur(24px) saturate(145%)!important;
-    box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)!important;
-  }
-  #siteNav .nav-logo{display:flex!important;align-items:center!important;flex:0 0 auto!important;
-    gap:10px!important;color:#d4af37!important;font-weight:800!important;font-size:1.28rem!important;
-    letter-spacing:1px!important;white-space:nowrap!important}
-  #siteNav .nav-logo svg{width:38px!important;height:38px!important;flex:0 0 38px!important}
-  #siteNav .nav-group.left{display:flex!important;flex:1 1 auto!important;align-items:center!important;
-    justify-content:flex-start!important;min-width:0!important;gap:clamp(3px,.55vw,12px)!important}
-  #siteNav .nav-group.right{display:flex!important;flex:0 0 auto!important;align-items:center!important;
-    justify-content:flex-end!important;margin-left:auto!important;gap:10px!important}
-  #siteNav .nav-link{font-size:clamp(.92rem,1.02vw,1.3rem)!important;
-    padding:10px clamp(8px,.8vw,16px)!important;white-space:nowrap!important}
-  #siteNav .nav-btn-ghost{font-size:clamp(.92rem,1vw,1.25rem)!important;
-    padding:12px 24px!important;border-radius:40px!important;white-space:nowrap!important}
-  #siteNav .tb-profile{display:none;align-items:center!important;gap:12px!important;min-height:56px!important;
-    padding:5px 16px 5px 5px!important;border-radius:40px!important;color:#f6f1e7!important;
-    font-size:1.12rem!important;white-space:nowrap!important}
-  #siteNav .tb-av{width:48px!important;height:48px!important;border-radius:50%!important;
-    background:rgba(255,255,255,.12)!important;font-size:1.1rem!important}
-  #siteNav .tb-menu{z-index:10001!important}
-  body{scroll-padding-top:124px!important}
-  @media(max-width:1100px){
-    #siteNav{top:10px!important;left:14px!important;right:14px!important;width:calc(100% - 28px)!important;
-      height:76px!important;min-height:76px!important;padding:0 18px!important;border-radius:44px!important}
-    #siteNav .nav-logo{font-size:1.05rem!important}
-    #siteNav .nav-logo svg{width:31px!important;height:31px!important;flex-basis:31px!important}
-    #siteNav .nav-group.left{display:none!important}
-    #siteNav.menu-open .nav-group.left{display:flex!important;flex-direction:column!important;align-items:stretch!important;
-      position:absolute!important;top:calc(100% + 10px)!important;left:0!important;right:0!important;
-      background:rgba(18,18,20,.97)!important;border:1px solid rgba(255,255,255,.18)!important;
-      border-radius:22px!important;padding:12px!important;z-index:10001!important}
-    #siteNav .nav-group.right .nav-extra{display:none!important}
-    #siteNav .nav-burger{display:inline-flex!important}
-  }
-  @media(min-width:1101px){#siteNav .nav-burger{display:none!important}}
-</style>
+
 <script>
 (function(){
   const nav=document.getElementById('siteNav');
