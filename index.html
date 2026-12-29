@@ -1406,6 +1406,34 @@
     .bl-scroll .bl-meta{margin:0 0 34px}
     .bl-scroll p{max-width:62ch;margin-bottom:20px;font-size:1.06rem;line-height:1.8;color:var(--text-main)}
     .bl-scroll .bl-note{margin-top:34px;padding-top:18px;border-top:1px solid var(--border-subtle);font-size:.85rem;color:var(--text-muted)}
+
+    /* ===== Cinematic minimal theme (delete this block to restore the old look) ===== */
+    .hero-section { min-height:100vh; min-height:100svh; }
+    .site-nav { border:1px solid var(--border-subtle); border-radius:999px; background:color-mix(in srgb, var(--bg-surface) 82%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); padding:8px 14px; width:min(1180px, calc(100% - 24px)); left:50%; right:auto; transform:translateX(-50%); }
+    .nav-link, .nav-btn-ghost, .nav-btn-solid, .nav-burger { border-radius:999px; }
+    .nav-link:hover { color:var(--text-main); background:rgba(127,127,127,.14); }
+    .nav-btn-ghost { background:transparent; border-color:var(--border-subtle); color:var(--text-main); }
+    .nav-btn-ghost:hover { background:rgba(127,127,127,.14); }
+    .hero-content { max-width:1100px; gap:28px; }
+    .hero-pill { background:transparent; }
+    .hero-headline { font-size:clamp(2.8rem, 9vw, 7.5rem); font-weight:600; letter-spacing:-.05em; line-height:.98; text-wrap:balance; }
+    .hero-headline .gold { background:none; -webkit-text-fill-color:currentColor; color:inherit; }
+    .hero-subtitle { font-size:1.15rem; font-weight:400; max-width:560px; }
+    .btn-enter, .btn-outline, .nav-btn-solid { border-radius:999px; box-shadow:none; }
+    .btn-enter, .nav-btn-solid { background:var(--text-main); color:var(--bg-base); font-weight:600; }
+    .btn-enter:hover { transform:translateY(-2px); box-shadow:none; opacity:.88; }
+    .btn-enter .arrow, .nav-btn-solid .arrow { background:var(--bg-base); color:var(--text-main); }
+    .btn-outline { color:var(--text-main); border-color:var(--border-subtle); }
+    .btn-outline:hover { background:rgba(127,127,127,.14); transform:translateY(-2px); }
+    .about-hero { max-width:960px; padding:96px 18px 64px; }
+    .about-hero h2 { font-size:clamp(2.2rem, 6vw, 4.6rem); font-weight:600; letter-spacing:-.045em; line-height:1.02; text-wrap:balance; }
+    .about-kicker { display:none; }
+    .about-card, .about-step, #learnView .tool-card { border-radius:24px; box-shadow:none; }
+    .about-card { padding:32px; }
+    .about-card h3 { font-size:1.35rem; font-weight:600; letter-spacing:-.02em; }
+    .about-card p { font-size:.95rem; }
+    .about-h { font-size:clamp(1.8rem, 4vw, 3rem); font-weight:600; letter-spacing:-.04em; text-align:center; margin-top:96px; }
+    @media (max-width:700px) { .site-nav { border-radius:28px; } .about-hero { padding-top:56px; } .about-card { padding:24px; } }
   </style>
 </head>
 <body>
@@ -2605,7 +2633,7 @@
       monthSelect.appendChild(opt);
     });
 
-    for (let y = 2023; y <= 2035; y++) {
+    for (let y = currentYear; y >= 1987; y--) {
       const opt = document.createElement('option');
       opt.value = y; opt.textContent = y;
       if (y === currentYear) opt.selected = true;
@@ -2616,7 +2644,7 @@
       let m = parseInt(monthSelect.value) + delta;
       let y = parseInt(yearSelect.value);
       if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
-      if (y < 2023 || y > 2035) return;
+      if (y < 1987 || y > currentYear) return;
       monthSelect.value = m; yearSelect.value = y;
       renderDashboard();
     }
@@ -4913,6 +4941,81 @@
   };
   document.getElementById('slideDownBtn').addEventListener('click', () => setView('perf'));
   setView('home');
+})();
+</script>
+<style>
+aside{scrollbar-width:thin;scrollbar-color:var(--gold) transparent;overscroll-behavior:contain}
+.dz{position:relative;margin:0 auto;width:100%;height:130px;border:2px dashed var(--border-focus);border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;color:var(--text-muted);transition:width .45s,height .45s,border-radius .45s}
+.dz.over{background:var(--gold-soft)} .dz img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pw-word{font-size:.8rem;text-align:right;color:var(--text-muted)}
+.yr{position:relative;display:inline-block}.yr-list{position:absolute;top:110%;right:0;width:240px;z-index:60;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:16px;padding:14px}
+.yr-list button{display:block;width:100%;height:40px;background:none;border:0;border-radius:10px;color:var(--text-main);cursor:pointer}.yr-list button:hover,.yr-list .on{background:var(--gold-soft)}
+.yr-list output{display:block;text-align:center;font-size:2rem;font-weight:700;color:var(--text-main)}.yr-list input{width:100%;accent-color:var(--gold)}.yr-ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-muted)}
+.side-slider{position:fixed;z-index:50;width:8px;margin:0;writing-mode:vertical-lr;accent-color:var(--gold);cursor:grab}
+.yr-list p{padding:10px;font-size:.8rem;line-height:1.5;color:var(--gold)}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* sidebar: text slides in as it scrolls into view */
+if(!still){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.seen)e.target.animate([{opacity:0,translate:'-28px 0'},{opacity:1,translate:'0 0'}],{duration:450,easing:'ease-out'});e.target.seen=e.isIntersecting}),{threshold:.4});
+document.querySelectorAll('.qnav .qn-item').forEach(n=>io.observe(n));}
+/* trade photo drop box */
+const input=$('tradeImage');
+if(input){const z=document.createElement('div');z.className='dz';z.tabIndex=0;z.setAttribute('role','button');input.before(z);input.style.display='none';
+const clear=()=>{z.textContent='Drop it here';z.style.cssText=''};clear();
+const show=f=>{if(!f||!f.type.startsWith('image/'))return clear();const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{
+const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');x.drawImage(i,0,0,20,20);
+const a=(p,q)=>x.getImageData(p,q,1,1).data[3];const round=Math.abs(i.width/i.height-1)<.1&&a(0,0)<20&&a(19,19)<20&&a(10,1)>200;
+const k=Math.min((z.parentElement.clientWidth||300)/i.width,260/i.height);
+z.style.width=i.width*k+'px';z.style.height=i.height*k+'px';z.style.borderRadius=round?'50%':'18px';i.alt='Selected trade screenshot';z.replaceChildren(i)};i.src=r.result};r.readAsDataURL(f)};
+z.onclick=()=>input.click();z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}};
+z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');
+z.ondrop=e=>{e.preventDefault();z.classList.remove('over');const f=e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;input.files=e.dataTransfer.files;show(f)};
+input.addEventListener('change',()=>show(input.files[0]));
+$('tradeForm').addEventListener('reset',clear);
+new MutationObserver(()=>{if(!input.files.length)clear()}).observe($('tradeModalOverlay'),{attributes:true});}
+/* password strength, new accounts only */
+const pw=$('authPassword'),w=document.createElement('div');w.className='pw-word';w.setAttribute('aria-live','polite');pw.parentElement.after(w);
+const rate=check=>{const v=pw.value;if(!v||!$('tabSignup').classList.contains('active')){w.textContent='';return}
+const n=v.length+2*[/[a-z]/,/[A-Z]/,/\d/,/[^\w]/].filter(r=>r.test(v)).length;let l=n<10?0:n<15?1:2;
+const bad=check&&/password|qwerty|12345|1234$|admin|letmein/i.test(v);if(bad)l=0;
+w.textContent=bad?'Weak. This is one of the first things people guess.':['Weak','Better','Strong'][l];w.style.fontWeight=[400,600,800][l];w.style.color=['var(--rose)','var(--amber)','var(--emerald)'][l]};
+pw.addEventListener('input',()=>rate(pw.type==='text'));pw.addEventListener('blur',()=>rate(true));
+document.querySelector('.password-eye-btn').addEventListener('click',()=>rate(pw.type==='text'));
+['tabLogin','tabSignup'].forEach(i=>$(i).addEventListener('click',()=>rate()));
+/* year slider */
+const sel=$('yearSelect'),box=document.createElement('span'),btn=document.createElement('button'),pop=document.createElement('div');
+box.className='yr';btn.type='button';btn.className='month-nav-btn';btn.style.cssText='width:auto;padding:0 12px';pop.className='yr-list';pop.hidden=true;
+pop.innerHTML='<output></output><input type="range" min="1987" step="1" aria-label="Year"><div class="yr-ends"><span>1987</span><span></span></div><p hidden>1987. You slid all the way to Black Monday, when the Dow fell over 22% in a day. Your worst trade suddenly looks fine.</p>';
+sel.before(box);box.append(btn,pop);sel.style.display='none';
+const out=pop.querySelector('output'),r=pop.querySelector('input'),n=pop.querySelector('p');
+r.max=sel.options[0].value;pop.querySelector('.yr-ends').lastChild.textContent=r.max;
+const paint=()=>{out.textContent=r.value;n.hidden=r.value!=='1987'};
+const sync=()=>{btn.textContent=sel.value+' ▾';r.value=sel.value;paint()};sync();
+r.oninput=paint;r.onchange=()=>{sel.value=r.value;sel.dispatchEvent(new Event('change'));sync()};
+btn.onclick=()=>{pop.hidden=!pop.hidden;sync()};
+document.addEventListener('click',e=>{if(!box.contains(e.target)){pop.hidden=true;sync()}else if(e.target!==btn)btn.textContent=sel.value+' ▾'});
+/* sidebar slider: always visible, drag it or scroll */
+const side=document.querySelector('.app-workspace aside'),bar=document.createElement('input');
+bar.type='range';bar.className='side-slider';bar.min=0;bar.max=1000;bar.setAttribute('aria-label','Scroll sidebar');document.body.append(bar);
+const inner=()=>side.scrollHeight-side.clientHeight>4;
+const span=()=>inner()?side.scrollHeight-side.clientHeight:Math.max(1,side.parentElement.offsetHeight-innerHeight);
+const top0=()=>side.parentElement.getBoundingClientRect().top+scrollY;
+const place=()=>{const q=side.getBoundingClientRect(),t=Math.max(q.top,0),h=Math.min(q.bottom,innerHeight)-t;
+bar.style.display=h>120&&q.width&&innerWidth>900?'block':'none';
+Object.assign(bar.style,{top:t+10+'px',height:h-20+'px',left:q.right-14+'px'});
+bar.value=1000*Math.min(1,Math.max(0,(inner()?side.scrollTop:scrollY-top0())/span()))};
+bar.oninput=()=>{const y=bar.value/1000*span();inner()?side.scrollTop=y:scrollTo({top:top0()+y,behavior:'instant'})};
+addEventListener('scroll',place,{passive:true});side.addEventListener('scroll',place);addEventListener('resize',place);
+new ResizeObserver(place).observe(side.parentElement);place();
+/* blog text types itself in */
+const blog=$('blogsView');
+if(blog&&!still){const seen=new WeakSet(),io2=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io2.unobserve(e.target);
+e.target.querySelectorAll('.lv').forEach((s,i)=>s.animate([{opacity:0},{opacity:1}],{duration:120,delay:i*55,fill:'backwards'}));e.target.style.visibility=''}));
+const prep=()=>blog.querySelectorAll('h2,h3,h4,p').forEach(el=>{if(seen.has(el)||el.children.length)return;seen.add(el);
+el.replaceChildren(...el.textContent.split(/(\s+)/).map(t=>{if(!t.trim())return t;const s=document.createElement('span');s.className='lv';s.textContent=t;return s}));el.style.visibility='hidden';io2.observe(el)});
+prep();new MutationObserver(prep).observe(blog,{childList:true,subtree:true});}
 })();
 </script>
 </body>
