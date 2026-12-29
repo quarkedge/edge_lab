@@ -5320,28 +5320,29 @@ if(await persistAllTradeData()){doneFor=key;renderDashboard();say('Added todayâ€
 setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 })();
 </script>
-<!-- Top bar: logo on the left, Sign In or Profile on the right -->
-<style>
-#siteNav{display:flex!important;justify-content:space-between;align-items:center}
-#siteNav .nav-group.left,#siteNav .nav-more{display:none!important}
-#siteNav .nav-logo{width:auto;gap:8px;color:var(--gold);font-weight:800;font-size:1.05rem;letter-spacing:1px}
-#siteNav .nav-logo svg{width:30px;height:30px}
-#siteNav .nav-group.right{margin-left:auto}
-.tb-profile{display:none;align-items:center;gap:10px;background:none;border:0;color:var(--text-main);font:600 .85rem var(--sans);cursor:pointer;padding:2px 12px 2px 2px}
-.tb-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700}
+<!-- Quark navigation: preserve the original full navigation and switch Sign In/Profile by auth state -->
+<style id="quark-header-layout-fix">
+#siteNav{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:clamp(10px,1.4vw,24px)!important}
+#siteNav .nav-logo{flex:0 0 auto!important;width:auto!important;min-width:150px!important;gap:8px!important;color:var(--gold)!important;font-weight:800!important;font-size:1.05rem!important;letter-spacing:1px!important}
+#siteNav .nav-logo svg{width:34px!important;height:34px!important;flex:0 0 34px!important}
+#siteNav .nav-group.left{display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:flex-start!important;min-width:0!important;gap:clamp(2px,.45vw,8px)!important}
+#siteNav .nav-group.right{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;margin-left:auto!important;gap:8px!important}
+#siteNav .nav-more{display:block!important}
+#siteNav .nav-link{white-space:nowrap!important;padding-inline:clamp(7px,.8vw,14px)!important;font-size:clamp(.76rem,.9vw,.92rem)!important}
+.tb-profile{display:none;align-items:center;gap:10px;background:none;border:0;color:var(--text-main);font:600 .9rem var(--sans);cursor:pointer;padding:3px 12px 3px 3px;white-space:nowrap}
+.tb-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700;flex:0 0 36px}
 .tb-menu{display:none;position:absolute;right:0;top:calc(100% + 14px);min-width:200px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45)}
 .tb-menu.open{display:grid}
 .tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer}
 .tb-menu button:hover{background:rgba(255,255,255,.09)}
-.tb-wrap{position:relative}
-@media(max-width:1000px){#siteNav.menu-open .nav-group.left{display:flex!important}}
-@media(min-width:1001px){#siteNav .nav-burger{display:none}}
+.tb-wrap{position:relative;flex:0 0 auto}
+@media(max-width:1100px){#siteNav .nav-group.left{display:none!important}#siteNav.menu-open .nav-group.left{display:flex!important;flex-direction:column!important;align-items:stretch!important;position:absolute!important;top:calc(100% + 10px)!important;left:0!important;right:0!important;background:var(--bg-surface)!important;border:1px solid var(--border-focus)!important;border-radius:18px!important;padding:12px!important;z-index:10001!important}#siteNav .nav-group.right .nav-extra{display:none!important}#siteNav .nav-burger{display:inline-flex!important}}
+@media(min-width:1101px){#siteNav .nav-burger{display:none!important}}
 </style>
 <script>
 (function () {
   const nav = document.getElementById('siteNav'), right = nav.querySelector('.nav-group.right');
   const signIn = right.querySelector(':scope > .nav-btn-ghost'), nameEl = document.getElementById('displayUsername');
-  nav.querySelector('.nav-logo').insertAdjacentHTML('beforeend', '<span>QUARK</span>');
   const wrap = document.createElement('div');
   wrap.className = 'tb-wrap';
   wrap.innerHTML = '<button type="button" class="tb-profile" aria-haspopup="true" aria-expanded="false"><span class="tb-av"></span>Profile <span aria-hidden="true">âŒ„</span></button><div class="tb-menu"></div>';
@@ -5369,29 +5370,51 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 
 <!-- Persistent Quark brand/profile header: matches the supplied reference -->
 <style id="quark-persistent-brand-header">
+  /* Match the original Quark pill navigation from the user's reference screenshot. */
   #siteNav{
-    position:fixed!important;top:22px!important;left:3vw!important;right:3vw!important;
-    width:auto!important;height:98px!important;min-height:98px!important;
-    box-sizing:border-box!important;padding:0 30px!important;border-radius:60px!important;
-    z-index:10000!important;display:flex!important;justify-content:space-between!important;
-    align-items:center!important;background:rgba(16,16,18,.78)!important;
-    border:1px solid rgba(255,255,255,.17)!important;
-    -webkit-backdrop-filter:blur(22px) saturate(150%)!important;
-    backdrop-filter:blur(22px) saturate(150%)!important;
-    box-shadow:0 12px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.08)!important;
+    position:fixed!important;top:0!important;left:2.5vw!important;right:2.5vw!important;
+    width:95vw!important;max-width:none!important;height:106px!important;min-height:106px!important;
+    box-sizing:border-box!important;padding:0 clamp(24px,2.2vw,42px)!important;
+    border-radius:58px!important;z-index:10000!important;display:flex!important;
+    justify-content:space-between!important;align-items:center!important;gap:clamp(12px,1.15vw,24px)!important;
+    background:rgba(16,16,18,.72)!important;border:1px solid rgba(255,255,255,.19)!important;
+    -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
+    backdrop-filter:blur(24px) saturate(145%)!important;
+    box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)!important;
   }
-  #siteNav .nav-logo{display:flex!important;align-items:center!important;gap:12px!important;
-    color:#d4af37!important;font-weight:800!important;font-size:1.12rem!important;letter-spacing:1px!important}
-  #siteNav .nav-logo svg{width:34px!important;height:34px!important}
-  #siteNav .nav-group.right{margin-left:auto!important;display:flex!important;align-items:center!important}
-  #siteNav .tb-profile{display:flex!important;align-items:center!important;gap:12px!important;
-    min-height:54px!important;padding:5px 14px 5px 5px!important;border-radius:40px!important;
-    color:#f6f1e7!important;font-size:1rem!important}
-  #siteNav .tb-av{width:52px!important;height:52px!important;border-radius:50%!important;
-    background:rgba(255,255,255,.12)!important}
+  #siteNav .nav-logo{display:flex!important;align-items:center!important;flex:0 0 auto!important;
+    gap:10px!important;color:#d4af37!important;font-weight:800!important;font-size:1.28rem!important;
+    letter-spacing:1px!important;white-space:nowrap!important}
+  #siteNav .nav-logo svg{width:38px!important;height:38px!important;flex:0 0 38px!important}
+  #siteNav .nav-group.left{display:flex!important;flex:1 1 auto!important;align-items:center!important;
+    justify-content:flex-start!important;min-width:0!important;gap:clamp(3px,.55vw,12px)!important}
+  #siteNav .nav-group.right{display:flex!important;flex:0 0 auto!important;align-items:center!important;
+    justify-content:flex-end!important;margin-left:auto!important;gap:10px!important}
+  #siteNav .nav-link{font-size:clamp(.92rem,1.02vw,1.3rem)!important;
+    padding:10px clamp(8px,.8vw,16px)!important;white-space:nowrap!important}
+  #siteNav .nav-btn-ghost{font-size:clamp(.92rem,1vw,1.25rem)!important;
+    padding:12px 24px!important;border-radius:40px!important;white-space:nowrap!important}
+  #siteNav .tb-profile{display:none;align-items:center!important;gap:12px!important;min-height:56px!important;
+    padding:5px 16px 5px 5px!important;border-radius:40px!important;color:#f6f1e7!important;
+    font-size:1.12rem!important;white-space:nowrap!important}
+  #siteNav .tb-av{width:48px!important;height:48px!important;border-radius:50%!important;
+    background:rgba(255,255,255,.12)!important;font-size:1.1rem!important}
   #siteNav .tb-menu{z-index:10001!important}
-  body{scroll-padding-top:140px}
-  @media(max-width:700px){#siteNav{top:12px!important;left:12px!important;right:12px!important;height:72px!important;min-height:72px!important;padding:0 16px!important;border-radius:42px!important}#siteNav .nav-logo svg{width:29px!important;height:29px!important}#siteNav .tb-av{width:40px!important;height:40px!important}}
+  body{scroll-padding-top:124px!important}
+  @media(max-width:1100px){
+    #siteNav{top:10px!important;left:14px!important;right:14px!important;width:calc(100% - 28px)!important;
+      height:76px!important;min-height:76px!important;padding:0 18px!important;border-radius:44px!important}
+    #siteNav .nav-logo{font-size:1.05rem!important}
+    #siteNav .nav-logo svg{width:31px!important;height:31px!important;flex-basis:31px!important}
+    #siteNav .nav-group.left{display:none!important}
+    #siteNav.menu-open .nav-group.left{display:flex!important;flex-direction:column!important;align-items:stretch!important;
+      position:absolute!important;top:calc(100% + 10px)!important;left:0!important;right:0!important;
+      background:rgba(18,18,20,.97)!important;border:1px solid rgba(255,255,255,.18)!important;
+      border-radius:22px!important;padding:12px!important;z-index:10001!important}
+    #siteNav .nav-group.right .nav-extra{display:none!important}
+    #siteNav .nav-burger{display:inline-flex!important}
+  }
+  @media(min-width:1101px){#siteNav .nav-burger{display:none!important}}
 </style>
 <script>
 (function(){
