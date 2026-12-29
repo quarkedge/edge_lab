@@ -2162,6 +2162,9 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
   <div class="lightbox-overlay" id="lightboxOverlay"><img class="lightbox-content" id="lightboxImg" alt="Trade Chart Full View" /></div>
 
   <script>
+    // Declare shared view helpers before any early initialization code uses them.
+    let currentView = 'perf';
+    const el = id => document.getElementById(id);
     const MASTER_FIREBASE_URL = "https://quark-journal-default-rtdb.firebaseio.com";
 
     /* =====================================================================
@@ -3415,9 +3418,6 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
     /* ===== Instruments view + Platform launcher (added) ===== */
     let instSelected = null;
     let instTab = 'cal';
-    let currentView = 'perf';
-
-    const el = id => document.getElementById(id);
     function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function symKey(s) { return String(s || '').trim().toUpperCase(); }
     function pnlColor(v) { return v > 0 ? 'var(--emerald)' : v < 0 ? 'var(--rose)' : 'var(--text-muted)'; }
