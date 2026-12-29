@@ -4,8 +4,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090909">
 <title>Quark Algo Studio</title>
-<style>
-:root{color-scheme:dark;--bg:#090909;--panel:#131315;--raise:#1b1b1e;--line:#2a2a2e;--text:#f4f4f5;--muted:#9a9aa1;--gold:#d6b84f}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>:root{color-scheme:dark;--bg:#090909;--panel:#131315;--raise:#1b1b1e;--line:#2a2a2e;--text:#f4f4f5;--muted:#9a9aa1;--gold:#d6b84f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}button{cursor:pointer}
@@ -160,17 +160,30 @@ body{background:var(--bg)!important}
 .menu2{position:absolute;left:12px;top:52px;z-index:6;display:grid;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px}
 .menu2 button{background:none;border:0;color:var(--text);text-align:left;padding:6px 18px}.menu2 button:hover{background:var(--raise)}
 .foot{justify-content:space-between;align-items:center}#words{margin:10px 0;color:var(--muted)}
+
+/* Navigation matched to the main Quark site */
+.side .nav{display:flex;flex-direction:column;flex:none;gap:4px;padding:8px;border-radius:20px;background:rgba(20,20,26,.6);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.3)}
+.side .nav>button{display:flex;align-items:center;gap:14px;width:100%;padding:11px 14px;border:1px solid transparent;border-radius:24px;background:none;box-shadow:none;color:#7e8c9f;font-size:13.5px;font-weight:600}
+.side .nav>button:hover{border:1px solid transparent;border-radius:24px;background:none;color:#f8fafc}
+.side .nav>button.active,.side .nav>button.active:hover{color:#f8fafc;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.45);border-radius:24px;box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 6px 16px rgba(0,0,0,.3)}
+.side svg{width:19px;height:19px;flex:none}
+.side>.btn.back{display:flex;align-items:center;gap:12px;padding:12px 22px;border-radius:24px;font-size:13.5px}
+[data-theme=light] .side .nav{background:rgba(255,255,255,.65);border-color:var(--line)}
+[data-theme=light] .side .nav>button{color:var(--muted)}
+[data-theme=light] .side .nav>button:is(.active,:hover){color:var(--text)}
+[data-theme=light] .side .nav>button.active{background:rgba(15,23,42,.07);border-color:rgba(15,23,42,.25)}
+@media(max-width:860px){.side .nav{flex-direction:row;overflow-x:auto}.side .nav>button{width:auto;flex:none;white-space:nowrap}}
 </style>
 </head>
 <body>
 <div class="shell"><aside class="side">
 <div class="head"><div class="logo"></div><div><strong>QUARK</strong><span>ALGO STUDIO</span></div></div>
-<a class="btn" href="Quark_Terminal.html">← Back to Quark Terminal</a>
+<a class="btn back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span>Back to Quark</span></a>
 <div class="label">WORKSPACE</div>
-<nav class="nav" id="nav"><button class="active" data-page="dashboard"><i>▦</i>Dashboard</button><button data-page="builder"><i>◇</i>Visual Builder</button><button data-page="python"><i>⌘</i>Python Editor</button><button data-page="backtesting"><i>◷</i>Backtesting</button><button data-page="paper"><i>▤</i>Paper Trading</button><button data-page="strategies"><i>☷</i>My Strategies</button></nav></aside>
+<nav class="nav" id="nav"><button class="active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Dashboard</button><button data-page="builder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Visual Builder</button><button data-page="python"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>Python Editor</button><button data-page="backtesting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtesting</button><button data-page="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg>Paper Trading</button><button data-page="strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg>My Strategies</button></nav></aside>
 <main class="wrap"><div class="top"><span class="status" id="stat">● Available</span><button class="av" id="av" aria-label="Account menu" aria-expanded="false">GU</button>
 <div class="pop" id="acct" hidden><div class="pass"><strong>Guest user</strong><span>Member no. QK-0000 (demo)</span><span>Plan: Preview</span></div>
-<button class="item" data-go="strategies">My Strategies</button><a class="item" style="display:block;padding:8px 10px" href="Quark_Terminal.html">Quark Terminal</a>
+<button class="item" data-go="strategies">My Strategies</button><a class="item" style="display:block;padding:8px 10px" href="index.html">Quark home</a>
 <label>Theme<select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
 <label>Status<select id="st"><option>Available</option><option>Researching</option><option>Away</option></select></label>
 <button class="item" id="out">Sign out</button></div></div>
@@ -186,7 +199,7 @@ body{background:var(--bg)!important}
   <div class="panel"><h3>Strategy templates</h3><div class="strategy"><div><h4>Moving Average Crossover</h4><p>Equity, beginner. Trend following with two averages.</p></div><button class="btn" onclick="useTemplate('Moving Average Crossover')">Use template</button></div><div class="strategy"><div><h4>RSI Mean Reversion</h4><p>Equity. Oversold and overbought conditions.</p></div><button class="btn" onclick="useTemplate('RSI Mean Reversion')">Use template</button></div><div class="strategy"><div><h4>Opening Range Breakout</h4><p>Intraday. Breakout rules from the opening range.</p></div><button class="btn" onclick="useTemplate('Opening Range Breakout')">Use template</button></div><div class="strategy"><div><h4>Options Premium Strategy</h4><p>Options, advanced. Expiry-aware rules.</p></div><button class="btn" onclick="useTemplate('Options Premium Strategy')">Use template</button></div></div>
   <div class="panel"><h3>Recent drafts</h3><div id="activity"><div class="empty">No strategies created yet.</div></div></div>
  </div>
- <div class="notice">Prototype status: this separate page is a front-end workspace. Strategy drafts are saved in this browser only. Historical data, a real backtesting engine, Firebase sync and broker-connected paper trading are not connected yet.</div>
+ <div class="notice">Prototype status: this separate page is a front-end workspace. Strategy drafts are saved in this browser, or to your account when you are signed in. Historical data, a real backtesting engine and broker-connected paper trading are not connected yet.</div>
 </section>
 
 <section class="page" id="builder">
@@ -232,7 +245,7 @@ def generate_signals(data):
 </section>
 
 <section class="page" id="strategies">
- <div class="intro"><div><h2>My Strategies</h2><p>Strategy drafts saved in this browser.</p></div><button class="btn primary" onclick="showPage('builder')">New draft</button></div>
+ <div class="intro"><div><h2>My Strategies</h2><p>Your saved strategy drafts.</p></div><button class="btn primary" onclick="showPage('builder')">New draft</button></div>
  <div class="panel"><div id="strategyList"><div class="empty">No saved strategy drafts yet.</div></div></div>
 </section>
 </main></div>
@@ -340,13 +353,10 @@ showPage=id=>{basePage(id);if(id==='builder')wires()};
 sample();
 </script>
 <script type="module">
-// 1. Paste your Firebase web config here
-const firebaseConfig = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  appId: "PASTE_HERE"
-};
+// Use the SAME Firebase config as the main site (index.html), so its sign-in carries over here
+const MAIN_SITE='index.html';
+const goSignIn=()=>location.href=MAIN_SITE;
+const firebaseConfig = { apiKey: 'AIzaSyCuqvtB-KoFDgzuKPtvUbh6LDIvjA62WAw', authDomain: 'quark-journal.firebaseapp.com', projectId: 'quark-journal', appId: '1:914889019168:web:092775bc0a54ccb7265145' };
 
 const out=$('out'), pass=document.querySelector('.pass'), av=$('av');
 const local={get:window.getDrafts,set:window.setDrafts};
@@ -358,10 +368,10 @@ function showUser(u){
   b.textContent=u?u.email:'Not signed in';
   c.textContent=u?'Plan: Preview, cloud drafts':'Plan: Preview, this browser only';
   av.textContent=name.split(/[ @.]+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  out.textContent=u?'Sign out':'Sign in with Google';
+  out.textContent=u?'Sign out':'Sign in on Quark';
 }
 showUser(null);
-out.onclick=()=>toast('Add your Firebase config to turn on sign-in.');
+out.onclick=goSignIn;
 
 if(firebaseConfig.apiKey!=='PASTE_HERE') start().catch(e=>{console.error(e);toast('Could not load sign-in. Drafts stay in this browser.')});
 
@@ -369,8 +379,7 @@ async function start(){
   const base='https://www.gstatic.com/firebasejs/12.19.0/';
   const [{initializeApp},A,F]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(base+f)));
   const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
-  out.onclick=()=>(auth.currentUser?A.signOut(auth):A.signInWithPopup(auth,new A.GoogleAuthProvider()))
-    .catch(e=>toast('Sign-in failed: '+e.code));
+  out.onclick=()=>auth.currentUser?A.signOut(auth).catch(e=>toast('Sign-out failed: '+e.code)):goSignIn();
   A.onAuthStateChanged(auth,async user=>{
     window.getDrafts=local.get; window.setDrafts=local.set;
     showUser(user); refresh();
