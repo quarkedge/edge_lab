@@ -1435,6 +1435,45 @@
     .about-h { font-size:clamp(1.8rem, 4vw, 3rem); font-weight:600; letter-spacing:-.04em; text-align:center; margin-top:96px; }
     @media (max-width:700px) { .site-nav { border-radius:28px; } .about-hero { padding-top:56px; } .about-card { padding:24px; } }
   </style>
+
+<style id="quark-market-news-refinement">
+/* Quark Market News — compact institutional layout */
+#newsView{max-width:100%;}
+#newsView .news-top{display:flex;align-items:center;gap:10px;padding:2px 0 13px;margin:0 0 14px;border-bottom:1px solid var(--border-subtle);}
+#newsView .mkt-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;font-size:.72rem;white-space:nowrap;}
+#newsView #mktTimeline{font-size:.72rem;white-space:nowrap;}
+#newsView .news-updated{font-size:.7rem;text-align:right;}
+#newsView #newsRefreshBtn{padding:7px 11px;min-height:34px;border-radius:9px;font-size:.72rem;white-space:nowrap;}
+#newsView .news-cats{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 10px;margin:0 0 10px;scrollbar-width:thin;scrollbar-color:var(--border-subtle) transparent;}
+#newsView .news-cat{flex:0 0 auto;padding:7px 12px;border-radius:9px;font-size:.72rem;white-space:nowrap;background:transparent;}
+#newsView .news-controls{display:flex;align-items:center;gap:10px;margin:0 0 9px;padding:0;}
+#newsView .news-search{flex:1;min-width:180px;max-width:440px;height:38px;padding:8px 12px;border-radius:9px;font-size:.78rem;}
+#newsView .news-filters{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;}
+#newsView .news-filters select{height:38px;min-width:125px;padding:7px 10px;border-radius:9px;background:var(--bg-card);border:1px solid var(--border-subtle);color:var(--text-main);font-size:.76rem;}
+#newsView .news-chk{font-size:.72rem;color:var(--text-muted);white-space:nowrap;}
+#newsView .news-chk input{accent-color:var(--gold);}
+/* The large utility panels duplicated controls already available elsewhere. Keep their data/functions intact but remove the clutter from this view. */
+#newsView .news-tools,#newsView>p.ai-sub{display:none!important;}
+#newsView .news-list{gap:8px;}
+#newsView .news-day{margin:14px 2px 3px;font-size:.68rem;letter-spacing:.09em;}
+#newsView .news-item{position:relative;padding:13px 16px;border-radius:11px;background:var(--bg-card);transition:border-color .18s ease,background .18s ease,transform .18s ease;}
+#newsView .news-item:hover{transform:translateY(-1px);border-color:rgba(212,175,55,.55);background:var(--bg-surface);}
+#newsView .news-title{font-size:.9rem;line-height:1.42;font-weight:650;margin:0 0 7px;}
+#newsView .news-meta{gap:7px;font-size:.69rem;}
+#newsView .news-tag,#newsView .news-tk{font-size:.62rem;padding:3px 7px;}
+#newsView .news-foot{font-size:.67rem;margin-top:12px;opacity:.75;}
+@media(max-width:760px){
+ #newsView .news-top{gap:7px;flex-wrap:wrap;}
+ #newsView #mktTimeline{order:3;width:100%;}
+ #newsView .news-updated{flex:1;text-align:left;}
+ #newsView .news-controls{align-items:stretch;flex-direction:column;}
+ #newsView .news-search{max-width:none;width:100%;}
+ #newsView .news-filters{justify-content:space-between;gap:8px;}
+ #newsView .news-filters select{flex:1;}
+ #newsView .news-item{padding:12px 13px;}
+}
+</style>
+
 </head>
 <body>
 
@@ -1707,7 +1746,6 @@
       <div class="header-bar">
         <div class="header-title-wrap">
           <h2 id="viewHeading">Performance Matrix</h2>
-          <button class="btn-today" onclick="jumpToToday()">Today</button>
         </div>
         <div style="display: flex; gap: 12px; align-items: center;">
           <button class="btn-ai-trigger" id="topAuthBtn" onclick="openLoginModalFromProfile()" style="background: rgba(212,175,55,0.15); border:1px solid var(--gold); color:var(--gold);"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg> Sign In / Account</button>
@@ -1717,7 +1755,6 @@
             <select id="yearSelect"></select>
             <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
           </div>
-          <button class="btn-ai-trigger" id="topAiButton">Generate Audit</button>
         </div>
       </div>
 
@@ -1923,7 +1960,8 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
         <div class="news-controls">
           <input type="search" id="newsSearch" class="news-search" placeholder="Search headlines…" oninput="renderNewsList()">
           <div class="news-filters">
-            <select id="newsAge" onchange="renderNewsList()"><option value="0">Any time</option><option value="6">Last 6 hours</option><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select>
+            <select id="newsAge" aria-label="Filter by time" onchange="renderNewsList()"><option value="0">Any time</option><option value="6">Last 6 hours</option><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select>
+            <select id="newsSort" aria-label="Sort headlines" onchange="renderNewsList()"><option value="latest">Latest first</option><option value="relevant">Most relevant</option></select>
             <label class="news-chk"><input type="checkbox" id="newsMineOnly" onchange="renderNewsList()"> Only my symbols</label>
             <label class="news-chk"><input type="checkbox" id="newsNewOnly" onchange="renderNewsList()"> New only</label>
           </div>
@@ -1936,7 +1974,7 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
           <div class="tool-card"><div class="tool-title">Saved searches <button type="button" class="nav-btn-ghost" onclick="saveCurrentSearch()">★ Save search</button></div><div id="ssList"></div></div>
         </div>
         <div class="news-list" id="newsList"></div>
-        <p class="news-foot">Headlines come from Google News (India edition) and open on the publisher's site. Similar stories are merged. Lists refresh after 20 minutes. Market status ignores exchange holidays. For information only, not investment advice.</p>
+        <p class="news-foot">Headlines come from Google News (India edition) and open on the publisher's site. Similar stories are merged. Headlines refresh every 10 minutes. Market status ignores exchange holidays. For information only, not investment advice.</p>
       </section>
       <section id="brokerView" style="display:none;">
         <div class="news-top">
@@ -3187,7 +3225,8 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
 
     closeTradeModal.onclick = () => { tradeModalOverlay.style.display = 'none'; resetFormState(); };
     closeAiModal.onclick = () => aiModalOverlay.style.display = 'none';
-    openAiReportBtn.onclick = generateMonthlyAudit; topAiButton.onclick = generateMonthlyAudit;
+    if (openAiReportBtn) openAiReportBtn.onclick = generateMonthlyAudit;
+    if (topAiButton) topAiButton.onclick = generateMonthlyAudit;
 
     window.onclick = (e) => { 
       if (e.target === tradeModalOverlay) { tradeModalOverlay.style.display = 'none'; resetFormState(); }
@@ -3471,7 +3510,7 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
 
     /* ===== Market News (added) ===== */
     const RSS2JSON_API_KEY = '';      // optional rss2json.com key (raises the fallback from 10 to 40 headlines)
-    const NEWS_TTL = 20 * 60 * 1000;
+    const NEWS_TTL = 10 * 60 * 1000;
     let newsCat = 'top', newsItems = [], newsReq = 0, newsUpdatedAt = null, visibleNews = [];
     const NEWS_CATS = [['top', 'Top stories'], ['idx', 'Nifty & Bank Nifty'], ['stocks', 'Stocks in focus'], ['results', ''], ['global', 'Global cues'], ['macro', 'Economy & RBI'], ['comm', 'Commodities & rupee'], ['ipo', 'IPOs'], ['crypto', 'Crypto'], ['mine', '🎯 My symbols'], ['saved', '🔖 Saved']];
     let newsLimit = 25, newsError = '';
@@ -3669,13 +3708,25 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       el('ssList').innerHTML = ss.length ? '<div class="chip-row">' + ss.map((q, i) => `<span class="news-tk" onclick="applySavedSearch(${i})">${escHtml(q)}<span class="x" onclick="event.stopPropagation();removeSavedSearch(${i})" title="Remove">×</span></span>`).join('') + '</div>' : '<div class="ai-sub">Type in the search box, then press ★ Save search to reuse it.</div>';
     }
 
+    function newsRelevance(i, mine) {
+      const title = (i.title || '').toLowerCase();
+      let score = 0;
+      if (mine.some(sym => title.toUpperCase().replace(/\s+/g, '').includes(sym))) score += 8;
+      if (/results|earnings|profit|loss|guidance|order win|merger|acquisition|rbi|repo rate|inflation|fii|fpi|sebi| sebi | nse | bse |nifty|sensex|bank nifty|ban on|probe|fraud|default|downgrade|upgrade|record high|record low/i.test(title)) score += 3;
+      if (/breaking|just in|announces|approved|cuts rate|raises rate|surges|plunges|crashes|jumps|falls sharply/i.test(title)) score += 2;
+      const ageHours = i.ts ? Math.max(0, (Date.now() - i.ts) / 3600000) : 72;
+      score += Math.max(0, 4 - Math.min(ageHours, 96) / 24);
+      return score;
+    }
     function renderNewsList() {
       const list = el('newsList'); if (!list) return;
       const q = (el('newsSearch').value || '').trim().toLowerCase(), age = +el('newsAge').value, only = el('newsMineOnly').checked, newOnly = el('newsNewOnly').checked;
+      const sort = el('newsSort') ? el('newsSort').value : 'latest';
       const mine = userSymbols(), read = readJ('quark_news_read', {}), saved = readJ('quark_news_saved', {});
       const hitOf = i => { const f = i.title.toUpperCase().replace(/\s+/g, ''); return mine.find(s => f.includes(s)); };
       renderNewsTools();
       const items = newsItems.filter(i => (!q || (i.title + ' ' + i.source).toLowerCase().includes(q)) && (!age || !i.ts || Date.now() - i.ts < age * 3600000) && (!only || hitOf(i)) && (!newOnly || !read[i.link]));
+      items.sort((a,b) => sort === 'relevant' ? newsRelevance(b,mine) - newsRelevance(a,mine) || (b.ts||0)-(a.ts||0) : (b.ts||0)-(a.ts||0));
       visibleNews = items; const shown = items.slice(0, newsLimit);
       el('newsUpdated').textContent = newsUpdatedAt ? `Updated ${timeAgo(newsUpdatedAt)} · ${items.length} of ${newsItems.length} stories` : (newsCat === 'saved' ? `${newsItems.length} saved` : '');
       if (!items.length) {
@@ -5230,9 +5281,7 @@ watch();['blogsView','aboutUs'].forEach(id=>{const n=document.getElementById(id)
 <script>
 /* Add today's Dhan realised P&L to the calendar after market close */
 (()=>{
-const TAG='DHAN DAY', btn=document.createElement('button');
-btn.type='button';btn.className='btn-today';btn.textContent="Add today’s Dhan P&L";
-document.querySelector('.btn-today').after(btn);
+const TAG='DHAN DAY';
 const ist=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
 return{date:`${p.year}-${p.month}-${p.day}`,closed:!/Sat|Sun/.test(p.weekday)&&+p.hour*60+ +p.minute>=930}};
 let busy=false,doneFor='';
@@ -5258,30 +5307,25 @@ trades=old?trades.map(t=>t===old?entry:t):[...trades,entry];
 if(await persistAllTradeData()){doneFor=key;renderDashboard();say('Added today’s P&L: ₹'+pnl.toLocaleString('en-IN'))}else trades=backup;
 }catch(e){say(e.message)}finally{busy=false}
 }
-btn.onclick=()=>sync(true);
+// Keep automatic after-close sync; the manual header button has been removed.
 setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 })();
 </script>
 <!-- Top bar: logo on the left, Sign In or Profile on the right -->
 <style>
-#siteNav{display:flex!important;justify-content:flex-start;align-items:center;gap:18px}
-#siteNav .nav-group.left{display:flex!important;align-items:center;gap:4px;flex:1;min-width:0}
-#siteNav .nav-more{display:block!important}
-#siteNav .nav-logo{order:0;flex:0 0 auto;width:auto;gap:8px;color:var(--gold);font-weight:800;font-size:1.05rem;letter-spacing:1px}
+#siteNav{display:flex!important;justify-content:space-between;align-items:center}
+#siteNav .nav-group.left,#siteNav .nav-more{display:none!important}
+#siteNav .nav-logo{width:auto;gap:8px;color:var(--gold);font-weight:800;font-size:1.05rem;letter-spacing:1px}
 #siteNav .nav-logo svg{width:30px;height:30px}
-#siteNav .nav-group.left{order:1}
-#siteNav .nav-group.right{order:2;margin-left:auto;flex:0 0 auto}
+#siteNav .nav-group.right{margin-left:auto}
+.tb-profile{display:none;align-items:center;gap:10px;background:none;border:0;color:var(--text-main);font:600 .85rem var(--sans);cursor:pointer;padding:2px 12px 2px 2px}
+.tb-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700}
+.tb-menu{display:none;position:absolute;right:0;top:calc(100% + 14px);min-width:200px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.tb-menu.open{display:grid}
+.tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer}
+.tb-menu button:hover{background:rgba(255,255,255,.09)}
 .tb-wrap{position:relative}
-.tb-profile{display:none;align-items:center;gap:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.12);border-radius:999px;color:var(--text-main);font:600 .85rem var(--sans);cursor:pointer;padding:5px 13px 5px 6px;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s,box-shadow .25s}
-.tb-profile:hover,.tb-profile:focus-visible{transform:translateY(-2px);background:rgba(255,255,255,.10);border-color:rgba(212,175,55,.55);box-shadow:0 7px 22px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18);outline:none}
-.tb-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f7df8b,#997c1f);color:#17130a;font-weight:800;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
-.tb-profile:hover .tb-av{transform:scale(1.08) rotate(-5deg);box-shadow:0 0 0 4px rgba(212,175,55,.12)}
-.tb-menu{display:none;position:absolute;right:0;top:calc(100% + 12px);min-width:210px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45);transform-origin:top right}
-.tb-menu.open{display:grid;animation:tbMenuIn .24s cubic-bezier(.2,.8,.2,1) both}
-@keyframes tbMenuIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-.tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer;transition:background .2s,color .2s,transform .2s}
-.tb-menu button:hover{background:rgba(255,255,255,.09);color:var(--gold);transform:translateX(3px)}
-@media(max-width:1000px){#siteNav{gap:8px}#siteNav .nav-group.left{display:none!important}#siteNav.menu-open .nav-group.left{display:flex!important;order:3;position:absolute;top:74px;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg-surface);border:1px solid var(--border-focus);border-radius:16px;padding:10px}#siteNav .nav-group.left .nav-item{width:100%}#siteNav .nav-group.left .nav-link{width:100%;justify-content:flex-start}#siteNav .nav-group.right .nav-more{display:none!important}}
+@media(max-width:1000px){#siteNav.menu-open .nav-group.left{display:flex!important}}
 @media(min-width:1001px){#siteNav .nav-burger{display:none}}
 </style>
 <script>
