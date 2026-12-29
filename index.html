@@ -5015,5 +5015,27 @@ el.replaceChildren(...el.textContent.split(/(\s+)/).map(t=>{if(!t.trim())return 
 prep();new MutationObserver(prep).observe(blog,{childList:true,subtree:true});}
 })();
 </script>
+<style>
+/* FAQ topics styled like the Blogs pill */
+.faq-topic[data-g],.faq-topic[data-i]{border:0;border-radius:14px;margin-bottom:6px;transition:transform .25s,background .25s,box-shadow .25s,color .25s}
+.faq-topic[aria-current="true"]{transform:translateY(-3px);background:linear-gradient(rgba(255,230,160,.22),rgba(212,175,55,.1));box-shadow:inset 3px 0 0 var(--gold),0 4px 0 rgba(140,108,25,.9),0 9px 16px rgba(0,0,0,.35)}
+.faq-tg{position:absolute;left:0;top:50%;z-index:5;width:28px;height:52px;border:1px solid var(--gold);border-left:0;border-radius:0 14px 14px 0;background:var(--bg-surface);color:var(--gold);font-size:1.4rem;cursor:pointer}
+@media(min-width:901px){.faq-panel{transition:grid-template-columns .4s}.faq-panel>.faq-side{min-width:0;transition:translate .4s,visibility .4s,padding .4s}
+.faq-panel.shut{grid-template-columns:minmax(0px,0fr) 7fr}.faq-panel.shut>.faq-side{translate:-100% 0;visibility:hidden;padding-left:0;padding-right:0;overflow:hidden}.faq-panel.shut>.faq-main{padding-left:52px}}
+@media(max-width:900px){.faq-tg{display:none}}
+.nav-logo,.brand-left{cursor:pointer}
+</style>
+<script>
+(()=>{
+const panel=document.getElementById('faqPanel'),b=document.createElement('button');b.type='button';b.className='faq-tg';
+const set=shut=>{panel.classList.toggle('shut',shut);b.textContent=shut?'›':'‹';b.title=shut?'Show topics':'Hide topics';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',!shut)};
+b.onclick=()=>set(!panel.classList.contains('shut'));panel.append(b);set(false);
+/* logo click: reload the site from the top */
+const logos=document.querySelectorAll('.nav-logo,.brand-left');
+logos.forEach(l=>{l.removeAttribute('onclick');l.title='Refresh Quark';if(l.tagName!=='A'){l.tabIndex=0;l.setAttribute('role','button')}
+const go=e=>{e.preventDefault();history.scrollRestoration='manual';history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'instant'});location.reload()};
+l.addEventListener('click',go);l.addEventListener('keydown',e=>{if(e.key==='Enter')go(e)})});
+})();
+</script>
 </body>
 </html>
