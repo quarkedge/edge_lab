@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- SECURITY: Content-Security-Policy. 'unsafe-inline' stays only because the page uses inline onclick handlers. Also set real HTTP headers on your host (see SECURITY-NOTES.md). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://s3.tradingview.com https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https: data:; img-src 'self' data: https:; connect-src https://*.tradingview.com https://*.workers.dev https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://apis.google.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com https://api.rss2json.com; frame-src https://*.tradingview.com https://*.firebaseapp.com https://apis.google.com https://accounts.google.com https://appleid.apple.com; worker-src blob: https:; child-src blob: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://s3.tradingview.com https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https: data:; img-src 'self' data: https:; connect-src http://localhost:8000 https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://*.tradingview.com https://*.workers.dev https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://apis.google.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com https://api.rss2json.com; frame-src https://www.google.com https://www.recaptcha.net https://*.tradingview.com https://*.firebaseapp.com https://apis.google.com https://accounts.google.com https://appleid.apple.com; worker-src blob: https:; child-src blob: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Quark — The Institutional Trading Terminal</title>
   
@@ -2162,6 +2162,9 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
   <div class="lightbox-overlay" id="lightboxOverlay"><img class="lightbox-content" id="lightboxImg" alt="Trade Chart Full View" /></div>
 
   <script>
+    // Declare shared view helpers before any early initialization code uses them.
+    let currentView = 'perf';
+    const el = id => document.getElementById(id);
     const MASTER_FIREBASE_URL = "https://quark-journal-default-rtdb.firebaseio.com";
 
     /* =====================================================================
@@ -2180,6 +2183,8 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
     // Until apiKey is filled in, the Google / Apple buttons stay hidden so visitors never see a setup error.
     // apiKey is public by design. Restrict it to your domain in Google Cloud > APIs & Services > Credentials.
     const FIREBASE_WEB_CONFIG = { apiKey: 'AIzaSyCuqvtB-KoFDgzuKPtvUbh6LDIvjA62WAw', authDomain: 'quark-journal.firebaseapp.com', projectId: 'quark-journal', appId: '1:914889019168:web:092775bc0a54ccb7265145' };
+    // Shared read-only config for the separate modular Firebase AI Logic SDK.
+    window.__QUARK_FIREBASE_CONFIG = FIREBASE_WEB_CONFIG;
     // Apple sign-in needs a paid Apple Developer account. Set apple: true only after you configured it in Firebase.
     const SOCIAL_LOGIN = { google: true, apple: false };
     const socialReady = p => !!FIREBASE_WEB_CONFIG.apiKey && !!SOCIAL_LOGIN[p];
@@ -2336,8 +2341,20 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       if (!fbAuthReady) {
         fbAuthReady = (async () => {
           await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+          // App Check is enabled only in local development. Never enable the debug
+          // provider on the public Quark deployment.
+          const isLocalDev = ['localhost', '127.0.0.1'].includes(location.hostname);
+          if (isLocalDev) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+          await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js');
           await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
           if (!firebase.apps.length) firebase.initializeApp(FIREBASE_WEB_CONFIG);
+          if (isLocalDev && !window.__quarkAppCheckActivated) {
+            firebase.appCheck().activate(
+              new firebase.appCheck.ReCaptchaV3Provider('debug-only-placeholder'),
+              true
+            );
+            window.__quarkAppCheckActivated = true;
+          }
           firebase.auth().onIdTokenChanged(async u => { authToken = u ? await u.getIdToken() : null; });
           return firebase.auth();
         })();
@@ -3012,12 +3029,52 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
 
     function improvementCoachHtml(ins, list) {
       const priority = ins.find(x => x.sev === 'bad') || ins.find(x => x.sev === 'warn') || ins[0];
-      if (!priority) return `<div class="ai-sec">AI Improvement Coach</div><div class="ai-sub">Keep recording trades. The coach needs a repeatable pattern before it can suggest a priority.</div>`;
+      if (!priority) return `<div class="ai-sec">Rule-based Improvement Coach</div><div class="ai-sub">Keep recording trades. The coach needs a repeatable pattern before it can suggest a priority.</div>`;
       const action = priority.sev === 'bad'
         ? 'Before your next session, write this rule in your checklist and do not take a trade unless you can confirm it.'
         : 'For the next 10 logged trades, track this condition deliberately and review the results before changing your strategy.';
-      return `<div class="ai-sec">AI Improvement Coach</div><div class="ai-headline-box"><div style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:7px">Your next improvement priority</div><div style="font-weight:650;margin-bottom:8px">${priority.t}</div><div class="ai-sub">Evidence: ${list.length} journalled trades in this audit period. Recommendation is generated from your recorded tags and performance rules, not from an AI model.</div><div style="margin-top:10px"><strong>Next-session action:</strong> ${action}</div></div>`;
+      return `<div class="ai-sec">Rule-based Improvement Coach</div><div class="ai-headline-box"><div style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:7px">Your next improvement priority</div><div style="font-weight:650;margin-bottom:8px">${priority.t}</div><div class="ai-sub">Evidence: ${list.length} journalled trades in this audit period. Recommendation is generated from your recorded tags and performance rules, not from an AI model.</div><div style="margin-top:10px"><strong>Next-session action:</strong> ${action}</div></div>`;
     }
+
+    function liveGeminiCoachHtml() {
+      return `<div class="ai-sec">Quark AI Coach · Gemini</div>
+        <div class="ai-headline-box">
+          <div class="ai-sub">Run a real AI analysis of the trades in this audit period. Your journal data is sent to Firebase AI Logic only after you press the button.</div>
+          <button type="button" class="action-btn" id="quarkRunAiCoach" onclick="runQuarkAiAudit()" style="margin-top:12px">✦ Generate AI coaching</button>
+          <div id="quarkAiCoachStatus" class="ai-sub" role="status" aria-live="polite" style="margin-top:10px">Ready when you are.</div>
+          <div id="quarkAiCoachResult" style="white-space:pre-wrap;line-height:1.65;margin-top:10px"></div>
+        </div>`;
+    }
+
+    async function runQuarkAiAudit() {
+      const btn = document.getElementById('quarkRunAiCoach');
+      const status = document.getElementById('quarkAiCoachStatus');
+      const output = document.getElementById('quarkAiCoachResult');
+      if (!btn || !status || !output) return;
+      btn.disabled = true;
+      status.textContent = 'Connecting securely to Firebase AI Logic…';
+      output.textContent = '';
+      try {
+        if (!window.QuarkAIReady) throw new Error('AI module did not load. Check the browser console and internet connection.');
+        await window.QuarkAIReady;
+        if (!window.QuarkAI || !window.QuarkAI.analyzeTrades) throw new Error('Firebase AI Logic is not initialized.');
+        const result = await window.QuarkAI.analyzeTrades(window.__QUARK_AUDIT_CONTEXT || []);
+        output.textContent = result;
+        status.textContent = 'AI analysis complete · Based on the trades shown in this audit.';
+      } catch (err) {
+        console.error('Quark AI Coach error:', err);
+        const msg = String(err && err.message || err);
+        status.textContent = /429|quota|resource.exhausted/i.test(msg)
+          ? 'Free-tier request limit reached. Wait for the quota window to reset and try again.'
+          : /app.?check|403|attestation|token/i.test(msg)
+            ? 'App Check did not authorize this request. The debug token must be safelisted for this exact Firebase web app.'
+            : 'AI request failed. See the browser console for the technical detail.';
+        output.textContent = msg;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    window.runQuarkAiAudit = runQuarkAiAudit;
 
     function isoWeekStart(dateString) {
       const d = new Date(dateString + 'T00:00:00');
@@ -3100,6 +3157,7 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       const label = auditScope === 'month' ? `${months[m]} ${y}` : 'All time';
       el('aiModalTitle').textContent = `✨ Quark AI Execution Audit — ${label}`;
       const list = auditScope === 'month' ? getSelectedMonthTrades() : trades.slice();
+      window.__QUARK_AUDIT_CONTEXT = list.slice(-80).map(t => ({ date: String(t.date || ''), symbol: String(t.symbol || ''), direction: String(t.direction || ''), setup: String(t.setup || ''), pnl: Number(t.pnl) || 0, mistake: String(t.mistake || ''), riskR: Number(t.riskR) || null, notes: String(t.notes || '').slice(0, 500), screenshotReviewed: t.screenshotReviewed === true }));
       if (!list.length) { content.innerHTML = `<div class="ai-headline-box">No executions logged for <strong>${label}</strong>. Log a few trades and the audit fills in.</div>`; return; }
 
       const s = stat(list), ord = list.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id);
@@ -3150,6 +3208,9 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       content.innerHTML = `
         ${auditHero(score, grade, ins)}
         <div class="ai-headline-box"><strong>${s.n} trades</strong> over <strong>${dates.length} sessions</strong> netted <strong style="color:${pnlColor(s.net)}">${formatCurrencyPlain(s.net)}</strong>. ${leaks.length ? `<strong>${list.length - list.filter(isClean).length}</strong> broke your rules, costing <strong>${formatCurrencyPlain(sum(leaks.map(l => l.cost)))}</strong> in losses.` : 'No rule breaks were logged.'}${prevTxt}</div>
+        <div id="quarkGeminiCoachPanel" style="border:1px solid rgba(213,177,74,.55);background:linear-gradient(135deg,rgba(213,177,74,.12),rgba(255,255,255,.025));border-radius:16px;padding:18px;margin:18px 0 22px;box-shadow:0 8px 28px rgba(0,0,0,.18)">
+          ${liveGeminiCoachHtml()}
+        </div>
         <div class="ai-grid-stats">
           ${card('Execution score', `${grade} · ${score}`, 'Discipline 50%, profit factor 30%, profitable 20%', score >= 70 ? 'var(--emerald)' : score >= 55 ? 'var(--amber)' : 'var(--rose)')}
           ${card('Net P&L', formatCurrencyPlain(s.net), `${formatCurrencyPlain(s.exp)} per trade`, pnlColor(s.net))}
@@ -3173,7 +3234,7 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
         <div class="ai-sec">By weekday</div>${tbl(['Day', ...TH.slice(1)], wd.map(x => row(x.k, x)))}
         ${screenshotReviewHtml(list)}
         ${notesSectionHtml(list)}
-        <p class="ai-sub">${s.n < 20 ? `Only ${s.n} trades: treat these as hints, not proof. ` : ''}Calculated on this device from your journal with fixed rules. No data leaves your browser. Not investment advice.</p>`;
+        <p class="ai-sub">${s.n < 20 ? `Only ${s.n} trades: treat these as hints, not proof. ` : ''}Rule-based audit metrics are calculated on this device. If you request Gemini coaching, the journal fields shown in this audit are sent to Firebase AI Logic for analysis. Not investment advice.</p>`;
     }
 
     const NOTE_THEMES = [
@@ -3403,9 +3464,6 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
     /* ===== Instruments view + Platform launcher (added) ===== */
     let instSelected = null;
     let instTab = 'cal';
-    let currentView = 'perf';
-
-    const el = id => document.getElementById(id);
     function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function symKey(s) { return String(s || '').trim().toUpperCase(); }
     function pnlColor(v) { return v > 0 ? 'var(--emerald)' : v < 0 ? 'var(--rose)' : 'var(--text-muted)'; }
@@ -5526,6 +5584,72 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
   window.addEventListener('resize',()=>moveTo(hovered||active()),{passive:true});
   requestAnimationFrame(()=>{if(active())moveTo(active())});
 })();
+</script>
+
+
+<script type="module" id="quark-firebase-ai-logic">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+  import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
+  import { getAI, getGenerativeModel, GoogleAIBackend } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-ai.js';
+
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (isLocal) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+
+  window.QuarkAIReady = (async () => {
+    if (!isLocal) throw new Error('Quark AI Coach is in local-development mode. Configure a production App Check provider before enabling AI for public visitors.');
+    const config = window.__QUARK_FIREBASE_CONFIG;
+    if (!config || !config.apiKey || !config.appId) throw new Error('Quark Firebase configuration is missing.');
+
+    // Use a named modular app so the existing compat Authentication code remains untouched.
+    const app = initializeApp(config, 'quark-ai-logic');
+    if (isLocal) {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider('debug-only-placeholder'),
+        isTokenAutoRefreshEnabled: true
+      });
+    }
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    const model = getGenerativeModel(ai, {
+      model: 'gemini-4-hydrogen',
+      // Leave enough room for the model's reasoning and the actual coaching report.
+      generationConfig: { temperature: 0.25, maxOutputTokens: 4096 }
+    });
+    window.QuarkAI = {
+      async analyzeTrades(trades) {
+        if (!Array.isArray(trades) || !trades.length) throw new Error('There are no trades in this audit period to analyze.');
+        const prompt = `You are Quark's trading-journal performance coach. Analyze ONLY the supplied journal records. Do not invent missing facts, market context, chart signals, or trades. Do not predict prices or recommend specific securities or trades. Do not tell the user to buy, sell, or execute. Give practical process coaching, not investment advice.
+
+Return: (1) a short evidence-based summary, (2) up to three recurring strengths/leaks with counts and dates where supported, (3) one highest-priority process improvement, (4) a measurable 5-trade experiment, and (5) limitations/uncertainty. Cite evidence inline using the supplied dates and symbols. If the sample is small or data is missing, say so clearly. Use ₹ for P&L amounts.
+
+Journal records (JSON):
+${JSON.stringify(trades)}`;
+        const result = await model.generateContent(prompt);
+        const response = result?.response;
+        let coachingText = '';
+        try {
+          coachingText = response?.text?.() || '';
+        } catch (readError) {
+          // Some blocked or incomplete responses do not expose readable text.
+          coachingText = '';
+        }
+
+        if (!coachingText.trim()) {
+          const candidate = response?.candidates?.[0];
+          const finishReason = candidate?.finishReason || 'UNKNOWN';
+          if (finishReason === 'MAX_TOKENS') {
+            throw new Error('Gemini reached its response limit before producing the coaching report. Please try again; the output limit has been increased.');
+          }
+          if (finishReason === 'SAFETY') {
+            throw new Error('Gemini could not provide this report because the response was blocked by its safety filters.');
+          }
+          throw new Error(`Gemini returned no coaching text (finish reason: ${finishReason}). Please try again.`);
+        }
+        return coachingText.trim();
+      }
+    };
+    return true;
+  })();
+  window.QuarkAIReady.catch(err => console.error('Quark Firebase AI Logic initialization failed:', err));
 </script>
 
 </body>
