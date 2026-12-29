@@ -2336,8 +2336,20 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       if (!fbAuthReady) {
         fbAuthReady = (async () => {
           await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+          // App Check is enabled only in local development. Never enable the debug
+          // provider on the public Quark deployment.
+          const isLocalDev = ['localhost', '127.0.0.1'].includes(location.hostname);
+          if (isLocalDev) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+          await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js');
           await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
           if (!firebase.apps.length) firebase.initializeApp(FIREBASE_WEB_CONFIG);
+          if (isLocalDev && !window.__quarkAppCheckActivated) {
+            firebase.appCheck().activate(
+              new firebase.appCheck.ReCaptchaV3Provider('debug-only-placeholder'),
+              true
+            );
+            window.__quarkAppCheckActivated = true;
+          }
           firebase.auth().onIdTokenChanged(async u => { authToken = u ? await u.getIdToken() : null; });
           return firebase.auth();
         })();
