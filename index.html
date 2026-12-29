@@ -2290,7 +2290,7 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
         id: Number(t.id) || 0, date: String(t.date), symbol: String(t.symbol || '').slice(0, 30),
         direction: t.direction === 'Short' ? 'Short' : 'Long', pnl: Number(t.pnl) || 0, riskR: Number(t.riskR) || null,
         setup: String(t.setup || '').slice(0, 60), mistake: String(t.mistake || 'None').slice(0, 60),
-        notes: String(t.notes || '').slice(0, 5000), imageBase64: IMG_RE.test(String(t.imageBase64 || '')) ? t.imageBase64 : undefined }));
+        notes: String(t.notes || '').slice(0, 5000), imageBase64: IMG_RE.test(String(t.imageBase64 || '')) ? t.imageBase64 : undefined, screenshotReviewed: t.screenshotReviewed === true, screenshotReviewNote: String(t.screenshotReviewNote || '').slice(0, 1000) }));
     }
     function cleanUserKey(username) {
       return username.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -3010,6 +3010,90 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
     function setAuditScope(s) { auditScope = s; renderAudit(); }
     function generateMonthlyAudit() { aiModalOverlay.style.display = 'flex'; renderAudit(); }
 
+    function improvementCoachHtml(ins, list) {
+      const priority = ins.find(x => x.sev === 'bad') || ins.find(x => x.sev === 'warn') || ins[0];
+      if (!priority) return `<div class="ai-sec">AI Improvement Coach</div><div class="ai-sub">Keep recording trades. The coach needs a repeatable pattern before it can suggest a priority.</div>`;
+      const action = priority.sev === 'bad'
+        ? 'Before your next session, write this rule in your checklist and do not take a trade unless you can confirm it.'
+        : 'For the next 10 logged trades, track this condition deliberately and review the results before changing your strategy.';
+      return `<div class="ai-sec">AI Improvement Coach</div><div class="ai-headline-box"><div style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:7px">Your next improvement priority</div><div style="font-weight:650;margin-bottom:8px">${priority.t}</div><div class="ai-sub">Evidence: ${list.length} journalled trades in this audit period. Recommendation is generated from your recorded tags and performance rules, not from an AI model.</div><div style="margin-top:10px"><strong>Next-session action:</strong> ${action}</div></div>`;
+    }
+
+    function isoWeekStart(dateString) {
+      const d = new Date(dateString + 'T00:00:00');
+      if (!Number.isFinite(d.getTime())) return null;
+      const day = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - day);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function weeklyIntelligenceHtml(list) {
+      const groups = {};
+      list.forEach(t => {
+        const start = isoWeekStart(t.date);
+        if (start) (groups[start] = groups[start] || []).push(t);
+      });
+      const weeks = Object.entries(groups).sort((a,b) => a[0].localeCompare(b[0])).map(([start, tradesInWeek]) => ({ start, ...stat(tradesInWeek), sessions: new Set(tradesInWeek.map(t => t.date)).size }));
+      const heading = '<div class="ai-sec">Weekly Trading Intelligence</div>';
+      if (!weeks.length) return heading + '<div class="ai-sub">Not enough dated trades to build a weekly report.</div>';
+      const latest = weeks[weeks.length - 1], previous = weeks.length > 1 ? weeks[weeks.length - 2] : null;
+      const weekLabel = start => {
+        const d = new Date(start + 'T00:00:00');
+        const end = new Date(d); end.setDate(end.getDate()+6);
+        const fmt = x => x.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+        return `${fmt(d)} – ${fmt(end)}`;
+      };
+      let comparison = '<div class="ai-sub">Log another active week to unlock a week-to-week comparison.</div>';
+      if (previous) {
+        const delta = latest.net - previous.net, wrDelta = Math.round((latest.wr-previous.wr)*100);
+        const sign = n => `${n > 0 ? '+' : ''}${n}`;
+        comparison = `<div class="ai-headline-box"><strong>Latest active week vs previous active week</strong><div class="ai-grid-stats" style="margin-top:10px">${`<div class="ai-stat-card"><div class="label">Net P&amp;L change</div><div class="val" style="color:${pnlColor(delta)}">${delta > 0 ? '+' : ''}${formatCurrencyPlain(delta)}</div><div class="ai-sub">${weekLabel(previous.start)} → ${weekLabel(latest.start)}</div></div>`}<div class="ai-stat-card"><div class="label">Win-rate change</div><div class="val" style="color:${wrDelta >= 0 ? 'var(--emerald)' : 'var(--rose)'}">${sign(wrDelta)} pts</div><div class="ai-sub">${Math.round(previous.wr*100)}% → ${Math.round(latest.wr*100)}%</div></div><div class="ai-stat-card"><div class="label">Trade count</div><div class="val">${previous.n} → ${latest.n}</div><div class="ai-sub">Compare activity, not just returns</div></div></div></div>`;
+      }
+      const best = weeks.reduce((a,b) => b.net > a.net ? b : a, weeks[0]);
+      const worst = weeks.reduce((a,b) => b.net < a.net ? b : a, weeks[0]);
+      const rows = weeks.slice().reverse().map(w => `<tr><td>${weekLabel(w.start)}</td><td>${w.sessions}</td><td>${w.n}</td><td>${Math.round(w.wr*100)}%</td><td style="color:${pnlColor(w.net)}">${formatCurrencyPlain(w.net)}</td><td style="color:${pnlColor(w.exp)}">${formatCurrencyPlain(w.exp)}</td></tr>`);
+      let coach = `<div class="ai-sub" style="margin-top:10px">Strongest week: <strong>${weekLabel(best.start)}</strong> (${formatCurrencyPlain(best.net)}). Weakest week: <strong>${weekLabel(worst.start)}</strong> (${formatCurrencyPlain(worst.net)}).</div>`;
+      if (weeks.length >= 2 && latest.n >= 3 && previous.n >= 3) {
+        const improved = latest.net > previous.net && latest.wr >= previous.wr;
+        coach += `<div class="ai-sub">Weekly focus: ${improved ? 'Your latest active week improved in both net P&amp;L and win rate. Identify which documented habits or setups were repeated—do not assume the result will persist.' : 'Review the latest week for changes in trade frequency, setup mix and recorded rule breaks before changing position size.'}</div>`;
+      } else {
+        coach += '<div class="ai-sub">Weekly focus: treat this as an early read. A useful comparison needs at least 3 trades in each of two active weeks.</div>';
+      }
+      return heading + `<div class="ai-headline-box"><strong>${weeks.length} active week${weeks.length===1?'':'s'} in this audit period</strong>${comparison}${coach}</div>` + tbl(['Week (Mon–Sun)','Sessions','Trades','Win rate','Net P&amp;L','Per trade'], rows);
+    }
+
+    function screenshotReviewHtml(list) {
+      const shots = list.filter(t => t.imageBase64).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id);
+      if (!shots.length) return `<div class="ai-sec">Screenshot Intelligence</div><div class="ai-sub">No chart screenshots are attached to trades in this period. Add a screenshot while recording an execution to build a visual review history.</div>`;
+      const reviewed = shots.filter(t => t.screenshotReviewed).length;
+      return `<div class="ai-sec">Screenshot Intelligence</div>
+        <div class="ai-headline-box"><strong>${shots.length} chart screenshot${shots.length === 1 ? '' : 's'}</strong> · ${reviewed} marked reviewed · ${shots.length-reviewed} awaiting review.<br><span class="ai-sub">Review the chart against your recorded direction, setup, entry/exit notes and outcome. This is a human verification workflow; this page does not yet run an AI vision model or infer chart signals.</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0 18px">${shots.map(t => `<div style="border:1px solid var(--border);background:rgba(255,255,255,.025);border-radius:12px;padding:12px;min-width:0">
+          <img src="${t.imageBase64}" alt="${escHtml(t.symbol || 'Trade')} chart screenshot" data-shot-open="${Number(t.id)}" style="width:100%;height:132px;object-fit:contain;background:#090b0e;border-radius:8px;cursor:zoom-in">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:10px 0 6px"><strong>${escHtml(t.symbol || '—')} · ${escHtml(t.date)}</strong><span style="font-size:.75rem;color:${t.screenshotReviewed ? 'var(--emerald)' : 'var(--amber)'}">${t.screenshotReviewed ? 'Reviewed' : 'Pending'}</span></div>
+          <div class="ai-sub">${escHtml(t.direction || 'Long')} · ${escHtml(t.setup || 'Unspecified setup')} · ${formatCurrencyPlain(Number(t.pnl))}</div>
+          ${t.screenshotReviewNote ? `<div class="ai-sub" style="margin-top:7px">Review note: ${escHtml(t.screenshotReviewNote)}</div>` : ''}
+          <button type="button" class="action-btn" style="margin-top:10px" onclick="toggleScreenshotReviewed(${Number(t.id)})">${t.screenshotReviewed ? 'Undo review' : 'Mark reviewed'}</button>
+        </div>`).join('')}</div>`;
+    }
+
+    async function toggleScreenshotReviewed(id) {
+      const trade = trades.find(t => Number(t.id) === Number(id));
+      if (!trade) return;
+      const oldValue = trade.screenshotReviewed === true;
+      trade.screenshotReviewed = !oldValue;
+      const ok = await persistAllTradeData();
+      if (!ok) trade.screenshotReviewed = oldValue;
+      renderAudit();
+    }
+    window.toggleScreenshotReviewed = toggleScreenshotReviewed;
+
+    el('aiReportContent').addEventListener('click', (event) => {
+      const img = event.target.closest('[data-shot-open]');
+      if (!img) return;
+      const trade = trades.find(t => Number(t.id) === Number(img.dataset.shotOpen));
+      if (trade && trade.imageBase64) openLightbox(trade.imageBase64);
+    });
+
     function renderAudit() {
       el('scopeMonth').classList.toggle('active', auditScope === 'month'); el('scopeAll').classList.toggle('active', auditScope === 'all');
       const m = parseInt(monthSelect.value), y = parseInt(yearSelect.value), content = el('aiReportContent');
@@ -3079,12 +3163,15 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
         ${eq.length > 1 ? `<div class="ai-sec">Equity curve</div>${eqSvg(eq)}` : ''}
         <div class="ai-sec">What to work on</div>
         <div class="ai-ins">${ins.length ? ins.slice(0, 7).map(i => `<div class="${i.sev}">${i.t}</div>`).join('') : '<div>Not enough data for a pattern yet. Keep logging.</div>'}</div>
+        ${improvementCoachHtml(ins, list)}
         ${leaks.length ? `<div class="ai-sec">Leak cost</div>${tbl(['Mistake', 'Trades', 'Loss cost', 'Lucky wins'], leaks.map(L => `<tr><td>${escHtml(L.k)}</td><td>${L.n}</td><td style="color:var(--rose)">${formatCurrencyPlain(L.cost)}</td><td style="color:var(--amber)">${formatCurrencyPlain(sum(list.filter(t => t.mistake === L.k && Number(t.pnl) > 0).map(t => Number(t.pnl))))}</td></tr>`))}` : ''}
         <div class="ai-sec">Setup P&amp;L</div>${auditBars(setups.slice(0, 8))}
         <div class="ai-sec">By setup</div>${tbl(['Setup', ...TH.slice(1)], setups.map(x => row(x.k, x)))}
         <div class="ai-sec">By instrument</div>${tbl(['Symbol', ...TH.slice(1)], syms.slice(0, 8).map(x => row(x.k, x)))}
+        ${weeklyIntelligenceHtml(list)}
         <div class="ai-sec">Weekday P&amp;L</div>${auditBars(wd)}
         <div class="ai-sec">By weekday</div>${tbl(['Day', ...TH.slice(1)], wd.map(x => row(x.k, x)))}
+        ${screenshotReviewHtml(list)}
         ${notesSectionHtml(list)}
         <p class="ai-sub">${s.n < 20 ? `Only ${s.n} trades: treat these as hints, not proof. ` : ''}Calculated on this device from your journal with fixed rules. No data leaves your browser. Not investment advice.</p>`;
     }
