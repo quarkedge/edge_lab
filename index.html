@@ -5264,19 +5264,24 @@ setInterval(()=>sync(false),60000);setTimeout(()=>sync(false),8000);
 </script>
 <!-- Top bar: logo on the left, Sign In or Profile on the right -->
 <style>
-#siteNav{display:flex!important;justify-content:space-between;align-items:center}
-#siteNav .nav-group.left,#siteNav .nav-more{display:none!important}
-#siteNav .nav-logo{width:auto;gap:8px;color:var(--gold);font-weight:800;font-size:1.05rem;letter-spacing:1px}
+#siteNav{display:flex!important;justify-content:flex-start;align-items:center;gap:18px}
+#siteNav .nav-group.left{display:flex!important;align-items:center;gap:4px;flex:1;min-width:0}
+#siteNav .nav-more{display:block!important}
+#siteNav .nav-logo{order:0;flex:0 0 auto;width:auto;gap:8px;color:var(--gold);font-weight:800;font-size:1.05rem;letter-spacing:1px}
 #siteNav .nav-logo svg{width:30px;height:30px}
-#siteNav .nav-group.right{margin-left:auto}
-.tb-profile{display:none;align-items:center;gap:10px;background:none;border:0;color:var(--text-main);font:600 .85rem var(--sans);cursor:pointer;padding:2px 12px 2px 2px}
-.tb-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700}
-.tb-menu{display:none;position:absolute;right:0;top:calc(100% + 14px);min-width:200px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45)}
-.tb-menu.open{display:grid}
-.tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer}
-.tb-menu button:hover{background:rgba(255,255,255,.09)}
+#siteNav .nav-group.left{order:1}
+#siteNav .nav-group.right{order:2;margin-left:auto;flex:0 0 auto}
 .tb-wrap{position:relative}
-@media(max-width:1000px){#siteNav.menu-open .nav-group.left{display:flex!important}}
+.tb-profile{display:none;align-items:center;gap:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.12);border-radius:999px;color:var(--text-main);font:600 .85rem var(--sans);cursor:pointer;padding:5px 13px 5px 6px;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s,box-shadow .25s}
+.tb-profile:hover,.tb-profile:focus-visible{transform:translateY(-2px);background:rgba(255,255,255,.10);border-color:rgba(212,175,55,.55);box-shadow:0 7px 22px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18);outline:none}
+.tb-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f7df8b,#997c1f);color:#17130a;font-weight:800;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.tb-profile:hover .tb-av{transform:scale(1.08) rotate(-5deg);box-shadow:0 0 0 4px rgba(212,175,55,.12)}
+.tb-menu{display:none;position:absolute;right:0;top:calc(100% + 12px);min-width:210px;padding:8px;border-radius:20px;background:rgba(22,22,28,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45);transform-origin:top right}
+.tb-menu.open{display:grid;animation:tbMenuIn .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tbMenuIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.tb-menu button{background:none;border:0;border-radius:14px;color:#f6f1e7;text-align:left;padding:10px 14px;font:600 .8rem var(--sans);cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.tb-menu button:hover{background:rgba(255,255,255,.09);color:var(--gold);transform:translateX(3px)}
+@media(max-width:1000px){#siteNav{gap:8px}#siteNav .nav-group.left{display:none!important}#siteNav.menu-open .nav-group.left{display:flex!important;order:3;position:absolute;top:74px;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg-surface);border:1px solid var(--border-focus);border-radius:16px;padding:10px}#siteNav .nav-group.left .nav-item{width:100%}#siteNav .nav-group.left .nav-link{width:100%;justify-content:flex-start}#siteNav .nav-group.right .nav-more{display:none!important}}
 @media(min-width:1001px){#siteNav .nav-burger{display:none}}
 </style>
 <script>
