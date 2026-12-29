@@ -4959,9 +4959,6 @@
 <script>
 (()=>{
 const $=id=>document.getElementById(id), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* sidebar: text slides in as it scrolls into view */
-if(!still){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.seen)e.target.animate([{opacity:0,translate:'-28px 0'},{opacity:1,translate:'0 0'}],{duration:450,easing:'ease-out'});e.target.seen=e.isIntersecting}),{threshold:.4});
-document.querySelectorAll('.qnav .qn-item').forEach(n=>io.observe(n));}
 /* trade photo drop box */
 const input=$('tradeImage');
 if(input){const z=document.createElement('div');z.className='dz';z.tabIndex=0;z.setAttribute('role','button');input.before(z);input.style.display='none';
@@ -5084,10 +5081,10 @@ watch();new MutationObserver(watch).observe(sec,{childList:true,subtree:true});
 </script>
 <style>
 /* warm black and gold background */
-:root:not([data-theme="light"]){--bg-base:#0b0906;--bg-surface:#13100a;--bg-card:rgba(26,21,12,.75);--text-muted:#a39c8c}
+:root:not([data-theme="light"]){--bg-base:#08080a;--bg-surface:#111114;--bg-card:rgba(22,22,28,.75);--text-muted:#9c9ca6}
 .app-workspace .weekday-summary-col{background:rgba(212,175,55,.05)!important}
-:root:not([data-theme="light"]) :is(.app-workspace>main,#homeFaq,#aboutUs,.qf){background:radial-gradient(ellipse 70% 420px at 85% 0,rgba(212,175,55,.13),transparent 70%),radial-gradient(ellipse 60% 420px at 5% 100%,rgba(153,124,31,.11),transparent 70%),#0b0906}
-:root:not([data-theme="light"]) .app-workspace>aside{background:#100d08}
+:root:not([data-theme="light"]) :is(.app-workspace>main,#homeFaq,#aboutUs,.qf){background:radial-gradient(ellipse 70% 420px at 85% 0,rgba(255,255,255,.05),transparent 70%),radial-gradient(ellipse 60% 420px at 5% 100%,rgba(255,255,255,.03),transparent 70%),#08080a}
+:root:not([data-theme="light"]) .app-workspace>aside{background:#0e0e11}
 /* smaller About us */
 #aboutUs .faq-h{font-size:clamp(1.8rem,3vw,2.5rem)}#aboutUs .faq-lede{font-size:.95rem}#aboutUs .ab-list{font-size:.9rem}#aboutUs .ab-list *{font-size:inherit}
 /* smaller journal popup */
@@ -5119,12 +5116,38 @@ watch();['blogsView','aboutUs'].forEach(id=>{const n=document.getElementById(id)
 </script>
 <style>
 /* clear glass calendar, very little gold */
-:root:not([data-theme="light"]) .app-workspace>main{--text-muted:#a1a1a1;background:radial-gradient(ellipse 45% 380px at 80% 120px,rgba(255,255,255,.09),transparent 70%),radial-gradient(ellipse 45% 420px at 15% 520px,rgba(212,175,55,.07),transparent 70%),#0a0a0a!important}
+:root:not([data-theme="light"]) .app-workspace>main{--text-muted:#a1a1a1;background:radial-gradient(ellipse 45% 380px at 80% 120px,rgba(255,255,255,.09),transparent 70%),radial-gradient(ellipse 45% 420px at 15% 520px,rgba(255,255,255,.05),transparent 70%),#0a0a0a!important}
 :root:not([data-theme="light"]) .app-workspace :is(.kpi-card,.calendar-container,.month-nav-btn,#monthSelect,.btn-today){background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.025) 45%,rgba(255,255,255,.05))!important;border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.45)}
 :root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 55%);border-color:rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 :root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.3)}
 :root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell.today-cell{border-color:var(--gold)}
 :root:not([data-theme="light"]) .app-workspace .weekday-summary-col{background:rgba(255,255,255,.025)!important;border-color:rgba(255,255,255,.18)}
+</style>
+<style>
+/* smoked glass, same as the top menu */
+#tradeModalOverlay{background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.08),transparent 45%),rgba(0,0,0,.55)!important}
+:root:not([data-theme="light"]) #tradeModalBox{--g-bg:rgba(22,22,28,.72);--g-in:rgba(255,255,255,.05);--g-line:rgba(255,255,255,.18);background:var(--g-bg)}
+#tradeModalBox :is(input:not([type=hidden]),select,textarea){border-radius:20px}#tradeModalBox textarea{border-radius:16px}
+#tradeModalBox :is(input,select,textarea):focus,#tradeModalBox .dz:hover{border-color:rgba(255,255,255,.45)!important;box-shadow:inset 0 1px 6px rgba(255,255,255,.25);background-color:rgba(255,255,255,.09)}
+#tradeModalBox .dz{border-color:rgba(255,255,255,.28)}
+#tradeModalBox [type=submit]{background:rgba(255,255,255,.12);color:var(--text-main);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 8px 20px rgba(0,0,0,.35)}
+:root:not([data-theme="light"]) .app-workspace :is(.kpi-card,.calendar-container,.month-nav-btn,#monthSelect,.btn-today){background:rgba(22,22,28,.72)!important;border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 36px rgba(0,0,0,.45)}
+:root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);border-radius:22px}
+:root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3)}
+:root:not([data-theme="light"]) .app-workspace .calendar-days>.day-cell.today-cell{border-color:var(--gold)}
+:root:not([data-theme="light"]) #homeFaq{background:#08080a!important}
+/* smaller questions section */
+#homeFaq .faq-h{font-size:clamp(1.6rem,2.6vw,2.2rem)!important}#homeFaq .faq-lede{font-size:.88rem}
+#homeFaq .faq-topics{margin-top:20px}#homeFaq .faq-topic{padding:9px 16px;font-size:.88rem;border-radius:24px!important;border:1px solid transparent!important;margin-bottom:2px}
+#homeFaq .faq-topic[aria-current="true"]{transform:none;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45)!important;box-shadow:inset 0 1px 6px rgba(255,255,255,.3)!important}
+#hfList{font-size:.85rem}#hfList .faq-item{border-radius:20px;border:1px solid rgba(255,255,255,.14);margin-bottom:8px}
+#hfList .faq-q{padding-top:13px;padding-bottom:13px;font-size:.92rem}#hfList .faq-a *{font-size:.85rem}
+#homeFaq .hs-in{max-width:980px;margin-inline:auto}
+</style>
+<style>
+#topAuthBtn{display:none!important}
+.qnav .qn-item.active{transform:none!important;color:var(--text-main);background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.45)!important;border-radius:24px!important;box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 6px 16px rgba(0,0,0,.3)!important}
+:root[data-theme="light"] .qnav .qn-item.active{background:rgba(15,23,42,.07)!important;border-color:rgba(15,23,42,.25)!important}
 </style>
 </body>
 </html>
