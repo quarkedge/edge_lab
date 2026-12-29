@@ -2162,9 +2162,6 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
   <div class="lightbox-overlay" id="lightboxOverlay"><img class="lightbox-content" id="lightboxImg" alt="Trade Chart Full View" /></div>
 
   <script>
-    // Declare shared view helpers before any early initialization code uses them.
-    let currentView = 'perf';
-    const el = id => document.getElementById(id);
     const MASTER_FIREBASE_URL = "https://quark-journal-default-rtdb.firebaseio.com";
 
     /* =====================================================================
@@ -2339,20 +2336,8 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
       if (!fbAuthReady) {
         fbAuthReady = (async () => {
           await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-          // App Check is enabled only in local development. Never enable the debug
-          // provider on the public Quark deployment.
-          const isLocalDev = ['localhost', '127.0.0.1'].includes(location.hostname);
-          if (isLocalDev) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-          await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js');
           await loadExternalScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
           if (!firebase.apps.length) firebase.initializeApp(FIREBASE_WEB_CONFIG);
-          if (isLocalDev && !window.__quarkAppCheckActivated) {
-            firebase.appCheck().activate(
-              new firebase.appCheck.ReCaptchaV3Provider('debug-only-placeholder'),
-              true
-            );
-            window.__quarkAppCheckActivated = true;
-          }
           firebase.auth().onIdTokenChanged(async u => { authToken = u ? await u.getIdToken() : null; });
           return firebase.auth();
         })();
@@ -3418,6 +3403,9 @@ body:has(#instView[style*="block"]) :is(#nseChartCard,#platformsCard,.discipline
     /* ===== Instruments view + Platform launcher (added) ===== */
     let instSelected = null;
     let instTab = 'cal';
+    let currentView = 'perf';
+
+    const el = id => document.getElementById(id);
     function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function symKey(s) { return String(s || '').trim().toUpperCase(); }
     function pnlColor(v) { return v > 0 ? 'var(--emerald)' : v < 0 ? 'var(--rose)' : 'var(--text-muted)'; }
