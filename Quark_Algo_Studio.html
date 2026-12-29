@@ -396,4 +396,26 @@ async function start(){
   });
 }
 </script>
+<style>
+.side .nav{position:relative}
+.side .nav>button{position:relative;z-index:1}
+.side .nav>button.active,.side .nav>button.active:hover{background:none;border-color:transparent;box-shadow:none}
+.navlens{position:absolute;left:0;top:0;border-radius:24px;pointer-events:none;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 6px 16px rgba(0,0,0,.3);transition:transform .25s ease,width .25s ease,height .25s ease}
+[data-theme=light] .side .nav>button.active{background:none;border-color:transparent}
+[data-theme=light] .navlens{background:rgba(15,23,42,.07);border-color:rgba(15,23,42,.25)}
+@media(prefers-reduced-motion:reduce){.navlens{transition:none}}
+</style>
+<script>
+(function(){
+  const nav=document.getElementById('nav'),lens=document.createElement('span');
+  lens.className='navlens';lens.setAttribute('aria-hidden','true');nav.prepend(lens);
+  const move=b=>{if(!b)return;lens.style.width=b.offsetWidth+'px';lens.style.height=b.offsetHeight+'px';lens.style.transform='translate('+b.offsetLeft+'px,'+b.offsetTop+'px)'};
+  const home=()=>move(nav.querySelector('button.active'));
+  const over=e=>move(e.target.closest('button'));
+  nav.addEventListener('pointerover',over);nav.addEventListener('focusin',over);
+  nav.addEventListener('pointerleave',home);nav.addEventListener('focusout',home);
+  new MutationObserver(home).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+  new ResizeObserver(home).observe(nav);
+})();
+</script>
 </body></html>
