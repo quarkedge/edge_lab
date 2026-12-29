@@ -4457,5 +4457,130 @@
   </div>
   <div id="calFullSlot"></div>
 </div>
+<!-- Glass order timer, lens menu, skeleton reveal -->
+<style>
+.gx{position:fixed;right:18px;z-index:900;font-family:var(--sans,system-ui)}
+.gx-glass{background:rgba(22,22,28,.62);color:#f6f1e7;border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 34px rgba(0,0,0,.35)}
+.gx button{font:inherit;color:inherit;cursor:pointer}
+.gx button:focus-visible{outline:2px solid #e6c15a;outline-offset:2px}
+.gx-panel{position:absolute;right:0;bottom:64px;width:230px;border-radius:24px;padding:8px;transform-origin:bottom right;opacity:0;visibility:hidden;transform:scale(.6);transition:.4s cubic-bezier(.32,.72,0,1);overflow:hidden}
+.gx.open .gx-panel{opacity:1;visibility:visible;transform:none}
+.gx-row{position:relative;z-index:1;display:block;width:100%;height:42px;padding:0 16px;background:none;border:0;text-align:left;transition:transform .25s}
+#gxOrder{bottom:18px}#gxDots{bottom:82px}
+.gx-main{position:relative;overflow:hidden;height:52px;min-width:176px;border-radius:26px;padding:0 22px;font-weight:600!important}
+.gx-main span{position:relative;z-index:2;text-shadow:0 1px 4px #000}
+.gx-broth{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#e9a93a,#a34a12);transition:height 1s linear}
+.gx-broth i{position:absolute;bottom:2px;width:7px;height:7px;border-radius:50%;border:1px solid #ffe6ae;animation:gxBub 1.4s ease-in infinite}
+@keyframes gxBub{to{transform:translateY(-46px) scale(1.4);opacity:0}}
+.gx-fab{display:block;margin-left:auto;width:52px;height:52px;border-radius:50%;letter-spacing:2px;font-size:20px!important}
+.gx-sun{position:absolute;left:55%;top:0;width:110px;height:110px;border-radius:50%;background:radial-gradient(#ffd56a,#f0792a 55%,transparent 72%);transition:.5s cubic-bezier(.32,.72,0,1)}
+.gx-lens{position:absolute;left:8px;right:8px;top:8px;height:42px;border-radius:21px;border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.25);background:rgba(255,255,255,.07);transition:transform .35s cubic-bezier(.32,.72,0,1)}
+.gx-row.on{transform:translateX(6px) scale(1.14);transform-origin:left;font-weight:700;text-shadow:0 1px 5px #000}
+.sk-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sk-bar button{border:1px solid var(--border-subtle,#444);border-radius:20px;padding:7px 16px;background:none;color:inherit;cursor:pointer}
+.sk-bar button[aria-pressed="true"]{border-color:#d4af37;background:rgba(212,175,55,.18)}
+.sk{position:relative}
+.sk>*:not(.sk-bones){transition:clip-path .7s linear var(--d),filter 1.1s ease var(--d);clip-path:inset(0 0 0 0)}
+.sk.loading>*:not(.sk-bones){clip-path:inset(0 100% 0 0);filter:blur(6px) brightness(2);transition:none}
+.sk-bones{position:absolute;inset:14px;pointer-events:none;opacity:0;transition:opacity .3s linear calc(var(--d) + .4s)}
+.sk.loading .sk-bones{opacity:1;transition:none}
+.sk-bones b{display:block;height:12px;border-radius:6px;margin-bottom:12px;width:90%;background:linear-gradient(100deg,rgba(130,130,145,.2) 40%,rgba(255,255,255,.45) 50%,rgba(130,130,145,.2) 60%) 0 0/300% 100%;animation:skOne 1.5s linear infinite}
+.sk-bones b:first-child{width:34px;height:34px;border-radius:10px}.sk-bones b:nth-child(2){width:60%}
+@keyframes skOne{from{background-position:100% 0}to{background-position:0 0}}
+.sk-shared .sk-bones b{background:linear-gradient(100deg,rgba(130,130,145,.2) 42%,rgba(255,255,255,.5) 50%,rgba(130,130,145,.2) 58%);background-size:200vw 100%;background-attachment:fixed;animation-name:skAll;animation-duration:2s}
+@keyframes skAll{from{background-position:-150vw 0}to{background-position:50vw 0}}
+@media (prefers-reduced-motion:reduce){.gx *,.sk,.sk *{animation:none!important;transition:none!important}}
+</style>
+
+<div class="gx" id="gxDots">
+  <div class="gx-panel gx-glass"><div class="gx-sun"></div><div class="gx-lens"></div></div>
+  <button type="button" class="gx-fab gx-glass" aria-label="Open navigation" aria-expanded="false">•••</button>
+</div>
+<div class="gx" id="gxOrder">
+  <div class="gx-panel gx-glass"></div>
+  <button type="button" class="gx-main gx-glass" aria-expanded="false"><div class="gx-broth"></div><span aria-live="polite">Pause before trade</span></button>
+</div>
+
+<script>
+(() => {
+  const make = (parent, text, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'gx-row'; b.textContent = text; b.onclick = fn;
+    parent.appendChild(b); return b;
+  };
+  const boxes = [...document.querySelectorAll('.gx')];
+  const open = (box, on) => {
+    box.classList.toggle('open', on);
+    box.querySelector('.gx-fab,.gx-main').setAttribute('aria-expanded', on);
+  };
+  const closeAll = () => boxes.forEach(b => open(b, false));
+  document.addEventListener('click', e => { if (!e.target.closest('.gx')) closeAll(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+  // Navigation: a lens follows the row, and the sun moves behind it
+  const [dots, order] = boxes;
+  const panel = dots.querySelector('.gx-panel');
+  const focusRow = (row, i) => {
+    panel.querySelectorAll('.gx-row').forEach(r => r.classList.toggle('on', r === row));
+    panel.querySelector('.gx-lens').style.transform = `translateY(${i * 42}px)`;
+    Object.assign(panel.querySelector('.gx-sun').style, { top: (i * 42 - 26) + 'px', left: (i % 2 ? 62 : 45) + '%' });
+  };
+  [['Dashboard', () => qnGo('perf')], ['Instruments', () => qnGo('inst')], ['Portfolio', () => qnGo('broker', 'portfolio')],
+   ['News', () => qnGo('news')], ['Tools', () => openPicker()], ['Learning Centre', () => qnGo('learn')]]
+    .forEach(([name, go], i) => {
+      const row = make(panel, name, () => { closeAll(); go(); });
+      row.onpointerenter = row.onfocus = () => focusRow(row, i);
+      if (!i) focusRow(row, 0);
+    });
+
+  // Order button: pick minutes, the broth rises while they count down
+  const main = order.querySelector('.gx-main'), label = main.querySelector('span'), broth = main.querySelector('.gx-broth');
+  const list = order.querySelector('.gx-panel');
+  let timer;
+  const stop = text => { clearInterval(timer); timer = null; broth.style.height = '0'; broth.innerHTML = ''; label.textContent = text; };
+  [1, 3, 5].forEach(min => make(list, `${min} minute${min > 1 ? 's' : ''}`, () => {
+    stop(''); closeAll();
+    const total = min * 60000, end = Date.now() + total;
+    broth.innerHTML = [12, 30, 48, 66, 84].map((x, i) => `<i style="left:${x}%;animation-delay:${i * .27}s"></i>`).join('');
+    const tick = () => {
+      const left = Math.max(0, end - Date.now()), s = Math.ceil(left / 1000);
+      if (!left) return stop('Ready. Check your plan');
+      broth.style.height = (1 - left / total) * 100 + '%';
+      label.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`;
+    };
+    timer = setInterval(tick, 250); tick();
+  }));
+  make(list, 'Cancel timer', () => { stop('Pause before trade'); closeAll(); });
+  boxes.forEach(box => box.querySelector('.gx-fab,.gx-main').onclick = () => {
+    const on = !box.classList.contains('open'); closeAll(); open(box, on);
+  });
+
+  // Skeletons over the real feature cards, resolved by a passing light
+  const host = document.getElementById('homeAbout');
+  if (!host) return;
+  const cards = [...host.querySelectorAll('.about-card')];
+  if (!cards.length) return;
+  cards.forEach(c => { c.classList.add('sk'); c.insertAdjacentHTML('beforeend', '<div class="sk-bones" aria-hidden="true"><b></b><b></b><b></b><b></b></div>'); });
+  const bar = document.createElement('div');
+  bar.className = 'sk-bar';
+  const press = b => bar.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const load = (shared, b) => {
+    host.classList.toggle('sk-shared', shared); press(b);
+    cards.forEach(c => { c.style.setProperty('--d', '0s'); c.classList.add('loading'); });
+  };
+  const add = (text, fn, toggle) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = text; if (toggle) b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => fn(b); bar.appendChild(b); return b;
+  };
+  add('Gradient per bone', b => load(false, b), true);
+  add('One shared sweep', b => load(true, b), true);
+  add('Resolve', () => {
+    const left = host.getBoundingClientRect().left, width = host.clientWidth || 1;
+    cards.forEach(c => { c.style.setProperty('--d', ((c.getBoundingClientRect().left - left) / width).toFixed(2) + 's'); c.classList.remove('loading'); });
+  });
+  host.prepend(bar);
+})();
+</script>
 </body>
 </html>
