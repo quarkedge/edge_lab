@@ -176,6 +176,20 @@ body{background:var(--bg)!important}
 
 .q-disclaimer{margin-top:28px;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:var(--panel);color:var(--muted);font-size:12px;line-height:1.5}
 .q-disclaimer strong{color:var(--text)}
+
+.q-dash-gloss .flow,
+.q-dash-gloss .panel,
+.q-dash-gloss .q-dash-card,
+.q-dash-gloss .q-disclaimer{
+  background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 36%,rgba(12,13,18,.92) 100%)!important;
+  border-color:rgba(255,255,255,.16)!important;
+  border-top-color:rgba(255,255,255,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 34px rgba(0,0,0,.42)!important;
+}
+.q-dash-gloss .flow li.on{box-shadow:inset 0 2px 0 var(--gold)}
+.q-dash-gloss .strategy{transition:background .15s ease,border-color .15s ease}
+.q-dash-gloss .strategy:hover{background:rgba(255,255,255,.04);border-radius:10px;padding-left:10px;padding-right:10px}
+.q-dash-gloss .btn.primary{background:linear-gradient(180deg,#f3da7b,#d6b84f 58%,#b79832)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(214,184,79,.28)!important}
 </style>
 </head>
 <body>
@@ -191,7 +205,7 @@ body{background:var(--bg)!important}
 <label>Status<select id="st"><option>Available</option><option>Researching</option><option>Away</option></select></label>
 <button class="item" id="out">Sign out</button></div></div>
 <h1 class="sr" id="heading">Algo Studio Dashboard</h1>
-<section class="page active" id="dashboard">
+<section class="page active q-dash-gloss" id="dashboard">
  <div class="intro"><div><h2>Build. Test. Refine.</h2><p>Create systematic trading ideas with a visual workflow or Python. Start with a template, then validate the logic before any simulated run.</p></div><button class="btn primary" onclick="showPage('builder')">Create strategy</button></div>
  <ol class="flow">
 <li class="on"><h3>1. Build</h3><strong id="count">0</strong><small>saved drafts</small></li>
@@ -353,7 +367,24 @@ document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zoom=Math.max(.5
 function sample(exitType){const e=node('EMA',30,70,{fast:7,slow:100}),r=node('RSI',30,260,{is:'above',level:50}),a=node('AND',290,140),b=node('Buy',580,100),m=node('MACD',290,380,{cross:'bearish'}),x=node('Sell',580,370);
  const w=(p,q,i=0)=>({a:p.id,b:q.id,p:i});setRules({nodes:[e,r,a,b,m,x],wires:[w(e,a),w(r,a,1),w(a,b),w(m,x)]})}
 const baseTemplate=useTemplate;
-useTemplate=name=>{baseTemplate(name);if(name==='Moving Average Crossover')sample();else setRules()};
+useTemplate=name=>{
+  baseTemplate(name);
+  const w=(p,q,i=0)=>({a:p.id,b:q.id,p:i});
+  if(name==='Moving Average Crossover'){sample();return;}
+  if(name==='RSI Mean Reversion'){
+    const r=node('RSI',30,110,{is:'below',level:30}),b=node('Buy',340,110),rx=node('RSI',30,310,{is:'above',level:70}),s=node('Sell',340,310);
+    setRules({nodes:[r,b,rx,s],wires:[w(r,b),w(rx,s)]});
+  } else if(name==='Opening Range Breakout'){
+    const e=node('EMA',30,90,{direction:'above',fast:9,slow:21}),v=node('VWAP',30,240),a=node('AND',280,140),b=node('Buy',540,140),s=node('Sell',540,320);
+    setRules({nodes:[e,v,a,b,s],wires:[w(e,a),w(v,a,1),w(a,b),w(e,s)]});
+  } else if(name==='Options Premium Strategy'){
+    const st=node('Supertrend',30,90,{period:10,multiplier:3}),ad=node('ADX',30,250,{period:14,minimum:20}),a=node('AND',290,140),b=node('Buy',560,140),rk=node('Risk',560,310,{'stop %':1.5,'target %':3,'trades a day':2});
+    setRules({nodes:[st,ad,a,b,rk],wires:[w(st,a),w(ad,a,1),w(a,b),w(b,rk)]});
+  } else {
+    setRules();
+  }
+  if(typeof wires==='function') setTimeout(wires,0);
+};
 const basePage=showPage;
 showPage=id=>{basePage(id);if(id==='builder')wires()};
 sample();
