@@ -2548,11 +2548,11 @@ json.dumps(result)
       <button data-tool="alert">⏰ Alert</button><button id="tvPlay">⏵ Replay</button><button id="tvStep" title="Next candle">⏭</button>
       <select id="tvSpeed" aria-label="Replay speed"><option value="600">1x</option><option value="200">3x</option><option value="60">10x</option></select>
       <button id="tvUndo" title="Undo drawing">↶</button><button id="tvRedo" title="Redo drawing">↷</button>
-      <span style="flex:1"></span><label class="f">Import CSV<input id="tvFile" type="file" accept=".csv" multiple hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
+      <span style="flex:1"></span><label class="f">Import CSV or ZIP<input id="tvFile" type="file" accept=".csv,.zip" multiple hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
     <div id="tvTools">${rail}</div>
     <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button id="tvBuy"></button></p><div id="tvVals"></div></div></div>
     <aside id="tvSide"><b>Watchlist</b><div id="tvList"></div><dl id="tvAcc"></dl>
-      <label><input id="tvAuto" type="checkbox"> Trade my strategy</label><p><button id="tvKill">Close position and stop</button> <button id="tvReset">Reset</button></p><small>Simulated ₹1,00,000, long and short, 0.05% slippage and charges per side. No live feed or broker orders.</small></aside>
+      <label><input id="tvAuto" type="checkbox"> Trade my strategy</label><p><button id="tvKill">Close position and stop</button> <button id="tvReset">Reset</button></p><small>Simulated ₹10,00,000, long and short, 0.05% slippage and charges per side. No live feed or broker orders.</small></aside>
     <div id="tvBot"></div></div>`;
 
     const cv = byId('tvCv'), ctx = cv.getContext('2d'), SLIP = 0.0005, FEE = 0.0005, sets = {};
@@ -2581,7 +2581,7 @@ json.dumps(result)
       });
     };
     const stop = () => { clearInterval(timer); timer = null; byId('tvPlay').textContent = '⏵ Replay'; };
-    const account = () => { stop(); cash = 100000; qty = cost = 0; fills = []; };
+    const account = () => { stop(); cash = 1000000; qty = cost = 0; fills = []; };
     const use = n => {
       if (name !== n) report = null;
       name = n; B = sets[n]; base = Infinity;
@@ -2613,7 +2613,22 @@ json.dumps(result)
     };
     // Imported files are kept in this browser so they only need loading once
     const store = (mode, fn) => { try { const o = indexedDB.open('quarkCandles', 1); o.onupgradeneeded = () => o.result.createObjectStore('csv'); o.onsuccess = () => fn(o.result.transaction('csv', mode).objectStore('csv')); o.onerror = () => toast('This browser could not save the data.'); } catch (e) { } };
-    const addFiles = async (files, symbol) => {
+    // A zip is opened here, so all its CSVs load in one step
+    const unzip = async list => {
+      const out = [];
+      for (const f of list) {
+        if (!/\.zip$/i.test(f.name)) { out.push(f); continue; }
+        try {
+          if (!window.JSZip) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+          const zip = await window.JSZip.loadAsync(f);
+          for (const e of Object.values(zip.files))
+            if (!e.dir && /\.csv$/i.test(e.name) && !/(^|\/)(__MACOSX|\._)/.test(e.name)) out.push({ name: e.name.split('/').pop(), text: () => e.async('string') });
+        } catch (err) { toast('Could not open the zip. Check your internet connection and try again.'); }
+      }
+      return out;
+    };
+    const addFiles = async (picked, symbol) => {
+      const files = await unzip(picked);
       const known = Object.values(SYMBOLS).join(' ').split(' '); let last, bad = 0;
       for (const f of files) {
         const rows = parse(await f.text()); if (rows.length < 30) { bad++; continue; }
@@ -2621,7 +2636,7 @@ json.dumps(result)
         last = symbol && files.length === 1 ? symbol : match || stem;
         sets[last] = rows; store('readwrite', db => db.put(rows.map(r => ({ ...r })), last));
       }
-      if (last) { name = null; use(last); }
+      if (last) { name = null; use(last); toast(`${files.length - bad} file(s) loaded.`); }
       if (bad) toast(`${bad} file(s) skipped: need date, open, high, low, close and at least 30 rows.`);
     };
     const parse = text => {
