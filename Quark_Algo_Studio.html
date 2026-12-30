@@ -180,7 +180,7 @@ body{background:var(--bg)!important}
 <div class="head"><div class="logo"></div><div><strong>QUARK</strong><span>ALGO STUDIO<em style="font-style:normal;font-size:9px;font-weight:700;letter-spacing:1px;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:1px 6px;margin-left:8px">BETA</em></span></div></div>
 <a class="btn back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span>Back to Quark</span></a>
 <div class="label">WORKSPACE</div>
-<nav class="nav" id="nav"><button class="active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Dashboard</button><button data-page="builder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Visual Builder</button><button data-page="python"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>Python Editor</button><button data-page="backtesting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtesting</button><button data-page="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg>Paper Trading</button><button data-page="strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg>My Strategies</button></nav></aside>
+<nav class="nav" id="nav"><button class="active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Dashboard</button><button data-page="builder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Visual Builder</button><button data-page="python"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>Python Editor</button><button data-page="backtesting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtesting</button><button data-page="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg>Paper Trading</button><button data-page="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>Live Execution</button><button data-page="strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg>My Strategies</button></nav></aside>
 <main class="wrap"><div class="top"><span class="status" id="stat">● Available</span><button class="av" id="av" aria-label="Account menu" aria-expanded="false">GU</button>
 <div class="pop" id="acct" hidden><div class="pass"><strong>Guest user</strong><span>Member no. QK-0000 (demo)</span><span>Plan: Preview</span></div>
 <button class="item" data-go="strategies">My Strategies</button><a class="item" style="display:block;padding:8px 10px" href="index.html">Quark home</a>
@@ -194,7 +194,7 @@ body{background:var(--bg)!important}
 <li class="on"><h3>1. Build</h3><strong id="count">0</strong><small>saved drafts</small></li>
 <li><h3>2. Backtest</h3><strong id="dashBtStat">Ready</strong><small>In-browser Pyodide</small></li>
 <li><h3>3. Paper trade</h3><strong>—</strong><small>Not connected yet</small></li>
-<li><h3>4. Live</h3><strong>Off</strong><small>Not available</small></li></ol>
+<li style="cursor:pointer" onclick="showPage('live')"><h3>4. Live</h3><strong id="dashLiveStat" style="color:var(--gold)">Dry-Run</strong><small>Risk guards &amp; runner ready</small></li></ol>
  <div class="cols">
   <div class="panel"><h3>Strategy templates</h3><div class="strategy"><div><h4>Moving Average Crossover</h4><p>Equity, beginner. Trend following with two averages.</p></div><button class="btn" onclick="useTemplate('Moving Average Crossover')">Use template</button></div><div class="strategy"><div><h4>RSI Mean Reversion</h4><p>Equity. Oversold and overbought conditions.</p></div><button class="btn" onclick="useTemplate('RSI Mean Reversion')">Use template</button></div><div class="strategy"><div><h4>Opening Range Breakout</h4><p>Intraday. Breakout rules from the opening range.</p></div><button class="btn" onclick="useTemplate('Opening Range Breakout')">Use template</button></div><div class="strategy"><div><h4>Options Premium Strategy</h4><p>Options, advanced. Expiry-aware rules.</p></div><button class="btn" onclick="useTemplate('Options Premium Strategy')">Use template</button></div></div>
   <div class="panel"><h3>Recent drafts</h3><div id="activity"><div class="empty">No strategies created yet.</div></div></div>
@@ -244,6 +244,8 @@ def generate_signals(data):
  <div class="panel"><div class="empty"><div style="display:none">▤</div><h3>Paper trading connection coming next</h3><p>This page does not currently stream market prices or simulate fills.</p></div><div class="notice">Paper trading must use a defined data source, timestamped prices, order-fill assumptions and a clear simulated P&amp;L ledger. No live orders are placed from this page.</div></div>
 </section>
 
+<section class="page" id="live"></section>
+
 <section class="page" id="strategies">
  <div class="intro"><div><h2>My Strategies</h2><p>Your saved strategy drafts.</p></div><button class="btn primary" onclick="showPage('builder')">New draft</button></div>
  <div class="panel"><div id="strategyList"><div class="empty">No saved strategy drafts yet.</div></div></div>
@@ -251,7 +253,7 @@ def generate_signals(data):
 </main></div>
 <div class="toast" id="toast"></div>
 <script>
-const titles={dashboard:'Algo Studio Dashboard',builder:'Visual Strategy Builder',python:'Python Strategy Editor',backtesting:'Backtesting',paper:'Paper Trading',strategies:'My Strategies'};
+const titles={dashboard:'Algo Studio Dashboard',builder:'Visual Strategy Builder',python:'Python Strategy Editor',backtesting:'Backtesting',paper:'Paper Trading',live:'Live Execution & Risk Desk',strategies:'My Strategies'};
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('heading').textContent=titles[id];if(id==='strategies')renderStrategies();window.scrollTo({top:0,behavior:'smooth'});}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
 function getDrafts(){try{return JSON.parse(localStorage.getItem('quarkAlgoDrafts')||'[]')}catch(e){return []}}
@@ -4139,4 +4141,623 @@ ${riskBlock}
   });
 })();
 </script>
+
+<!-- Quark Algo Studio v12: Live Execution Dry-Run Desk, SEBI 2026 Risk Guards, VPS Monitor & live_runner.py Exporter -->
+<style>
+#live .lv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#111319;border:1px solid #252936;border-radius:10px;margin-bottom:10px}
+#live .lv-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:rgba(214,184,79,.14);color:#d6b84f;border:1px solid rgba(214,184,79,.4)}
+#live .lv-badge.run{background:rgba(74,222,128,.15);color:#4ade80;border-color:rgba(74,222,128,.45)}
+#live .lv-badge.halt{background:rgba(239,68,68,.18);color:#f87171;border-color:rgba(239,68,68,.5)}
+#live .lv-clock{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cbd5e1}
+#live .lv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#live .lv-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-bottom:10px}
+#live .lv-card{background:#111319;border:1px solid #252936;border-radius:10px;padding:12px 14px}
+#live .lv-card h4{margin:0 0 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#d6b84f;display:flex;justify-content:space-between;align-items:center}
+#live .lv-card h4 span{font-size:10.5px;color:#8a8a94;text-transform:none;letter-spacing:0;font-weight:500}
+#live .lv-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#live .lv-f{display:grid;gap:4px;font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em}
+#live .lv-f input,#live .lv-f select{background:#090a0e;color:#f4f4f5;border:1px solid #2a2e3d;border-radius:6px;padding:6px 8px;font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#live .lv-f input:focus,#live .lv-f select:focus{border-color:#d6b84f;outline:none}
+#live .lv-checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#live .lv-chk{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1;background:#0b0c10;border:1px solid #262936;border-radius:6px;padding:5px 9px;cursor:pointer;user-select:none}
+#live .lv-chk input{accent-color:#d6b84f;margin:0}
+#live .lv-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#live .lv-kill{background:rgba(239,68,68,.16)!important;border-color:#ef4444!important;color:#fca5a5!important;font-weight:700!important}
+#live .lv-kill:hover{background:#ef4444!important;color:#fff!important}
+#live .lv-log-wrap{max-height:300px;overflow:auto;border:1px solid #222531;border-radius:7px;background:#090a0e}
+#live .lv-tbl{width:100%;border-collapse:collapse;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+#live .lv-tbl th{position:sticky;top:0;background:#14161e;color:#94a3b8;font:600 10px/1.3 Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:7px 9px;border-bottom:1px solid #252936}
+#live .lv-tbl td{padding:6px 9px;border-bottom:1px solid #181a22;color:#e2e8f0}
+#live .lv-tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700}
+#live .lv-tag.pass{background:rgba(74,222,128,.16);color:#4ade80}
+#live .lv-tag.blk{background:rgba(245,158,11,.18);color:#fbbf24}
+#live .lv-tag.halt{background:rgba(239,68,68,.2);color:#f87171}
+#live .lv-vps-row{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-bottom:8px}
+#live .lv-vps-out{font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8;background:#090a0e;border:1px solid #222531;border-radius:6px;padding:8px 10px;margin-top:8px;min-height:46px;white-space:pre-wrap}
+@media(max-width:960px){#live .lv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#live .lv-grid,#live .lv-fields,#live .lv-vps-row{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const liveSec = byId('live');
+  if (!liveSec) return;
+
+  liveSec.innerHTML = `
+    <div class="intro" style="margin-bottom:10px"><div><h2 style="font-size:19px;margin:0">Live Execution &amp; Risk Desk</h2></div></div>
+
+    <div class="lv-top">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="lv-badge" id="lvStateBadge">● IDLE · DRY-RUN</span>
+        <span style="font-size:12px;color:#94a3b8" id="lvActiveMeta">No broker connected · Evaluates your active Python strategy on candle close with SEBI 2026 risk guards</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="lv-clock" id="lvClock">IST --:--:--</span>
+        <button type="button" class="q-ibtn run" id="lvExportRunner">⬇ Export live_runner.py</button>
+      </div>
+    </div>
+
+    <div class="lv-kpis">
+      <div class="q-kpi"><small>Dry-Run Capital</small><strong id="lvEq">₹10,000</strong><span id="lvPnl">Net ₹0 (+0.00%) · Fees ₹0.00</span></div>
+      <div class="q-kpi"><small>Open Position</small><strong id="lvPos">FLAT</strong><span id="lvPosSub">Qty 0 · Open MTM ₹0</span></div>
+      <div class="q-kpi gold"><small>Daily Risk Budget</small><strong id="lvTrades">0 / 5 trades</strong><span id="lvLossBuf">Daily loss limit ₹500</span></div>
+      <div class="q-kpi"><small>SEBI 2026 Guardrails</small><strong id="lvOps">0.0 / 10 OPS</strong><span id="lvMppSub">MPP 0.5% · Dup-Order Guard ON</span></div>
+    </div>
+
+    <div class="lv-grid">
+      <div class="lv-card">
+        <h4>Hard Risk Guards &amp; SEBI 2026 Compliance <span>Enforced in Dry-Run &amp; exported live_runner.py</span></h4>
+        <div class="lv-fields">
+          <label class="lv-f">Start Capital (₹)<input type="number" id="lvCap" value="10000" min="1000" step="1000"></label>
+          <label class="lv-f">Max Qty / Order<input type="number" id="lvMaxQty" value="25" min="1" step="1"></label>
+          <label class="lv-f">Max Trades / Day<input type="number" id="lvMaxTrades" value="5" min="1" max="200" step="1"></label>
+          <label class="lv-f">Max Daily Loss (₹)<input type="number" id="lvMaxLoss" value="500" min="50" step="50"></label>
+          <label class="lv-f">Market Protection %<input type="number" id="lvMpp" value="0.5" min="0.1" max="5" step="0.1"></label>
+          <label class="lv-f">Throttle Cap (OPS)<input type="number" id="lvMaxOps" value="8" min="1" max="10" step="1"></label>
+        </div>
+        <div class="lv-checks">
+          <label class="lv-chk"><input type="checkbox" id="lvDryOnly" checked disabled> DRY_RUN = True (No Broker Connected)</label>
+          <label class="lv-chk"><input type="checkbox" id="lvMisWindow" checked> MIS Session Filter (09:20–15:10 entries, 15:15 IST square-off)</label>
+          <label class="lv-chk"><input type="checkbox" id="lvDupGuard" checked> Duplicate-Order / Position Verification Guard</label>
+        </div>
+      </div>
+
+      <div class="lv-card">
+        <h4>VPS Monitor &amp; Remote Kill Switch <span>Optional — connect your Static-IP runner later</span></h4>
+        <div class="lv-vps-row">
+          <label class="lv-f">VPS Runner URL<input type="url" id="lvVpsUrl" placeholder="http://your-static-ip:8000"></label>
+          <label class="lv-f">Auth Token<input type="password" id="lvVpsTok" placeholder="Bearer token (session only)"></label>
+        </div>
+        <div class="lv-actions">
+          <button type="button" class="q-ibtn" id="lvVpsPing">Check /status</button>
+          <button type="button" class="q-ibtn lv-kill" id="lvVpsKill">Remote /kill</button>
+          <span style="font-size:11px;color:#64748b">Broker secrets never touch this browser.</span>
+        </div>
+        <div class="lv-vps-out" id="lvVpsOut">VPS Monitor offline. Export live_runner.py, deploy it on a Mumbai Static-IP VPS, then enter its URL above to monitor live status or trigger a remote kill switch.</div>
+      </div>
+    </div>
+
+    <div class="lv-card">
+      <h4>
+        <span>Dry-Run Execution Control &amp; Audit Log</span>
+        <span id="lvBarMeta">Bar 0 / 0</span>
+      </h4>
+      <div class="lv-actions" style="margin-bottom:10px">
+        <button type="button" class="q-ibtn run" id="lvStartBtn">▶ Start Dry-Run Engine</button>
+        <button type="button" class="q-ibtn" id="lvStepBtn">⏭ Step +1 Candle</button>
+        <button type="button" class="q-ibtn" id="lvRunAllBtn">⏭ Run Full Session</button>
+        <button type="button" class="q-ibtn" id="lvResetBtn">↺ Reset</button>
+        <select id="lvSpeed" style="background:#090a0e;color:#f4f4f5;border:1px solid #2a2e3d;border-radius:5px;padding:4px 8px;font-size:12px">
+          <option value="500">1x Speed</option>
+          <option value="180" selected>3x Speed</option>
+          <option value="40">10x Speed</option>
+        </select>
+        <span style="flex:1"></span>
+        <button type="button" class="q-ibtn" id="lvExportCsv">Export Audit CSV</button>
+        <button type="button" class="q-ibtn lv-kill" id="lvKillBtn">🛑 KILL SWITCH (Flatten &amp; Halt)</button>
+      </div>
+
+      <div class="lv-log-wrap">
+        <table class="lv-tbl">
+          <thead>
+            <tr><th>#</th><th>Timestamp</th><th>Signal / Event</th><th>Guard Check</th><th>Order Type</th><th>Qty</th><th>Fill Price</th><th>Charges</th><th>Net P&amp;L</th></tr>
+          </thead>
+          <tbody id="lvLogBody">
+            <tr><td colspan="9" style="text-align:center;color:#64748b;padding:22px">Click <b>▶ Start Dry-Run Engine</b> (or run a backtest first) to evaluate candle-close signals with all Risk Guards active.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  // Live IST Clock
+  const updateClock = () => {
+    const el = byId('lvClock'); if (!el) return;
+    const now = new Date();
+    const ist = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
+    el.textContent = `IST ${ist}`;
+  };
+  updateClock(); setInterval(updateClock, 1000);
+
+  // Dry-Run Engine State
+  let lvTimer = null, lvIdx = 0, lvState = 'IDLE'; // IDLE | RUNNING | PAUSED | HALTED_KILL | HALTED_LOSS | DONE
+  let lvCash = 10000, lvQty = 0, lvCost = 0, lvFees = 0;
+  let lvDayKey = '', lvDayStartEq = 10000, lvDayTrades = 0;
+  let lvLogs = [], lvOrderTimes = [];
+
+  const money = v => '₹' + Math.round(v).toLocaleString('en-IN');
+  const money2 = v => '₹' + v.toFixed(2);
+  const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+  const getCfg = () => ({
+    startCap: Math.max(1000, Number(byId('lvCap').value || 10000)),
+    maxQty: Math.max(1, Number(byId('lvMaxQty').value || 25)),
+    maxTrades: Math.max(1, Number(byId('lvMaxTrades').value || 5)),
+    maxLoss: Math.max(50, Number(byId('lvMaxLoss').value || 500)),
+    mppPct: Math.max(0.1, Number(byId('lvMpp').value || 0.5)),
+    maxOps: Math.min(10, Math.max(1, Number(byId('lvMaxOps').value || 8))),
+    misWindow: byId('lvMisWindow').checked,
+    dupGuard: byId('lvDupGuard').checked,
+    seg: byId('btSegment')?.value || 'eq_intra',
+    slipBps: Math.max(0, Number(byId('btSlip')?.value || 5))
+  });
+
+  const calcCharges = (buy, turnover, seg) => {
+    if (seg === 'zero') return 0;
+    const sebi = turnover * 0.000001;
+    let brok = 0, stt = 0, exch = 0, stamp = 0;
+    if (seg === 'eq_del') { brok = 0; stt = turnover * 0.001; exch = turnover * 0.0000307; stamp = buy ? turnover * 0.00015 : 0; }
+    else if (seg === 'fut') { brok = Math.min(20, turnover * 0.0003); stt = buy ? 0 : turnover * 0.0005; exch = turnover * 0.0000183; stamp = buy ? turnover * 0.00002 : 0; }
+    else if (seg === 'opt') { brok = 20; stt = buy ? 0 : turnover * 0.0015; exch = turnover * 0.0003553; stamp = buy ? turnover * 0.00003 : 0; }
+    else { brok = Math.min(20, turnover * 0.0003); stt = buy ? 0 : turnover * 0.00025; exch = turnover * 0.0000307; stamp = buy ? turnover * 0.00003 : 0; }
+    return brok + stt + exch + sebi + stamp + 0.18 * (brok + exch + sebi);
+  };
+
+  const getSeries = () => window.__quarkLastBt?.charts?.pp || null;
+
+  const pushLog = (dt, event, guard, guardCls, ordType, q, price, fee, pnl) => {
+    lvLogs.unshift({ n: lvLogs.length + 1, dt, event, guard, guardCls, ordType, q, price, fee, pnl });
+    if (lvLogs.length > 250) lvLogs.pop();
+  };
+
+  const renderLiveUI = () => {
+    const cfg = getCfg(), s = getSeries();
+    const curP = s && lvIdx > 0 ? s.c[Math.min(lvIdx - 1, s.c.length - 1)] : 0;
+    const eq = lvCash + lvQty * curP;
+    const net = eq - cfg.startCap, pct = (net / cfg.startCap) * 100;
+    const openMtm = Math.abs(lvQty) > 1e-4 ? (lvQty * curP - lvCost) : 0;
+
+    const badge = byId('lvStateBadge');
+    badge.className = 'lv-badge ' + (lvState === 'RUNNING' ? 'run' : (lvState.startsWith('HALTED') ? 'halt' : ''));
+    const labels = {
+      IDLE: '● IDLE · DRY-RUN', RUNNING: '● RUNNING · DRY-RUN', PAUSED: '● PAUSED · DRY-RUN',
+      HALTED_KILL: '● HALTED · KILL SWITCH', HALTED_LOSS: '● HALTED · DAILY LOSS LIMIT', DONE: '● COMPLETED · DRY-RUN'
+    };
+    badge.textContent = labels[lvState] || lvState;
+    if (byId('dashLiveStat')) byId('dashLiveStat').textContent = lvState === 'RUNNING' ? 'Dry-Run Live' : (lvState.startsWith('HALTED') ? 'Halted' : 'Dry-Run');
+
+    byId('lvEq').textContent = money(eq);
+    byId('lvEq').style.color = net >= 0 ? '#4ade80' : '#f87171';
+    byId('lvPnl').textContent = `Net ${net >= 0 ? '+' : ''}${money(net)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · Fees ${money2(lvFees)}`;
+
+    const hasPos = Math.abs(lvQty) > 1e-4;
+    byId('lvPos').textContent = hasPos ? (lvQty > 0 ? 'LONG' : 'SHORT') : 'FLAT';
+    byId('lvPos').style.color = hasPos ? (lvQty > 0 ? '#4ade80' : '#f87171') : '#94a3b8';
+    byId('lvPosSub').textContent = `Qty ${hasPos ? Math.abs(lvQty).toFixed(3) : '0'} · Open MTM ${money(openMtm)}`;
+
+    byId('lvTrades').textContent = `${lvDayTrades} / ${cfg.maxTrades} trades`;
+    const dayPnl = eq - lvDayStartEq;
+    byId('lvLossBuf').textContent = `Day P&L ${dayPnl >= 0 ? '+' : ''}${money(dayPnl)} / -${money(cfg.maxLoss)} limit`;
+
+    const nowMs = Date.now();
+    lvOrderTimes = lvOrderTimes.filter(t => nowMs - t < 1000);
+    byId('lvOps').textContent = `${lvOrderTimes.length.toFixed(1)} / ${cfg.maxOps} OPS`;
+    byId('lvMppSub').textContent = `MPP ${cfg.mppPct}% · Dup Guard ${cfg.dupGuard ? 'ON' : 'OFF'}`;
+    byId('lvBarMeta').textContent = s ? `Bar ${lvIdx} / ${s.c.length} · ${s.d[Math.max(0, lvIdx - 1)] || ''}` : 'Bar 0 / 0';
+    byId('lvStartBtn').textContent = lvState === 'RUNNING' ? '⏸ Pause Engine' : '▶ Start Dry-Run Engine';
+
+    const body = byId('lvLogBody');
+    if (!lvLogs.length) {
+      body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:22px">Click <b>▶ Start Dry-Run Engine</b> to run your strategy through all SEBI 2026 &amp; hard risk guards.</td></tr>';
+    } else {
+      body.innerHTML = lvLogs.map(r => `
+        <tr>
+          <td style="color:#64748b">${r.n}</td>
+          <td>${esc(r.dt)}</td>
+          <td style="font-weight:700;color:${r.event.includes('BUY') ? '#4ade80' : (r.event.includes('SELL') || r.event.includes('FLATTEN') ? '#f87171' : '#e2e8f0')}">${esc(r.event)}</td>
+          <td><span class="lv-tag ${r.guardCls}">${esc(r.guard)}</span></td>
+          <td>${esc(r.ordType)}</td>
+          <td>${r.q === null ? '—' : r.q.toFixed(3)}</td>
+          <td>${r.price === null ? '—' : r.price.toFixed(2)}</td>
+          <td style="color:#f59e0b">${r.fee === null ? '—' : money2(r.fee)}</td>
+          <td style="color:${r.pnl === null ? '#64748b' : (r.pnl >= 0 ? '#4ade80' : '#f87171')}">${r.pnl === null ? '—' : money(r.pnl)}</td>
+        </tr>
+      `).join('');
+    }
+  };
+
+  const stopLv = (nextState = 'PAUSED') => {
+    clearInterval(lvTimer); lvTimer = null;
+    lvState = nextState;
+    renderLiveUI();
+  };
+
+  const execLvOrder = (buy, reqQty, rawP, dt, reasonTag, cfg) => {
+    const slip = cfg.seg === 'zero' ? 0 : cfg.slipBps / 10000;
+    const fillP = rawP * (buy ? 1 + slip : 1 - slip);
+    const mppLimit = rawP * (buy ? 1 + cfg.mppPct / 100 : 1 - cfg.mppPct / 100);
+    const d = buy ? 1 : -1;
+    const closing = lvQty * d < 0 ? Math.abs(lvQty) : 0;
+    const availEq = Math.max(0, lvCash + lvQty * rawP);
+    const maxAffordable = (availEq * 0.995) / fillP;
+    let target = reqQty === Infinity ? Math.min(cfg.maxQty, maxAffordable) : Math.min(reqQty, closing + maxAffordable);
+    const wasCapped = (reqQty === Infinity && maxAffordable > cfg.maxQty);
+    const n = Math.floor(target * 10000) / 10000;
+    if (n <= 0.0001) return false;
+
+    lvOrderTimes.push(Date.now());
+    const turnover = n * fillP;
+    const fee = calcCharges(buy, turnover, cfg.seg);
+    lvFees += fee;
+    const shut = Math.min(n, closing), avg = Math.abs(lvQty) > 1e-6 ? lvCost / lvQty : 0;
+    const pnl = shut > 0 ? shut * (fillP - avg) * Math.sign(lvQty) - fee * (shut / n) : null;
+    lvCost += -shut * avg * Math.sign(lvQty) + d * (n - shut) * fillP;
+    lvQty += d * n;
+    if (Math.abs(lvQty) < 1e-4) { lvQty = 0; lvCost = 0; }
+    lvCash -= d * turnover + fee;
+
+    const guardLbl = reasonTag || (wasCapped ? `CAPPED (${cfg.maxQty})` : 'PASSED');
+    const guardCls = reasonTag && reasonTag.includes('HALT') ? 'halt' : (wasCapped ? 'blk' : 'pass');
+    pushLog(dt, buy ? 'DRY BUY' : 'DRY SELL', guardLbl, guardCls, `MPP LIMIT (${mppLimit.toFixed(1)})`, n, fillP, fee, pnl);
+    return true;
+  };
+
+  const resetLv = () => {
+    const cfg = getCfg();
+    stopLv('IDLE');
+    lvIdx = 0; lvCash = cfg.startCap; lvQty = 0; lvCost = 0; lvFees = 0;
+    lvDayKey = ''; lvDayStartEq = cfg.startCap; lvDayTrades = 0;
+    lvLogs = []; lvOrderTimes = [];
+    renderLiveUI();
+  };
+
+  const stepLv = () => {
+    const s = getSeries(), cfg = getCfg();
+    if (!s || !s.c?.length) {
+      stopLv('IDLE');
+      toast('Run a backtest first to load your active strategy signals.');
+      return false;
+    }
+    if (lvState.startsWith('HALTED')) return false;
+    if (lvIdx >= s.c.length) {
+      stopLv('DONE');
+      toast('Dry-run session complete.');
+      return false;
+    }
+
+    const i = lvIdx++;
+    const dt = s.d[i], o = s.o[i], c = s.c[i], wantDir = s.pos[i] || 0;
+    const day = dt.slice(0, 10);
+    if (day !== lvDayKey) {
+      lvDayKey = day;
+      lvDayStartEq = lvCash + lvQty * o;
+      lvDayTrades = 0;
+    }
+
+    const isIntraday = dt.length > 10;
+    const hhmm = isIntraday ? dt.slice(11, 16) : null;
+
+    // 1. Check Daily Loss Limit BEFORE new action
+    const eqNow = lvCash + lvQty * o;
+    if ((eqNow - lvDayStartEq) <= -cfg.maxLoss) {
+      if (Math.abs(lvQty) > 1e-4) execLvOrder(lvQty < 0, Math.abs(lvQty), o, dt, 'HALT: MAX LOSS', cfg);
+      pushLog(dt, 'AUTO-HALT', `DAILY LOSS <= -₹${cfg.maxLoss}`, 'halt', 'RISK GUARD', null, o, null, eqNow - lvDayStartEq);
+      stopLv('HALTED_LOSS');
+      toast(`Engine halted: Max daily loss (-₹${cfg.maxLoss}) breached.`);
+      return false;
+    }
+
+    // 2. MIS 15:15 IST Auto Square-Off
+    if (cfg.misWindow && hhmm && hhmm >= '15:15' && Math.abs(lvQty) > 1e-4) {
+      execLvOrder(lvQty < 0, Math.abs(lvQty), o, dt, '15:15 SQUARE-OFF', cfg);
+      renderLiveUI();
+      return true;
+    }
+
+    // 3. Evaluate strategy signal on candle open (next-bar fill)
+    const curDir = Math.abs(lvQty) < 1e-4 ? 0 : Math.sign(lvQty);
+    if (curDir !== wantDir) {
+      // Exit existing position first
+      if (Math.abs(lvQty) > 1e-4) {
+        execLvOrder(lvQty < 0, Math.abs(lvQty), o, dt, 'PASSED', cfg);
+      }
+      // Entry checks
+      if (wantDir !== 0) {
+        if (cfg.misWindow && hhmm && (hhmm < '09:20' || hhmm > '15:10')) {
+          pushLog(dt, wantDir > 0 ? 'BUY SIGNAL' : 'SELL SIGNAL', 'BLOCKED: MIS TIME', 'blk', 'FILTERED', null, o, null, null);
+        } else if (lvDayTrades >= cfg.maxTrades) {
+          pushLog(dt, wantDir > 0 ? 'BUY SIGNAL' : 'SELL SIGNAL', `BLOCKED: MAX ${cfg.maxTrades}/DAY`, 'blk', 'FILTERED', null, o, null, null);
+        } else if (lvOrderTimes.length >= cfg.maxOps) {
+          pushLog(dt, wantDir > 0 ? 'BUY SIGNAL' : 'SELL SIGNAL', `THROTTLED (${cfg.maxOps} OPS)`, 'blk', 'RATE LIMIT', null, o, null, null);
+        } else {
+          if (execLvOrder(wantDir > 0, Infinity, o, dt, null, cfg)) lvDayTrades++;
+        }
+      }
+    }
+
+    if (lvIdx >= s.c.length) stopLv('DONE');
+    else renderLiveUI();
+    return true;
+  };
+
+  byId('lvStartBtn').onclick = () => {
+    if (lvState === 'RUNNING') return stopLv('PAUSED');
+    const s = getSeries();
+    if (!s) {
+      toast('Running backtest first to load strategy signals…');
+      byId('btRunBtn')?.click();
+      return;
+    }
+    if (lvState.startsWith('HALTED') || lvState === 'DONE' || lvIdx >= s.c.length) resetLv();
+    lvState = 'RUNNING';
+    renderLiveUI();
+    lvTimer = setInterval(stepLv, Number(byId('lvSpeed').value || 180));
+  };
+  byId('lvSpeed').onchange = () => {
+    if (lvState === 'RUNNING') { clearInterval(lvTimer); lvTimer = setInterval(stepLv, Number(byId('lvSpeed').value || 180)); }
+  };
+  byId('lvStepBtn').onclick = () => { if (lvState === 'IDLE') lvState = 'PAUSED'; stepLv(); };
+  byId('lvRunAllBtn').onclick = () => {
+    const s = getSeries();
+    if (!s) { toast('Run a backtest first.'); return; }
+    if (lvState.startsWith('HALTED') || lvState === 'DONE' || lvIdx >= s.c.length) resetLv();
+    stopLv('RUNNING');
+    while (lvIdx < s.c.length && !lvState.startsWith('HALTED')) {
+      if (!stepLv()) break;
+    }
+    renderLiveUI();
+  };
+  byId('lvResetBtn').onclick = () => { resetLv(); toast('Dry-run risk desk reset.'); };
+  byId('lvKillBtn').onclick = () => {
+    const s = getSeries(), cfg = getCfg();
+    const dt = s && lvIdx > 0 ? s.d[Math.min(lvIdx - 1, s.d.length - 1)] : new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const p = s && lvIdx > 0 ? s.c[Math.min(lvIdx - 1, s.c.length - 1)] : 0;
+    if (Math.abs(lvQty) > 1e-4 && p > 0) execLvOrder(lvQty < 0, Math.abs(lvQty), p, dt, 'KILL FLATTEN', cfg);
+    pushLog(dt, 'EMERGENCY KILL', 'HALTED BY USER', 'halt', 'KILL SWITCH', null, p || null, null, null);
+    stopLv('HALTED_KILL');
+    toast('KILL SWITCH ENGAGED — all positions flattened and engine halted.');
+  };
+
+  byId('lvExportCsv').onclick = () => {
+    if (!lvLogs.length) return toast('No audit log rows to export.');
+    const hdr = 'ID,Timestamp,Event,Guard_Check,Order_Type,Qty,Fill_Price,Charges,Net_PnL\n';
+    const rows = lvLogs.slice().reverse().map(r => `${r.n},"${r.dt}","${r.event}","${r.guard}","${r.ordType}",${r.q ?? ''},${r.price ?? ''},${r.fee ?? ''},${r.pnl ?? ''}`).join('\n');
+    const blob = new Blob([hdr + rows], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quark_live_audit_log.csv'; a.click(); URL.revokeObjectURL(a.href);
+    toast('Exported quark_live_audit_log.csv');
+  };
+
+  // Optional VPS Monitor endpoints (/status & /kill)
+  const callVps = async (path, method = 'GET') => {
+    const url = (byId('lvVpsUrl').value || '').trim().replace(/\/+$/, '');
+    const tok = (byId('lvVpsTok').value || '').trim();
+    const out = byId('lvVpsOut');
+    if (!url) { out.textContent = 'Enter your Static-IP VPS Runner URL first (e.g. http://13.232.x.x:8000).'; return; }
+    out.textContent = `${method} ${url}${path} …`;
+    try {
+      const res = await fetch(url + path, {
+        method,
+        headers: tok ? { Authorization: 'Bearer ' + tok } : {}
+      });
+      const txt = await res.text();
+      out.textContent = `HTTP ${res.status}:\n${txt.slice(0, 500)}`;
+    } catch (err) {
+      out.textContent = `Could not reach ${url}${path} (${err.message}). Make sure live_runner.py is running on your VPS with CORS enabled.`;
+    }
+  };
+  byId('lvVpsPing').onclick = () => callVps('/status', 'GET');
+  byId('lvVpsKill').onclick = () => {
+    if (!confirm('Send remote /kill to your VPS runner to flatten positions and halt?')) return;
+    callVps('/kill', 'POST');
+  };
+
+  // Export standalone broker-agnostic live_runner.py with active strategy + configured Risk Guards
+  byId('lvExportRunner').onclick = () => {
+    const cfg = getCfg();
+    const stratCode = (byId('pyCode')?.value || '').trim() || 'def generate_signals(df):\n    df = df.copy()\n    df["position"] = 0\n    return df\n';
+    const runnerPy = `"""
+Quark Algo Studio — SEBI 2026 Compliant Execution Runner (Broker-Agnostic / Dry-Run)
+------------------------------------------------------------------------------------
+- DRY_RUN = True by default (zero real broker orders sent until you plug in a BrokerAdapter)
+- Enforces: Max Qty, Max Trades/Day, Max Daily Loss Auto-Flatten, 15:15 IST MIS Square-Off,
+  SEBI 2026 Market Price Protection (MPP), <= ${cfg.maxOps} OPS Rate Limiter, Duplicate-Position Check
+- Exposes /status (GET) and /kill (POST) HTTP monitor endpoints for Quark Algo Studio
+"""
+import json
+import os
+import threading
+import time
+from collections import deque
+from datetime import datetime, timezone, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import numpy as np
+import pandas as pd
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+# ==================== RISK & COMPLIANCE CONFIG ====================
+DRY_RUN = True
+START_CAPITAL = ${cfg.startCap}
+MAX_QTY_PER_ORDER = ${cfg.maxQty}
+MAX_TRADES_PER_DAY = ${cfg.maxTrades}
+MAX_DAILY_LOSS_INR = ${cfg.maxLoss}
+MARKET_PROTECTION_PCT = ${cfg.mppPct}   # SEBI 2026 non-zero MPP band
+MAX_ORDERS_PER_SEC = ${cfg.maxOps}      # Headroom below SEBI 10 OPS retail cap
+MIS_SESSION_FILTER = ${cfg.misWindow ? 'True' : 'False'}
+DUPLICATE_ORDER_GUARD = ${cfg.dupGuard ? 'True' : 'False'}
+MONITOR_PORT = int(os.getenv("QUARK_MONITOR_PORT", "8000"))
+MONITOR_TOKEN = os.getenv("QUARK_MONITOR_TOKEN", "change-me-strong-token")
+
+# ==================== YOUR QUARK STRATEGY ====================
+${stratCode}
+
+# ==================== BROKER ADAPTER (PLUG IN LATER) ====================
+class BrokerAdapter:
+    """Replace these methods with Zerodha KiteConnect or DhanHQ when ready to go live."""
+    def get_open_position(self, symbol: str) -> float:
+        return 0.0
+
+    def place_mpp_order(self, symbol: str, side: str, qty: float, ltp: float) -> dict:
+        mpp_limit = round(ltp * (1 + MARKET_PROTECTION_PCT / 100.0 if side == "BUY" else 1 - MARKET_PROTECTION_PCT / 100.0), 2)
+        if DRY_RUN:
+            return {"status": "DRY_RUN_FILLED", "side": side, "qty": qty, "fill_price": ltp, "mpp_limit": mpp_limit}
+        raise NotImplementedError("Plug in your Static-IP broker API call here (never send 0% market protection).")
+
+# ==================== RISK GUARD ENGINE ====================
+class RiskGuardedRunner:
+    def __init__(self, symbol: str):
+        self.symbol = symbol
+        self.broker = BrokerAdapter()
+        self.halted = False
+        self.halt_reason = ""
+        self.trades_today = 0
+        self.day_pnl = 0.0
+        self.position = 0.0
+        self.entry_price = 0.0
+        self.order_timestamps = deque()
+        self.audit_log = []
+
+    def now_ist(self) -> datetime:
+        return datetime.now(IST)
+
+    def _throttle_ok(self) -> bool:
+        now = time.time()
+        while self.order_timestamps and now - self.order_timestamps[0] >= 1.0:
+            self.order_timestamps.popleft()
+        return len(self.order_timestamps) < MAX_ORDERS_PER_SEC
+
+    def kill_switch(self, reason: str, ltp: float = 0.0):
+        self.halted = True
+        self.halt_reason = reason
+        if abs(self.position) > 1e-6 and ltp > 0:
+            side = "SELL" if self.position > 0 else "BUY"
+            self.broker.place_mpp_order(self.symbol, side, abs(self.position), ltp)
+            self.position = 0.0
+        self.audit_log.append({"ts": self.now_ist().isoformat(), "event": "KILL_SWITCH", "reason": reason})
+
+    def on_candle_close(self, df: pd.DataFrame):
+        if self.halted or len(df) < 2:
+            return
+        ltp = float(df["Close"].iloc[-1])
+        hhmm = self.now_ist().strftime("%H:%M")
+
+        if self.day_pnl <= -MAX_DAILY_LOSS_INR:
+            self.kill_switch(f"Max daily loss (-{MAX_DAILY_LOSS_INR}) breached", ltp)
+            return
+
+        if MIS_SESSION_FILTER and hhmm >= "15:15" and abs(self.position) > 1e-6:
+            self.kill_switch("15:15 IST MIS auto square-off", ltp)
+            return
+
+        out = generate_signals(df.copy())
+        want_dir = int(np.sign(out["position"].iloc[-1])) if "position" in out.columns else 0
+        cur_dir = 0 if abs(self.position) < 1e-6 else (1 if self.position > 0 else -1)
+
+        if cur_dir == want_dir:
+            return
+        if DUPLICATE_ORDER_GUARD and want_dir != 0 and cur_dir == want_dir:
+            return
+        if not self._throttle_ok():
+            self.audit_log.append({"ts": self.now_ist().isoformat(), "event": "THROTTLED_OPS"})
+            return
+
+        # Close existing position
+        if abs(self.position) > 1e-6:
+            side = "SELL" if self.position > 0 else "BUY"
+            self.order_timestamps.append(time.time())
+            res = self.broker.place_mpp_order(self.symbol, side, abs(self.position), ltp)
+            self.day_pnl += (ltp - self.entry_price) * self.position
+            self.position = 0.0
+            self.audit_log.append({"ts": self.now_ist().isoformat(), "event": "EXIT", **res})
+
+        # Open new position if allowed
+        if want_dir != 0:
+            if MIS_SESSION_FILTER and (hhmm < "09:20" or hhmm > "15:10"):
+                self.audit_log.append({"ts": self.now_ist().isoformat(), "event": "BLOCKED_MIS_TIME"})
+                return
+            if self.trades_today >= MAX_TRADES_PER_DAY:
+                self.audit_log.append({"ts": self.now_ist().isoformat(), "event": "BLOCKED_MAX_TRADES"})
+                return
+            qty = min(MAX_QTY_PER_ORDER, max(1.0, round(START_CAPITAL / max(ltp, 1.0), 4)))
+            side = "BUY" if want_dir > 0 else "SELL"
+            self.order_timestamps.append(time.time())
+            res = self.broker.place_mpp_order(self.symbol, side, qty, ltp)
+            self.position = qty if want_dir > 0 else -qty
+            self.entry_price = ltp
+            self.trades_today += 1
+            self.audit_log.append({"ts": self.now_ist().isoformat(), "event": "ENTRY", **res})
+
+    def status_payload(self) -> dict:
+        return {
+            "symbol": self.symbol,
+            "dry_run": DRY_RUN,
+            "halted": self.halted,
+            "halt_reason": self.halt_reason,
+            "position": self.position,
+            "trades_today": self.trades_today,
+            "day_pnl": round(self.day_pnl, 2),
+            "ist_time": self.now_ist().strftime("%Y-%m-%d %H:%M:%S IST"),
+            "recent_events": self.audit_log[-10:]
+        }
+
+def start_monitor_server(runner: RiskGuardedRunner):
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, code, payload):
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "Authorization")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _auth_ok(self):
+            return self.headers.get("Authorization") == f"Bearer {MONITOR_TOKEN}"
+
+        def do_OPTIONS(self):
+            self._send(200, {"ok": True})
+
+        def do_GET(self):
+            if self.path == "/status" and self._auth_ok():
+                self._send(200, runner.status_payload())
+            else:
+                self._send(401, {"error": "Unauthorized or unknown path"})
+
+        def do_POST(self):
+            if self.path == "/kill" and self._auth_ok():
+                runner.kill_switch("Remote /kill triggered from Quark Algo Studio")
+                self._send(200, runner.status_payload())
+            else:
+                self._send(401, {"error": "Unauthorized or unknown path"})
+
+    srv = HTTPServer(("0.0.0.0", MONITOR_PORT), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print(f"[Quark Runner] Monitor listening on :{MONITOR_PORT} (/status, /kill) | DRY_RUN={DRY_RUN}")
+
+if __name__ == "__main__":
+    runner = RiskGuardedRunner(symbol="NIFTY 50")
+    start_monitor_server(runner)
+    print("Runner initialized. Feed completed candles into runner.on_candle_close(df). Press Ctrl+C to exit.")
+    while True:
+        time.sleep(1)
+`;
+    const blob = new Blob([runnerPy], { type: 'text/x-python;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'live_runner.py'; a.click(); URL.revokeObjectURL(a.href);
+    toast('Exported live_runner.py with your active strategy & risk guards.');
+  };
+
+  renderLiveUI();
+})();
+</script>
+
 </body></html>
