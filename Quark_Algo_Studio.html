@@ -2542,13 +2542,13 @@ json.dumps(result)
     #tvText{position:absolute;z-index:4;background:#1e1e1e;color:#fff;border:1px solid #4c8dff}
     @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 480px 'side side' auto 'bot bot' 180px/44px minmax(0,1fr)}}
     </style><div id="tv">
-    <div id="tvTop"><b class="f" id="tvSym"></b>${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
+    <div id="tvTop"><select id="tvSym" aria-label="Symbol"></select>${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
       <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="b">Bars</option><option value="l">Line</option><option value="a">Area</option></select>
       <details><summary>Indicators</summary><div id="tvInds">${[['vwap','VWAP session',1],['vol','Volume',1],['sma','SMA 20'],['ema','EMA 50'],['bb','Bollinger 20, 2']].map(i => `<label><input type="checkbox" data-ind="${i[0]}" ${i[2] ? 'checked' : ''}> ${i[1]}</label>`).join('')}</div></details>
       <button data-tool="alert">⏰ Alert</button><button id="tvPlay">⏵ Replay</button><button id="tvStep" title="Next candle">⏭</button>
       <select id="tvSpeed" aria-label="Replay speed"><option value="600">1x</option><option value="200">3x</option><option value="60">10x</option></select>
       <button id="tvUndo" title="Undo drawing">↶</button><button id="tvRedo" title="Redo drawing">↷</button>
-      <span style="flex:1"></span><label class="f">Open CSV<input id="tvFile" type="file" accept=".csv" hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
+      <span style="flex:1"></span><label class="f">Import CSV<input id="tvFile" type="file" accept=".csv" multiple hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
     <div id="tvTools">${rail}</div>
     <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button id="tvBuy"></button></p><div id="tvVals"></div></div></div>
     <aside id="tvSide"><b>Watchlist</b><div id="tvList"></div><dl id="tvAcc"></dl>
@@ -2600,13 +2600,39 @@ json.dumps(result)
       }
       return out;
     };
+    const SYMBOLS = {
+      Indices: 'NIFTY50 BANKNIFTY SENSEX NIFTYIT NIFTYMIDCAP',
+      Stocks: 'RELIANCE TCS HDFCBANK ICICIBANK INFY SBIN BHARTIARTL ITC LT AXISBANK KOTAKBANK HINDUNILVR BAJFINANCE MARUTI SUNPHARMA TITAN ASIANPAINT WIPRO HCLTECH ULTRACEMCO NTPC POWERGRID ONGC TATASTEEL JSWSTEEL ADANIENT ADANIPORTS COALINDIA M&M NESTLEIND',
+      Commodities: 'GOLD SILVER PLATINUM PALLADIUM COPPER ALUMINIUM CRUDEOIL BRENT NATURALGAS GASOLINE HEATINGOIL CORN WHEAT SOYBEAN SOYMEAL SOYOIL OATS RICE COFFEE SUGAR COCOA COTTON ORANGEJUICE LIVECATTLE LEANHOGS FEEDERCATTLE'
+    };
+    let wanted = null;
+    const symbolMenu = () => {
+      const known = Object.values(SYMBOLS).join(' ').split(' '), others = Object.keys(sets).filter(n => !known.includes(n));
+      const opt = n => `<option value="${encodeURIComponent(n)}" ${n === name ? 'selected' : ''}>${n.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';')}${sets[n] ? ' ✓' : ''}</option>`;
+      byId('tvSym').innerHTML = `<optgroup label="Loaded data">${others.map(opt).join('')}</optgroup>` + Object.entries(SYMBOLS).map(([g, l]) => `<optgroup label="${g}">${l.split(' ').map(opt).join('')}</optgroup>`).join('');
+    };
+    // Imported files are kept in this browser so they only need loading once
+    const store = (mode, fn) => { try { const o = indexedDB.open('quarkCandles', 1); o.onupgradeneeded = () => o.result.createObjectStore('csv'); o.onsuccess = () => fn(o.result.transaction('csv', mode).objectStore('csv')); o.onerror = () => toast('This browser could not save the data.'); } catch (e) { } };
+    const addFiles = async (files, symbol) => {
+      const known = Object.values(SYMBOLS).join(' ').split(' '); let last, bad = 0;
+      for (const f of files) {
+        const rows = parse(await f.text()); if (rows.length < 30) { bad++; continue; }
+        const stem = f.name.replace(/\.csv$/i, ''), match = known.find(k => k === stem.toUpperCase());
+        last = symbol && files.length === 1 ? symbol : match || stem;
+        sets[last] = rows; store('readwrite', db => db.put(rows.map(r => ({ ...r })), last));
+      }
+      if (last) { name = null; use(last); }
+      if (bad) toast(`${bad} file(s) skipped: need date, open, high, low, close and at least 30 rows.`);
+    };
     const parse = text => {
-      const rows = text.trim().split(/\r?\n/).map(r => r.split(',').map(x => x.trim().replace(/"/g, ''))), h = rows.shift().map(x => x.toLowerCase());
+      const rows = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(r => r.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.replace(/"/g, '').trim())), h = rows.shift().map(x => x.toLowerCase());
+      const num = x => +String(x).replace(/,/g, ''), vol = h.findIndex(x => /volume|shares traded|qty/.test(x));
       const col = n => h.indexOf(n), dt = h.findIndex(x => /date|time/.test(x)), tm = dt >= 0 && h[dt] === 'date' ? col('time') : -1;
       return rows.map(r => {
-        let s = r[dt] + (tm >= 0 ? ' ' + r[tm] : ''); const m = s.match(/^(\d\d)[-/](\d\d)[-/](\d{4})(.*)/); if (m) s = `${m[3]}-${m[2]}-${m[1]}${m[4]}`;
+        let s = r[dt] + (tm >= 0 ? ' ' + r[tm] : '');
+        s = s.replace(/^(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]+(\d{4})/, (_, d, mo, y) => `${y}-${String('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(mo.toLowerCase()) / 3 + 1).padStart(2, '0')}-${d.padStart(2, '0')}`); const m = s.match(/^(\d\d)[-/](\d\d)[-/](\d{4})(.*)/); if (m) s = `${m[3]}-${m[2]}-${m[1]}${m[4]}`;
         const n = s.match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/);
-        return { t: n ? Date.UTC(n[1], n[2] - 1, n[3], n[4] || 0, n[5] || 0) : NaN, o: +r[col('open')], h: +r[col('high')], l: +r[col('low')], c: +r[col('close')], v: +r[col('volume')] || 0 };
+        return { t: n ? Date.UTC(n[1], n[2] - 1, n[3], n[4] || 0, n[5] || 0) : NaN, o: num(r[col('open')]), h: num(r[col('high')]), l: num(r[col('low')]), c: num(r[col('close')]), v: num(r[vol]) || 0 };
       }).filter(r => r.t && r.c && r.o && r.h && r.l).sort((a, b) => a.t - b.t);
     };
     const sync = () => {
@@ -2625,7 +2651,7 @@ json.dumps(result)
       use(n);
     };
 
-    const stamp = t => new Date(t).toISOString().slice(5, base < 1440 ? 16 : 10).replace('T', ' ');
+    const stamp = t => new Date(t).toISOString().slice(base < 1440 ? 5 : 0, base < 1440 ? 16 : 10).replace('T', ' ');
     const reportHtml = () => {
       if (pending) return '<p>Running backtest…</p>';
       if (!report) return '<p>Press Backtest to test your Python strategy on this chart.</p>';
@@ -2647,7 +2673,7 @@ json.dumps(result)
     };
     const panels = () => {
       const p = B[cut - 1].c, eq = cash + qty * p;
-      byId('tvSym').textContent = name.startsWith('Sim') ? 'SIMULATED' : name.slice(0, 26);
+      symbolMenu();
       byId('tvSell').innerHTML = `${(p * (1 - SLIP)).toFixed(1)}<br>SELL`; byId('tvBuy').innerHTML = `${(p * (1 + SLIP)).toFixed(1)}<br>BUY`;
       paperSec.querySelectorAll('[data-tf]').forEach(b => { b.disabled = +b.dataset.tf < base; b.classList.toggle('on', +b.dataset.tf === tf); });
       byId('tvList').innerHTML = Object.entries(sets).map(([n, r]) => { const c = (n === name ? r[cut - 1] : r.at(-1)).c; return `<button data-set="${encodeURIComponent(n)}" class="${n === name ? 'on' : ''}"><span>${n.replace(/[<>&]/g, '').slice(0, 18)}</span><span>${c.toFixed(1)}</span></button>`; }).join('');
@@ -2809,7 +2835,21 @@ json.dumps(result)
     on('tvShot', () => { const a = document.createElement('a'); a.href = cv.toDataURL(); a.download = 'chart.png'; a.click(); });
     on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
     on('tvLoad', runBacktest);
-    byId('tvFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const rows = parse(await f.text()); e.target.value = ''; if (rows.length < 30) return toast('Need date, open, high, low, close columns and at least 30 rows.'); sets[f.name] = rows; use(f.name); };
+    byId('tvFile').onchange = async e => { const files = [...e.target.files], sym = wanted; e.target.value = ''; wanted = null; await addFiles(files, sym); };
+    byId('tvSym').onchange = async e => {
+      const n = decodeURIComponent(e.target.value);
+      if (sets[n]) return use(n);
+      // First look for the file on the website itself
+      try {
+        const res = await fetch(`market_data/${encodeURIComponent(n)}.csv`);
+        const rows = res.ok ? parse(await res.text()) : [];
+        if (rows.length >= 30) { sets[n] = rows; return use(n); }
+      } catch (err) { }
+      wanted = n; symbolMenu(); toast(`No data for ${n} yet. Press Import CSV and choose its file.`); byId('tvFile').click();
+    };
+    // A CSV chosen on the Backtesting or Python page shows up here too
+    document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
+    store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
     sets['Simulated 1m practice'] = sample(); use('Simulated 1m practice'); pick('cur');
     new ResizeObserver(draw).observe(byId('tvWrap'));
     setInterval(sync, 500);
