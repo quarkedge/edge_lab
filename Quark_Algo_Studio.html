@@ -1137,6 +1137,8 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
       el.textContent = lbl;
     });
     window.__quarkDatasetEnd = maxDateIso || '2026-12-30';
+    window.__quarkActiveSym = symName || '';
+    window.dispatchEvent(new Event('quark-chips'));
     if (byId('btPeriodPreset')?.value && byId('btPeriodPreset').value !== 'all' && byId('btPeriodPreset').value !== 'custom') {
       byId('btPeriodPreset').dispatchEvent(new Event('change'));
     }
@@ -2524,8 +2526,11 @@ json.dumps(result)
       py.globals.set('BT_TO_DATE', byId('btToDate')?.value || '');
       py.globals.set('BYPASS_DATES', bypassDates);
       py.globals.set('BT_INTERVAL', byId('btInterval')?.value || 'auto');
+      const symAtRun = uploadedCsvName.replace(/\.csv$/i, '');
       const raw = await py.runPythonAsync(HARNESS_PY);
       const res = JSON.parse(raw);
+      res.sym = symAtRun;
+      window.__quarkActiveSym = symAtRun;
 
       if (res.error) {
         consoleEl.textContent = (res.stdout ? res.stdout + '\n' : '') + res.error;
@@ -3098,8 +3103,10 @@ json.dumps(result)
       outOfRange = r.length < 2;
       return outOfRange ? sets[n] : r;
     };
-    const use = (n, startSim = false) => {
-      name = n; B = inRange(n); base = Infinity;
+    let shown = null; // candles of the last backtest, kept under the symbol's name
+    const use = (n, startSim = false, rows = null) => {
+      if (rows) shown = { name: n, rows };
+      name = n; outOfRange = false; B = shown && shown.name === n ? shown.rows : inRange(n); base = Infinity;
       recentSyms = [n, ...recentSyms.filter(x => x !== n)].slice(0, 10);
       for (let i = 1; i < Math.min(B.length, 300); i++) base = Math.min(base, (B[i].t - B[i - 1].t) / 6e4 || Infinity);
       base = Number.isFinite(base) ? base : 1440;
@@ -3174,13 +3181,11 @@ json.dumps(result)
 
     const selectSymbol = async n => {
       byId('tvSymPop').hidden = true;
-      if (sets[n]) return use(n, false);
-      try {
-        const res = await fetch(`market_data/${encodeURIComponent(n)}.csv`);
-        const rows = res.ok ? parse(await res.text()) : [];
-        if (rows.length >= 30) { sets[n] = rows; return use(n, false); }
-      } catch (err) { }
-      wanted = n; symbolMenu(); toast(`No CSV loaded for ${n} yet. Select its CSV file.`); byId('tvFile').click();
+      const had = window.__quarkLastBt;
+      if (await window.__quarkDataBridge.loadSymbolForBacktest(n)) {
+        if (name !== n) use(n, false);
+        if (had) runBacktest();
+      }
     };
 
     const store = (mode, fn) => { try { const o = indexedDB.open('quarkCandles', 1); o.onupgradeneeded = () => o.result.createObjectStore('csv'); o.onsuccess = () => fn(o.result.transaction('csv', mode).objectStore('csv')); o.onerror = () => toast('This browser could not save the data.'); } catch (e) { } };
@@ -3228,12 +3233,14 @@ json.dumps(result)
       if (pending && d.c.length === pending.rows) {
         const job = pending; pending = null;
         job.src.forEach((r, i) => r.pos = d.pos[job.groups[i]]);
-        use(job.name, true);
+        use(job.name, true, job.src);
         return;
       }
-      pending = null; const n = 'Backtest: ' + (res.metrics?.source || 'data');
-      sets[n] = d.c.map((c, i) => ({ t: Date.parse(d.d[i].replace(' ', 'T') + (d.d[i].length > 10 ? 'Z' : '')), o: d.o[i], h: d.h[i], l: d.l[i], c, v: d.v[i], pos: d.pos[i] }));
-      use(n, true);
+      pending = null;
+      const n = res.sym && sets[res.sym] ? res.sym : 'Simulated NIFTY 50 sample';
+      const rows = d.c.map((c, i) => ({ t: Date.parse(d.d[i].replace(' ', 'T') + (d.d[i].length > 10 ? 'Z' : '')), o: d.o[i], h: d.h[i], l: d.l[i], c, v: d.v[i], pos: d.pos[i] }));
+      if (!sets[n]) sets[n] = rows;
+      use(n, true, rows);
     };
 
     const stamp = t => new Date(t).toISOString().slice(base < 1440 ? 5 : 0, base < 1440 ? 16 : 10).replace('T', ' ');
@@ -3706,7 +3713,21 @@ json.dumps(result)
     on('tvHide', () => { hidden = !hidden; byId('tvHide').classList.toggle('on', hidden); draw(); });
     on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
     on('tvLoad', runBacktest);
-    window.addEventListener('quark-period', () => { if (name && !name.startsWith('Backtest: ')) use(name, false); });
+    const fresh = n => { shown = null; sets[n].forEach(r => delete r.pos); use(n, false); };
+    window.addEventListener('quark-period', () => {
+      if (!name || !sets[name]) return;
+      fresh(name);
+      if (paperSec.classList.contains('active') && window.__quarkLastBt) runBacktest();
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('[data-page="paper"]')) return;
+      setTimeout(() => {
+        const sym = (window.__quarkActiveSym || '').replace(/\.csv$/i, '');
+        if (!sym || !sets[sym] || (sym === name && !byId('tvAuto').disabled)) return;
+        fresh(sym);
+        if (window.__quarkLastBt) runBacktest();
+      }, 50);
+    });
     byId('tvFile').onchange = async e => { const files = [...e.target.files], sym = wanted; e.target.value = ''; wanted = null; await addFiles(files, sym); };
     document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
     store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
@@ -3739,7 +3760,7 @@ json.dumps(result)
           const rows = sets[symName];
           const maxIso = new Date(rows[rows.length - 1].t).toISOString().slice(0, 10);
           window.__quarkSetActiveCsv?.(symName, rowsToCsv(rows), maxIso);
-          if (name !== symName) use(symName, false);
+          if (name !== symName) fresh(symName);
           toast(`Loaded ${symName} (${rows.length.toLocaleString('en-IN')} candles) for backtesting.`);
           return true;
         }
@@ -4953,6 +4974,10 @@ def _scan(csv_text, code, seg, slip, interval, d_from, d_to):
 .q-chips button:hover{color:#fff}
 .q-chips button.on{color:#fff;border-color:rgba(255,255,255,.45);background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 4px 12px rgba(0,0,0,.35)}
 .q-bt-f.q-hide{display:none}
+.q-chips button:disabled{opacity:.3;cursor:default}
+.q-paper-bar{flex-direction:column;align-items:flex-start!important}
+.q-paper-bar .q-chips{flex-basis:auto}
+#paper #tv [data-tf]{display:none}
 
 /* Glossy bars, matched to the side menu */
 .q-bt-bar,.q-ide-top,.q-viz-head,.q-banner,.q-py-quick,#qScan,#t2c,.q-amt,.lv-top,.tb,.phase1-toolbar,#paper #tvTop{
@@ -4972,14 +4997,25 @@ def _scan(csv_text, code, seg, slip, interval, d_from, d_to):
 </style>
 <script>
 (function(){
-  const fields = document.querySelector('#backtesting .q-bt-fields');
-  if (!fields) return;
+  const fields = document.querySelector('#backtesting .q-bt-fields'), chart = document.getElementById('tv');
+  if (!fields || !chart) return;
   const groups = [
     ['Candle size', 'btInterval', [['auto','Auto'],['1min','1m'],['5min','5m'],['15min','15m'],['1h','1h'],['4h','4h'],['1D','Day'],['1W','Week']]],
     ['Test period', 'btPeriodPreset', [['1m','1M'],['3m','3M'],['6m','6M'],['1y','1Y'],['3y','3Y'],['5y','5Y'],['all','All']]]
   ];
-  const paint = () => document.querySelectorAll('.q-chips button').forEach(b => b.classList.toggle('on', document.getElementById(b.dataset.for).value === b.dataset.v));
-  groups.forEach(([title, id, opts]) => {
+  const MINS = { '1min': 1, '5min': 5, '15min': 15, '1h': 60, '4h': 240, '1D': 1440, '1W': 10080 };
+  // Candle sizes finer than the selected data are greyed out
+  const paint = () => {
+    const sym = (window.__quarkActiveSym || '').replace(/\.csv$/i, ''), rows = window.__quarkDataBridge?.getSets()[sym];
+    let base = 1440;
+    if (rows) { base = Infinity; for (let i = 1; i < Math.min(rows.length, 300); i++) { const g = (rows[i].t - rows[i-1].t) / 6e4; if (g > 0) base = Math.min(base, g); } }
+    document.querySelectorAll('.q-chips button').forEach(b => {
+      b.classList.toggle('on', document.getElementById(b.dataset.for).value === b.dataset.v);
+      const off = b.dataset.for === 'btInterval' && MINS[b.dataset.v] < base;
+      b.disabled = off; b.title = off ? 'The selected data has no candles this small' : '';
+    });
+  };
+  const rowsFor = () => groups.map(([title, id, opts]) => {
     const sel = document.getElementById(id), row = document.createElement('div'), box = document.createElement('div');
     row.className = 'q-chips'; row.innerHTML = `<span>${title}</span>`;
     opts.forEach(([v, text]) => {
@@ -4989,9 +5025,11 @@ def _scan(csv_text, code, seg, slip, interval, d_from, d_to):
     });
     row.append(box);
     sel.closest('.q-bt-f').classList.add('q-hide');
-    fields.prepend(row);
+    return row;
   });
-  fields.prepend(fields.querySelector('.q-chips:nth-child(2)'));
+  fields.prepend(...rowsFor());
+  const bar = document.createElement('div'); bar.className = 'q-bt-bar q-paper-bar';
+  bar.append(...rowsFor()); chart.before(bar);
   document.addEventListener('change', e => {
     if (!['btInterval', 'btPeriodPreset', 'btFromDate', 'btToDate'].includes(e.target.id)) return;
     setTimeout(() => { paint(); window.dispatchEvent(new Event('quark-period')); });
