@@ -3806,7 +3806,13 @@ json.dumps(result)
         byId('tvFile').click();
         return false;
       },
-      importNewFile: () => { wanted = null; byId('tvFile').click(); }
+      importNewFile: () => { wanted = null; byId('tvFile').click(); },
+      importFolder: async files => {
+        const csvs = files.filter(f => /\.(csv|zip)$/i.test(f.name) && !f.name.startsWith('._'));
+        if (!csvs.length) { toast('No CSV or ZIP files found in that folder.'); return; }
+        toast(`Reading ${csvs.length} file(s)…`);
+        await addFiles(csvs);
+      }
     };
     // Load every listed symbol found in market_data/ (needs http/https, not file://)
     if (location.protocol.startsWith('http')) {
@@ -3855,7 +3861,7 @@ json.dumps(result)
 #qGlobalSymList button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#e2e8f0;padding:6px 8px;border-radius:5px;font-size:12px;text-align:left;cursor:pointer}
 #qGlobalSymList button:hover{background:#1e2230;color:#fff}
 #qGlobalSymList button.on{background:#232634;color:#d6b84f}
-.q-sym-foot{margin-top:7px;padding-top:7px;border-top:1px solid #242733;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.q-sym-foot{flex-wrap:wrap;margin-top:7px;padding-top:7px;border-top:1px solid #242733;display:flex;justify-content:space-between;align-items:center;gap:6px}
 </style>
 <script>
 (function(){
@@ -3875,7 +3881,9 @@ json.dumps(result)
     </div>
     <div id="qGlobalSymList"></div>
     <div class="q-sym-foot">
-      <button type="button" class="q-ibtn" id="qSymSampleBtn" style="font-size:11px;padding:4px 8px">Built-in NIFTY 50</button>
+      <button type="button" class="q-ibtn" id="qSymSampleBtn" style="font-size:11px;padding:4px 8px">Sample (random data)</button>
+      <button type="button" class="q-ibtn" id="qSymFolderBtn" style="font-size:11px;padding:4px 8px">Load data folder</button>
+      <input type="file" id="qSymFolderInput" webkitdirectory multiple hidden>
       <button type="button" class="q-ibtn run" id="qSymImportBtn" style="font-size:11px;padding:4px 9px">+ Import CSV / ZIP</button>
     </div>
   `;
@@ -3945,6 +3953,11 @@ json.dumps(result)
       window.__quarkDataBridge?.loadSymbolForBacktest('__SAMPLE_NIFTY__');
       return;
     }
+    if (e.target.id === 'qSymFolderBtn') {
+      pop.hidden = true;
+      byId('qSymFolderInput').click();
+      return;
+    }
     if (e.target.id === 'qSymImportBtn') {
       pop.hidden = true;
       window.__quarkDataBridge?.importNewFile();
@@ -3952,6 +3965,11 @@ json.dumps(result)
     }
   });
   byId('qGlobalSymSearch').addEventListener('input', renderGlobalSymList);
+  byId('qSymFolderInput').addEventListener('change', async e => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    await window.__quarkDataBridge?.importFolder(files);
+  });
 
   // B. Backtest Test Period Preset -> Auto-fills From Date & To Date
   const presetEl = byId('btPeriodPreset'), fromEl = byId('btFromDate'), toEl = byId('btToDate');
