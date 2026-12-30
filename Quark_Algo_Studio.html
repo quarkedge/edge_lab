@@ -578,4 +578,1607 @@ W.addEventListener('click',e=>{if(e.target.closest('.nd header button')||e.targe
 
 </script>
 
+
+<!-- Visual Builder -> Institutional Python IDE + Quant Tearsheet Analytics -->
+<style>
+/* Lift workspace up & remove top Available/Profile bar */
+.top{display:none!important}
+main.wrap{padding-top:14px!important;padding-bottom:36px!important}
+#python .intro{margin-bottom:10px}
+#python .intro h2{font-size:19px;margin:0;letter-spacing:-.02em}
+#python .intro p{display:none}
+
+.q-ide{background:#0c0c0e;border:1px solid #242429;border-radius:8px;overflow:hidden}
+.q-ide-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#131316;border-bottom:1px solid #242429}
+.q-ide-left,.q-ide-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.q-tab-file{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;background:#0c0c0e;border:1px solid #2a2a30;border-radius:5px;font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f4f5}
+.q-tab-file::before{content:"";width:7px;height:7px;border-radius:50%;background:#d6b84f}
+.q-sync-pill{font-size:11px;font-weight:600;color:#9a9aa1;letter-spacing:.02em;padding:3px 8px;border-radius:4px;background:#19191e;border:1px solid #26262c}
+.q-sync-pill.synced{color:#d6b84f;border-color:#d6b84f38}
+.q-sync-pill.custom{color:#f59e0b;border-color:#f59e0b44}
+.q-ibtn{background:#1a1a1f;border:1px solid #2c2c33;color:#d4d4d8;border-radius:5px;padding:5px 10px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.q-ibtn:hover{border-color:#d6b84f;color:#fff}
+.q-ibtn.danger:hover{border-color:#ef4444;color:#f87171}
+.q-ibtn.run{background:#d6b84f;border-color:#d6b84f;color:#11100a;padding:5px 13px}
+.q-ibtn.run:hover{filter:brightness(1.06);color:#11100a}
+.q-ibtn:disabled{opacity:.55;cursor:wait}
+
+/* Code Editor with Fixed Vertical Gutter & Syntax Overlay */
+.q-editor-wrap{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);height:320px;background:#09090b}
+.q-gutter{overflow:hidden;padding:12px 10px 12px 0;text-align:right;background:#0e0e11;border-right:1px solid #1e1e24;color:#52525b;font:12.5px/20px ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;white-space:pre;user-select:none}
+.q-code-stage{position:relative;overflow:hidden}
+.q-code-hl,.q-code-ta{position:absolute;inset:0;margin:0;padding:12px 16px;border:0;outline:none;font:12.5px/20px ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:4;white-space:pre;overflow:auto;word-wrap:normal;overflow-wrap:normal}
+.q-code-hl{pointer-events:none;color:#e4e4e7;background:transparent;z-index:1}
+.q-code-ta{background:transparent;color:transparent;caret-color:#d6b84f;resize:none;z-index:2}
+.q-code-ta::selection{background:rgba(214,184,79,.28)}
+.tok-com{color:#6b7280;font-style:italic}.tok-str{color:#86efac}.tok-kw{color:#d6b84f;font-weight:600}.tok-fn{color:#93c5fd}.tok-num{color:#fca5a5}
+
+.q-ide-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:#111114;border-top:1px solid #222228;font-size:11px;color:#8a8a94}
+.q-st-dot{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.q-st-dot.ok{color:#4ade80}.q-st-dot.busy{color:#d6b84f}.q-st-dot.err{color:#f87171}
+
+/* Institutional Analytics Tearsheet */
+.q-analytics{margin-top:12px;display:grid;gap:10px}
+.q-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-radius:8px;background:#111114;border:1px solid #242429;font-size:12px}
+.q-banner.profit{background:linear-gradient(90deg,rgba(34,197,94,.12),rgba(214,184,79,.06) 65%,#111114);border-color:rgba(34,197,94,.42)}
+.q-banner.loss{background:linear-gradient(90deg,rgba(239,68,68,.10),#111114 60%);border-color:rgba(239,68,68,.32)}
+.q-verdict{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:10.5px;padding:3px 8px;border-radius:4px}
+.q-banner.profit .q-verdict{background:rgba(34,197,94,.18);color:#4ade80;border:1px solid rgba(34,197,94,.4)}
+.q-banner.loss .q-verdict{background:rgba(239,68,68,.16);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+
+.q-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.q-kpi{background:#111114;border:1px solid #232329;border-radius:7px;padding:9px 12px}
+.q-kpi small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a94}
+.q-kpi strong{display:block;font-size:17px;margin-top:2px;font-weight:700;color:#f4f4f5}
+.q-kpi span{display:block;font-size:11px;color:#8a8a94;margin-top:1px}
+.q-kpi.pos strong{color:#4ade80}.q-kpi.neg strong{color:#f87171}.q-kpi.gold strong{color:#d6b84f}
+
+.q-viz-card{background:#111114;border:1px solid #232329;border-radius:8px;overflow:hidden}
+.q-viz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#151519;border-bottom:1px solid #232329}
+.q-viz-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.q-viz-tabs button{background:transparent;border:1px solid transparent;color:#8a8a94;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:600}
+.q-viz-tabs button:hover{color:#f4f4f5}
+.q-viz-tabs button.active{background:#0c0c0e;border-color:#2e2e36;color:#d6b84f}
+.q-legend{display:flex;gap:12px;font-size:11px;color:#9a9aa1;align-items:center;flex-wrap:wrap}
+.q-legend i{display:inline-block;width:10px;height:2px;margin-right:5px;vertical-align:middle}
+.q-viz-body{padding:12px;position:relative}
+.q-chart-box{position:relative;width:100%}
+.q-chart-box canvas{display:block;width:100%;border-radius:4px;cursor:crosshair}
+.q-subhead{font-size:11px;font-weight:600;color:#9a9aa1;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 6px}
+.q-tip{position:absolute;pointer-events:none;z-index:10;background:rgba(12,12,16,.96);border:1px solid #35353f;border-radius:6px;padding:7px 10px;font-size:11.5px;line-height:1.5;color:#f4f4f5;box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap}
+
+/* Trade Blotter Table */
+.q-blotter-wrap{max-height:340px;overflow:auto;border:1px solid #202026;border-radius:6px;background:#09090b}
+.q-blotter{width:100%;border-collapse:collapse;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+.q-blotter th{position:sticky;top:0;background:#141418;color:#9a9aa1;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 10px;border-bottom:1px solid #26262e}
+.q-blotter td{padding:7px 10px;border-bottom:1px solid #18181d;color:#e4e4e7}
+.q-blotter tr:hover td{background:#121217}
+.q-pill-pos{color:#4ade80;font-weight:700}.q-pill-neg{color:#f87171;font-weight:700}
+
+.q-console{margin:0;padding:12px;min-height:170px;max-height:280px;overflow:auto;background:#08080a;border:1px solid #202026;border-radius:6px;color:#d4d4d8;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:960px){.q-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Advanced Analytics Tearsheet */
+.q-adv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.q-adv-card{background:#0c0c0f;border:1px solid #22222a;border-radius:7px;padding:10px 12px}
+.q-adv-card small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a94}
+.q-adv-card strong{display:block;font-size:15px;margin-top:3px;color:#f4f4f5;font-weight:700}
+.q-adv-card span{display:block;font-size:11px;color:#9a9aa1;margin-top:2px;line-height:1.35}
+.q-adv-card.gold{border-color:rgba(214,184,79,.38);background:linear-gradient(180deg,rgba(214,184,79,.07),#0c0c0f)}
+.q-adv-card.gold strong{color:#d6b84f}
+.q-adv-card.pos strong{color:#4ade80}
+.q-adv-split{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-bottom:12px}
+.q-adv-box{background:#0c0c0f;border:1px solid #22222a;border-radius:7px;padding:11px 12px}
+.q-adv-box h4{margin:0 0 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#d6b84f;display:flex;justify-content:space-between;align-items:center}
+.q-adv-box h4 span{font-size:10.5px;color:#8a8a94;text-transform:none;letter-spacing:0;font-weight:500}
+.q-mini-tbl{width:100%;border-collapse:collapse;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+.q-mini-tbl th{text-align:left;color:#8a8a94;font-size:10px;text-transform:uppercase;padding:6px 7px;border-bottom:1px solid #24242c}
+.q-mini-tbl td{padding:6px 7px;border-bottom:1px solid #18181f;color:#e4e4e7}
+.q-mini-tbl tr:last-child td{border-bottom:0}
+.q-stat-rows{display:grid;gap:6px;font-size:12px}
+.q-stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #191920}
+.q-stat-row:last-child{border-bottom:0}
+.q-stat-row span{color:#9a9aa1}
+.q-stat-row b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f4f5}
+.q-insights{display:grid;gap:6px}
+.q-ins{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:#121216;border:1px solid #23232b;border-left:3px solid #d6b84f;font-size:12px;color:#d4d4d8;line-height:1.45}
+.q-ins.good{border-left-color:#4ade80}
+.q-ins.warn{border-left-color:#f59e0b}
+.q-ins.bad{border-left-color:#ef4444}
+@media(max-width:960px){.q-adv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.q-adv-split{grid-template-columns:1fr}}
+
+</style>
+
+<script>
+(function(){
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+  const pySection = byId('python');
+  if (!pySection) return;
+
+  // 1. Clean Institutional IDE + Quant Tearsheet Workspace
+  pySection.innerHTML = `
+    <div class="intro"><div><h2>Python Strategy IDE</h2></div></div>
+    <div class="q-ide">
+      <div class="q-ide-top">
+        <div class="q-ide-left">
+          <span class="q-tab-file" id="pyFileName">strategy.py</span>
+          <span class="q-sync-pill synced" id="pySyncBadge">● Synced with Visual</span>
+        </div>
+        <div class="q-ide-right">
+          <label class="q-ibtn" style="cursor:pointer;margin:0">
+            Upload CSV
+            <input type="file" id="pyCsvInput" accept=".csv,text/csv" hidden>
+          </label>
+          <button type="button" class="q-ibtn" id="pySyncBtn">Sync Visual</button>
+          <button type="button" class="q-ibtn danger" id="pyClearCode">Clear</button>
+          <button type="button" class="q-ibtn" id="pyCopyBtn">Copy</button>
+          <button type="button" class="q-ibtn" id="pyDownloadBtn">.py</button>
+          <button type="button" class="q-ibtn run" id="pyRunBtn">▶ Run Strategy</button>
+        </div>
+      </div>
+      <div class="q-editor-wrap">
+        <div class="q-gutter" id="pyGutter" aria-hidden="true">1</div>
+        <div class="q-code-stage">
+          <pre class="q-code-hl" id="pyHighlight" aria-hidden="true"></pre>
+          <textarea class="q-code-ta" id="pyCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="# Paste or write your Python strategy with generate_signals(df)..."></textarea>
+        </div>
+      </div>
+      <div class="q-ide-foot">
+        <span class="q-st-dot" id="pyStatus">● Engine idle — loads NumPy &amp; Pandas on first run</span>
+        <span>Cmd/Ctrl + Enter to run · Tab to indent</span>
+      </div>
+    </div>
+
+    <div class="q-analytics" id="qAnalytics">
+      <div class="q-banner" id="qBanner" hidden>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="q-verdict" id="qVerdict">READY</span>
+          <span id="qVerdictText" style="color:#d4d4d8"></span>
+        </div>
+        <span id="qDataMeta" style="color:#8a8a94"></span>
+      </div>
+
+      <div class="q-kpis" id="qKpis" hidden>
+        <div class="q-kpi" id="kRetBox"><small>Net Return</small><strong id="mRet">—</strong><span id="mAlpha">Alpha —</span></div>
+        <div class="q-kpi"><small>Buy &amp; Hold</small><strong id="mBench">—</strong><span id="mCagr">CAGR —</span></div>
+        <div class="q-kpi neg"><small>Max Drawdown</small><strong id="mDd">—</strong><span id="mDdDur">Max DD —</span></div>
+        <div class="q-kpi gold"><small>Sharpe / Sortino</small><strong id="mSharpe">—</strong><span id="mSortino">Sortino —</span></div>
+        <div class="q-kpi"><small>Calmar / Volatility</small><strong id="mCalmar">—</strong><span id="mVol">Ann. Vol —</span></div>
+        <div class="q-kpi" id="kWinBox"><small>Win Rate</small><strong id="mWin">—</strong><span id="mPf">Profit Factor —</span></div>
+        <div class="q-kpi"><small>Avg Win / Avg Loss</small><strong id="mPayoff">—</strong><span id="mAvgWL">— / —</span></div>
+        <div class="q-kpi"><small>Trades &amp; Exposure</small><strong id="mTrades">—</strong><span id="mExp">Exposure —</span></div>
+      </div>
+
+      <div class="q-viz-card">
+        <div class="q-viz-head">
+          <div class="q-viz-tabs" id="qVizTabs">
+            <button type="button" data-vtab="equity" class="active">Equity &amp; Drawdown</button>
+            <button type="button" data-vtab="advanced">Advanced Analytics</button>
+            <button type="button" data-vtab="returns">Period Returns &amp; Distribution</button>
+            <button type="button" data-vtab="signals">Price &amp; Signals</button>
+            <button type="button" data-vtab="blotter">Trade Blotter</button>
+            <button type="button" data-vtab="console">Console</button>
+          </div>
+          <div class="q-legend" id="qLegend">
+            <span><i style="background:#4ade80"></i>Strategy</span>
+            <span><i style="background:#71717a"></i>Buy &amp; Hold</span>
+            <span><i style="background:#ef4444"></i>Drawdown</span>
+          </div>
+        </div>
+        <div class="q-viz-body">
+          <div id="vPaneEquity">
+            <div class="q-chart-box" id="eqBox">
+              <canvas id="eqCanvas" height="260"></canvas>
+              <div class="q-tip" id="eqTip" hidden></div>
+            </div>
+            <div class="q-subhead" style="margin-top:8px">Underwater Drawdown (%)</div>
+            <div class="q-chart-box" id="ddBox">
+              <canvas id="ddCanvas" height="115"></canvas>
+            </div>
+          </div>
+
+          <div id="vPaneAdvanced" hidden>
+            <div class="q-adv-grid" id="advTopCards">
+              <div class="q-adv-card gold"><small>Max Return Window</small><strong id="advMaxPeriod">—</strong><span id="advMaxPeriodSub">Run a strategy to analyze</span></div>
+              <div class="q-adv-card pos"><small>Best Market Regime</small><strong id="advBestRegime">—</strong><span id="advBestRegimeSub">—</span></div>
+              <div class="q-adv-card"><small>Best / Worst Trade</small><strong id="advBestTrade">—</strong><span id="advWorstTrade">—</span></div>
+              <div class="q-adv-card"><small>Trades &amp; Streaks</small><strong id="advTradeCount">—</strong><span id="advStreaks">—</span></div>
+            </div>
+
+            <div class="q-adv-split">
+              <div class="q-adv-box">
+                <h4>Market Regime Breakdown <span>Where your edge works</span></h4>
+                <table class="q-mini-tbl">
+                  <thead><tr><th>Market Type</th><th>Bars</th><th>Trades</th><th>Win %</th><th>Avg Trade</th><th>Net Impact</th></tr></thead>
+                  <tbody id="advRegimeBody"><tr><td colspan="6" style="color:#71717a;text-align:center;padding:16px">Run a strategy to compute regime attribution.</td></tr></tbody>
+                </table>
+              </div>
+              <div class="q-adv-box">
+                <h4>Return by Market Regime <span>Net contribution (%)</span></h4>
+                <div class="q-chart-box"><canvas id="regCanvas" height="190"></canvas></div>
+              </div>
+            </div>
+
+            <div class="q-adv-split">
+              <div class="q-adv-box">
+                <h4>Edge, Costs &amp; Sizing Diagnostics <span>Real-world friction</span></h4>
+                <div class="q-stat-rows" id="advDiagRows">
+                  <div class="q-stat-row"><span>Run a strategy to inspect costs, expectancy &amp; sizing.</span><b>—</b></div>
+                </div>
+              </div>
+              <div class="q-adv-box">
+                <h4 id="advTimeTitle">Day-of-Week Performance <span>When profits happen</span></h4>
+                <div class="q-chart-box"><canvas id="dowCanvas" height="185"></canvas></div>
+              </div>
+            </div>
+
+            <div class="q-adv-box">
+              <h4>Actionable Strategy Insights <span>Automated quant audit</span></h4>
+              <div class="q-insights" id="advInsights">
+                <div class="q-ins">Run a backtest to generate automated regime, cost-drag, and trade-quality diagnostics.</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="vPaneReturns" hidden>
+            <div class="q-subhead" style="margin-top:0" id="periodTitle">Period Returns (%)</div>
+            <div class="q-chart-box" id="perBox">
+              <canvas id="perCanvas" height="195"></canvas>
+              <div class="q-tip" id="perTip" hidden></div>
+            </div>
+            <div class="q-subhead">Trade Return Distribution (%)</div>
+            <div class="q-chart-box" id="histBox">
+              <canvas id="histCanvas" height="155"></canvas>
+            </div>
+          </div>
+
+          <div id="vPaneSignals" hidden>
+            <div class="q-chart-box" id="sigBox">
+              <canvas id="sigCanvas" height="310"></canvas>
+              <div class="q-tip" id="sigTip" hidden></div>
+            </div>
+          </div>
+
+          <div id="vPaneBlotter" hidden>
+            <div class="q-blotter-wrap" id="blotterWrap">
+              <table class="q-blotter">
+                <thead><tr><th>#</th><th>Entry Date</th><th>Exit Date</th><th>Entry Price</th><th>Exit Price</th><th>Bars</th><th>Net PnL</th><th>Status</th></tr></thead>
+                <tbody id="blotterBody"><tr><td colspan="8" style="color:#71717a;text-align:center;padding:24px">Run a strategy to populate the trade blotter.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="vPaneConsole" hidden>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+              <button type="button" class="q-ibtn" id="pyClearOut">Clear Console</button>
+            </div>
+            <pre class="q-console" id="pyConsole">Ready. Click "▶ Run Strategy" (or Cmd/Ctrl + Enter) to backtest on sample NIFTY 50 or your uploaded CSV.</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const pyTextarea = byId('pyCode');
+  const pyHighlight = byId('pyHighlight');
+  const pyGutter = byId('pyGutter');
+  const pyFileName = byId('pyFileName');
+  const runBtn = byId('pyRunBtn');
+  const csvInput = byId('pyCsvInput');
+  const statusEl = byId('pyStatus');
+  const consoleEl = byId('pyConsole');
+  const kpisEl = byId('qKpis');
+  const bannerEl = byId('qBanner');
+
+  let isManualOverride = false;
+  let uploadedCsvText = '';
+  let uploadedCsvName = '';
+  let pyodidePromise = null;
+  let lastResult = null;
+  let activeVTab = 'equity';
+
+  // 2. Syntax Highlighting + Vertical Line Number Gutter
+  const escHtml = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const PY_TOK = /(#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(?:import|from|as|def|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|try|except|finally|with|class|pass|break|continue|lambda)\b|\b(?:np|pd|df|print|len|round|int|float|range|min|max|abs|sum)\b|\b\d+(?:\.\d+)?\b)/g;
+
+  function renderEditorChrome() {
+    const code = pyTextarea.value;
+    const escaped = escHtml(code) + '\n';
+    pyHighlight.innerHTML = escaped.replace(PY_TOK, m => {
+      if (m[0] === '#') return `<span class="tok-com">${m}</span>`;
+      if (m[0] === '"' || m[0] === "'") return `<span class="tok-str">${m}</span>`;
+      if (/^\d/.test(m)) return `<span class="tok-num">${m}</span>`;
+      if (/^(np|pd|df|print|len|round|int|float|range|min|max|abs|sum)$/.test(m)) return `<span class="tok-fn">${m}</span>`;
+      return `<span class="tok-kw">${m}</span>`;
+    });
+    const lines = Math.max(1, code.split('\n').length);
+    let nums = '';
+    for (let i = 1; i <= lines; i++) nums += i + '\n';
+    pyGutter.textContent = nums;
+  }
+
+  pyTextarea.addEventListener('scroll', () => {
+    pyHighlight.scrollTop = pyTextarea.scrollTop;
+    pyHighlight.scrollLeft = pyTextarea.scrollLeft;
+    pyGutter.scrollTop = pyTextarea.scrollTop;
+  });
+
+  pyTextarea.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = pyTextarea.selectionStart, end = pyTextarea.selectionEnd;
+      pyTextarea.value = pyTextarea.value.slice(0, s) + '    ' + pyTextarea.value.slice(end);
+      pyTextarea.selectionStart = pyTextarea.selectionEnd = s + 4;
+      isManualOverride = true;
+      updateBadge();
+      renderEditorChrome();
+    } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runBtn.click();
+    }
+  });
+
+  function setStatus(text, cls = '') {
+    statusEl.textContent = '● ' + text;
+    statusEl.className = 'q-st-dot ' + cls;
+  }
+
+  function copyCode(text) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('Python code copied.')).catch(() => toast('Clipboard unavailable.'));
+    }
+  }
+
+  // 3. Visual Graph -> Python Compiler (all 29 node types)
+  function compileVisualToPython() {
+    const nodes = G.nodes || [];
+    const wires = G.wires || [];
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+    const indicators = new Map();
+    const helpers = new Set();
+    const getInputNode = (targetId, portIdx) => {
+      const w = wires.find(x => x.b === targetId && x.p === portIdx);
+      return w ? nodeMap.get(w.a) : null;
+    };
+    const numVal = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? n : fb; };
+    const safeKey = s => String(s).replace(/[^a-zA-Z0-9]/g, '_');
+
+    function resolve(node, wantBool = true, visited = new Set()) {
+      if (!node || visited.has(node.id)) return wantBool ? 'False' : 'df["Close"]';
+      const next = new Set(visited); next.add(node.id);
+      const v = node.v || {};
+      switch (node.type) {
+        case 'Close': return 'df["Close"]';
+        case 'Volume': return 'df["Volume"]';
+        case 'EMA': {
+          const fast = numVal(v.fast, 9), slow = numVal(v.slow, 21), op = v.direction === 'below' ? '<' : '>';
+          indicators.set(`ema_${fast}`, `df["ema_${fast}"] = df["Close"].ewm(span=${fast}, adjust=False).mean()`);
+          indicators.set(`ema_${slow}`, `df["ema_${slow}"] = df["Close"].ewm(span=${slow}, adjust=False).mean()`);
+          return wantBool ? `(df["ema_${fast}"] ${op} df["ema_${slow}"])` : `df["ema_${fast}"]`;
+        }
+        case 'SMA': {
+          const p = numVal(v.period, 20);
+          indicators.set(`sma_${p}`, `df["sma_${p}"] = df["Close"].rolling(${p}).mean()`);
+          return wantBool ? `(df["Close"] > df["sma_${p}"])` : `df["sma_${p}"]`;
+        }
+        case 'RSI': {
+          const p = numVal(v.period, 14), lvl = numVal(v.level, 30), op = v.is === 'above' ? '>' : '<';
+          if (!indicators.has(`rsi_${p}`)) {
+            indicators.set(`rsi_${p}`,
+              `delta_${p} = df["Close"].diff()\n` +
+              `gain_${p} = delta_${p}.clip(lower=0).rolling(${p}).mean()\n` +
+              `loss_${p} = (-delta_${p}.clip(upper=0)).rolling(${p}).mean()\n` +
+              `df["rsi_${p}"] = 100 - (100 / (1 + gain_${p} / loss_${p}.replace(0, np.nan)))`
+            );
+          }
+          return wantBool ? `(df["rsi_${p}"] ${op} ${lvl})` : `df["rsi_${p}"]`;
+        }
+        case 'MACD': {
+          const fast = numVal(v.fast, 12), slow = numVal(v.slow, 26), sig = numVal(v.signal, 9);
+          const k = `macd_${fast}_${slow}_${sig}`;
+          if (!indicators.has(k)) {
+            indicators.set(k,
+              `df["${k}_line"] = df["Close"].ewm(span=${fast}, adjust=False).mean() - df["Close"].ewm(span=${slow}, adjust=False).mean()\n` +
+              `df["${k}_sig"] = df["${k}_line"].ewm(span=${sig}, adjust=False).mean()`
+            );
+          }
+          if (!wantBool) return `df["${k}_line"]`;
+          return v.cross === 'bearish'
+            ? `((df["${k}_line"].shift(1) >= df["${k}_sig"].shift(1)) & (df["${k}_line"] < df["${k}_sig"]))`
+            : `((df["${k}_line"].shift(1) <= df["${k}_sig"].shift(1)) & (df["${k}_line"] > df["${k}_sig"]))`;
+        }
+        case 'VWAP':
+          indicators.set('vwap', `df["vwap"] = ((df["High"] + df["Low"] + df["Close"]) / 3 * df["Volume"]).cumsum() / df["Volume"].replace(0, np.nan).cumsum()`);
+          return wantBool ? '(df["Close"] > df["vwap"])' : 'df["vwap"]';
+        case 'Bollinger': {
+          const p = numVal(v.period, 20), d = numVal(v.deviation, 2), k = `bb_${p}_${safeKey(d)}`;
+          if (!indicators.has(k)) {
+            indicators.set(k, `bb_mid_${p} = df["Close"].rolling(${p}).mean()\nbb_std_${p} = df["Close"].rolling(${p}).std()\ndf["${k}_upper"] = bb_mid_${p} + ${d} * bb_std_${p}\ndf["${k}_lower"] = bb_mid_${p} - ${d} * bb_std_${p}`);
+          }
+          return wantBool ? `(df["Close"] > df["${k}_upper"])` : `df["${k}_upper"]`;
+        }
+        case 'ATR': {
+          const p = numVal(v.period, 14);
+          if (!indicators.has(`atr_${p}`)) {
+            indicators.set(`atr_${p}`, `tr_${p} = pd.concat([(df["High"] - df["Low"]), (df["High"] - df["Close"].shift(1)).abs(), (df["Low"] - df["Close"].shift(1)).abs()], axis=1).max(axis=1)\ndf["atr_${p}"] = tr_${p}.rolling(${p}).mean()`);
+          }
+          return wantBool ? `(df["atr_${p}"] > 0)` : `df["atr_${p}"]`;
+        }
+        case 'ADX': {
+          const p = numVal(v.period, 14), min = numVal(v.minimum, 20);
+          helpers.add('adx');
+          indicators.set(`adx_${p}`, `df["adx_${p}"] = compute_adx(df, period=${p})`);
+          return wantBool ? `(df["adx_${p}"] > ${min})` : `df["adx_${p}"]`;
+        }
+        case 'Supertrend': {
+          const p = numVal(v.period, 10), m = numVal(v.multiplier, 3), k = `st_${p}_${safeKey(m)}`;
+          helpers.add('supertrend');
+          indicators.set(k, `df["${k}_bull"] = compute_supertrend_bull(df, period=${p}, multiplier=${m})`);
+          return `df["${k}_bull"]`;
+        }
+        case 'Stochastic': {
+          const p = numVal(v.period, 14), lvl = numVal(v.level, 20), op = v.condition === 'above' ? '>' : '<';
+          if (!indicators.has(`stoch_${p}`)) {
+            indicators.set(`stoch_${p}`, `low_${p} = df["Low"].rolling(${p}).min()\nhigh_${p} = df["High"].rolling(${p}).max()\ndf["stoch_k_${p}"] = 100 * (df["Close"] - low_${p}) / (high_${p} - low_${p}).replace(0, np.nan)`);
+          }
+          return wantBool ? `(df["stoch_k_${p}"] ${op} ${lvl})` : `df["stoch_k_${p}"]`;
+        }
+        case 'AND': return `(${resolve(getInputNode(node.id, 0), true, next)} & ${resolve(getInputNode(node.id, 1), true, next)})`;
+        case 'OR': return `(${resolve(getInputNode(node.id, 0), true, next)} | ${resolve(getInputNode(node.id, 1), true, next)})`;
+        case 'NOT': return `(~${resolve(getInputNode(node.id, 0), true, next)})`;
+        case 'Greater': return `(${resolve(getInputNode(node.id, 0), false, next)} > ${resolve(getInputNode(node.id, 1), false, next)})`;
+        case 'Less': return `(${resolve(getInputNode(node.id, 0), false, next)} < ${resolve(getInputNode(node.id, 1), false, next)})`;
+        case 'CrossAbove': { const a = resolve(getInputNode(node.id, 0), false, next), b = resolve(getInputNode(node.id, 1), false, next); return `(((${a}).shift(1) <= (${b}).shift(1)) & ((${a}) > (${b})))`; }
+        case 'CrossBelow': { const a = resolve(getInputNode(node.id, 0), false, next), b = resolve(getInputNode(node.id, 1), false, next); return `(((${a}).shift(1) >= (${b}).shift(1)) & ((${a}) < (${b})))`; }
+        case 'Sequence': { const c = numVal(v.candles, 4), a = resolve(getInputNode(node.id, 0), true, next), b = resolve(getInputNode(node.id, 1), true, next); return `((${a}).rolling(${c}).max().fillna(0).astype(bool) & (${b}))`; }
+        case 'Wait': { const p = numVal(v.periods, 1), a = resolve(getInputNode(node.id, 0), true, next); return `((${a}).shift(${p}).fillna(False))`; }
+        default: return wantBool ? 'False' : 'df["Close"]';
+      }
+    }
+
+    const buyNodes = nodes.filter(n => n.type === 'Buy');
+    const sellNodes = nodes.filter(n => n.type === 'Sell');
+    const buyExpr = buyNodes.length ? buyNodes.map(b => resolve(getInputNode(b.id, 0), true)).join(' | ') : 'False';
+    const sellExpr = sellNodes.length ? sellNodes.map(s => resolve(getInputNode(s.id, 0), true)).join(' | ') : 'False';
+
+    const symbolVal = (byId('symbol')?.value || 'NIFTY 50').trim();
+    const tfVal = byId('timeframe')?.value || '5 minutes';
+    const stratName = (byId('strategyName')?.value || 'Quark Strategy').trim();
+
+    const helperBlocks = [];
+    if (helpers.has('adx')) {
+      helperBlocks.push(`def compute_adx(df: pd.DataFrame, period: int = 14) -> pd.Series:\n    up, down = df["High"].diff(), -df["Low"].diff()\n    plus_dm = np.where((up > down) & (up > 0), up, 0.0)\n    minus_dm = np.where((down > up) & (down > 0), down, 0.0)\n    tr = pd.concat([(df["High"] - df["Low"]), (df["High"] - df["Close"].shift(1)).abs(), (df["Low"] - df["Close"].shift(1)).abs()], axis=1).max(axis=1)\n    atr = tr.rolling(period).mean().replace(0, np.nan)\n    pdi = 100 * pd.Series(plus_dm, index=df.index).rolling(period).mean() / atr\n    mdi = 100 * pd.Series(minus_dm, index=df.index).rolling(period).mean() / atr\n    return (100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)).rolling(period).mean()`);
+    }
+    if (helpers.has('supertrend')) {
+      helperBlocks.push(`def compute_supertrend_bull(df: pd.DataFrame, period: int = 10, multiplier: float = 3.0) -> pd.Series:\n    hl2 = (df["High"] + df["Low"]) / 2\n    tr = pd.concat([(df["High"] - df["Low"]), (df["High"] - df["Close"].shift(1)).abs(), (df["Low"] - df["Close"].shift(1)).abs()], axis=1).max(axis=1)\n    return df["Close"] > (hl2 - multiplier * tr.rolling(period).mean())`);
+    }
+
+    const indicatorCode = indicators.size
+      ? Array.from(indicators.values()).join('\n\n').split('\n').map(l => (l ? '    ' + l : '')).join('\n')
+      : '    # Add indicator nodes on the Visual Builder canvas';
+
+    return `# Quark Algo Studio — ${stratName} (${symbolVal} · ${tfVal})
+import numpy as np
+import pandas as pd
+
+def generate_signals(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    # 1. Indicators
+${indicatorCode}
+
+    # 2. Entry & Exit Conditions
+    buy_condition = ${buyExpr}
+    sell_condition = ${sellExpr}
+
+    # 3. Signals & Lookahead-Safe Position
+    df["signal"] = 0
+    df.loc[buy_condition, "signal"] = 1
+    df.loc[sell_condition, "signal"] = -1
+    df["position"] = (
+        df["signal"]
+        .replace(0, np.nan)
+        .ffill()
+        .fillna(0)
+        .clip(lower=0)
+        .shift(1)
+        .fillna(0)
+    )
+
+    return df
+`;
+  }
+
+  function updateBadge() {
+    const badge = byId('pySyncBadge');
+    if (!badge) return;
+    badge.className = 'q-sync-pill ' + (isManualOverride ? 'custom' : 'synced');
+    badge.textContent = isManualOverride ? '● Custom Code Mode' : '● Synced with Visual';
+  }
+
+  function syncPython(force = false) {
+    const code = compileVisualToPython();
+    const rawName = (byId('strategyName')?.value || 'strategy').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (pyFileName) pyFileName.textContent = (rawName || 'strategy') + '.py';
+
+    if (force || !isManualOverride) {
+      pyTextarea.value = code;
+      if (force) isManualOverride = false;
+      updateBadge();
+      renderEditorChrome();
+    }
+
+    const activePyTab = document.querySelector('[data-phase-tab="python"].active');
+    const out = byId('phase1Output');
+    if (activePyTab && out) {
+      out.innerHTML = `<pre>${escHtml(code)}</pre><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="p2Copy">Copy Python</button><button class="btn primary" id="p2OpenPy">Open &amp; Run in IDE</button></div>`;
+      byId('p2Copy').onclick = () => copyCode(code);
+      byId('p2OpenPy').onclick = () => { syncPython(true); showPage('python'); };
+    }
+  }
+
+  pyTextarea.addEventListener('input', () => {
+    if (!isManualOverride) { isManualOverride = true; updateBadge(); }
+    renderEditorChrome();
+  });
+
+  byId('pySyncBtn').onclick = () => { syncPython(true); toast('Synced from Visual Builder.'); };
+  byId('pyClearCode').onclick = () => {
+    pyTextarea.value = '';
+    isManualOverride = true;
+    updateBadge();
+    renderEditorChrome();
+    pyTextarea.focus();
+    toast('Code cleared. Paste your strategy or click Sync Visual to restore.');
+  };
+  byId('pyCopyBtn').onclick = () => copyCode(pyTextarea.value);
+  byId('pyDownloadBtn').onclick = () => {
+    const fname = pyFileName?.textContent || 'strategy.py';
+    const blob = new Blob([pyTextarea.value], { type: 'text/x-python;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = fname; a.click(); URL.revokeObjectURL(a.href);
+  };
+  byId('pyClearOut').onclick = () => { consoleEl.textContent = ''; };
+
+  csvInput.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      uploadedCsvText = String(reader.result || '');
+      uploadedCsvName = file.name;
+      setStatus(`CSV attached: ${file.name}`, 'ok');
+      toast(`Attached ${file.name}`);
+    };
+    reader.readAsText(file);
+  });
+
+  // 4. Visualization Tabs
+  byId('qVizTabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-vtab]');
+    if (!b) return;
+    activeVTab = b.dataset.vtab;
+    byId('qVizTabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    byId('vPaneEquity').hidden = activeVTab !== 'equity';
+    byId('vPaneAdvanced').hidden = activeVTab !== 'advanced';
+    byId('vPaneReturns').hidden = activeVTab !== 'returns';
+    byId('vPaneSignals').hidden = activeVTab !== 'signals';
+    byId('vPaneBlotter').hidden = activeVTab !== 'blotter';
+    byId('vPaneConsole').hidden = activeVTab !== 'console';
+    byId('qLegend').innerHTML = activeVTab === 'signals'
+      ? '<span><i style="background:#d6b84f"></i>Close Price</span><span><i style="background:rgba(74,222,128,.45);height:8px"></i>In Position</span><span><i style="background:#4ade80"></i>Buy</span><span><i style="background:#f87171"></i>Sell</span>'
+      : activeVTab === 'equity'
+      ? '<span><i style="background:#4ade80"></i>Strategy</span><span><i style="background:#71717a"></i>Buy &amp; Hold</span><span><i style="background:#ef4444"></i>Drawdown</span>'
+      : activeVTab === 'returns'
+      ? '<span><i style="background:#4ade80"></i>Positive</span><span><i style="background:#f87171"></i>Negative</span><span><i style="background:#d6b84f"></i>Mean</span>'
+      : '';
+    if (lastResult?.charts) renderAllCharts(lastResult);
+  });
+
+  // 5. HiDPI Institutional Canvas Charts (with Real Dates)
+  function setupCanvas(canvas, heightCss) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.parentElement.clientWidth || 720;
+    canvas.style.height = heightCss + 'px';
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(heightCss * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h: heightCss };
+  }
+
+  function drawDateTicks(ctx, labels, xOf, w, h, padL, padR) {
+    const n = labels.length;
+    if (!n) return;
+    const maxTicks = w < 520 ? 3 : 6;
+    const step = Math.max(1, Math.floor((n - 1) / (maxTicks - 1)));
+    const idxs = [];
+    for (let i = 0; i < n; i += step) idxs.push(i);
+    if (idxs[idxs.length - 1] !== n - 1) {
+      if (n - 1 - idxs[idxs.length - 1] < step * 0.45) idxs[idxs.length - 1] = n - 1;
+      else idxs.push(n - 1);
+    }
+    ctx.fillStyle = '#8a8a94';
+    ctx.font = '10.5px ui-monospace,monospace';
+    idxs.forEach((i, k) => {
+      const x = xOf(i);
+      ctx.textAlign = k === 0 ? 'left' : (k === idxs.length - 1 ? 'right' : 'center');
+      ctx.fillText(labels[i], k === 0 ? Math.max(padL, x) : (k === idxs.length - 1 ? Math.min(w - padR, x) : x), h - 6);
+    });
+  }
+
+  function renderEquityChart(res, hoverIdx = null) {
+    const canvas = byId('eqCanvas');
+    const c = res.charts;
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    const pad = { l: 56, r: 16, t: 16, b: 24 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+
+    const allVals = [...c.eq, ...c.bench, 0];
+    let minV = Math.min(...allVals), maxV = Math.max(...allVals);
+    if (maxV - minV < 1) { maxV += 1; minV -= 1; }
+    const margin = (maxV - minV) * 0.1;
+    minV -= margin; maxV += margin;
+
+    const xOf = i => pad.l + (i / Math.max(1, c.eq.length - 1)) * pw;
+    const yOf = v => pad.t + (1 - (v - minV) / (maxV - minV)) * ph;
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '11px ui-monospace,monospace'; ctx.textAlign = 'right';
+    for (let g = 0; g <= 4; g++) {
+      const val = minV + (g / 4) * (maxV - minV);
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText((val >= 0 ? '+' : '') + val.toFixed(1) + '%', pad.l - 7, y + 3.5);
+    }
+
+    const y0 = yOf(0);
+    ctx.strokeStyle = '#2e2e36'; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(w - pad.r, y0); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#71717a'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    c.bench.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
+    ctx.stroke();
+
+    const isProfit = res.metrics.net_ret_num > 0;
+    const lineCol = isProfit ? '#4ade80' : '#f87171';
+    const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+    grad.addColorStop(0, isProfit ? 'rgba(74,222,128,0.28)' : 'rgba(248,113,113,0.22)');
+    grad.addColorStop(1, 'rgba(9,9,11,0.0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), y0);
+    c.eq.forEach((v, i) => ctx.lineTo(xOf(i), yOf(v)));
+    ctx.lineTo(xOf(c.eq.length - 1), y0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    c.eq.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
+    ctx.stroke();
+
+    drawDateTicks(ctx, c.dates_short, xOf, w, h, pad.l, pad.r);
+
+    if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < c.eq.length) {
+      const hx = xOf(hoverIdx), hy = yOf(c.eq[hoverIdx]);
+      ctx.strokeStyle = '#d6b84f88'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = lineCol;
+      ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function renderDrawdownChart(res, hoverIdx = null) {
+    const canvas = byId('ddCanvas');
+    const c = res.charts;
+    const { ctx, w, h } = setupCanvas(canvas, 115);
+    const pad = { l: 56, r: 16, t: 10, b: 22 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+    const minV = Math.min(...c.dd, -1);
+    const xOf = i => pad.l + (i / Math.max(1, c.dd.length - 1)) * pw;
+    const yOf = v => pad.t + (v / minV) * ph;
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'right';
+    [0, minV / 2, minV].forEach(val => {
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(val.toFixed(1) + '%', pad.l - 7, y + 3.5);
+    });
+
+    ctx.fillStyle = 'rgba(239,68,68,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), pad.t);
+    c.dd.forEach((v, i) => ctx.lineTo(xOf(i), yOf(v)));
+    ctx.lineTo(xOf(c.dd.length - 1), pad.t);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    c.dd.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
+    ctx.stroke();
+
+    drawDateTicks(ctx, c.dates_short, xOf, w, h, pad.l, pad.r);
+
+    if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < c.dd.length) {
+      const hx = xOf(hoverIdx);
+      ctx.strokeStyle = '#d6b84f88'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ph); ctx.stroke();
+    }
+  }
+
+  function renderPeriodChart(res, hoverIdx = null) {
+    const canvas = byId('perCanvas');
+    const p = res.charts.periods;
+    byId('periodTitle').textContent = p.title || 'Period Returns (%)';
+    const { ctx, w, h } = setupCanvas(canvas, 195);
+    const pad = { l: 56, r: 16, t: 16, b: 26 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+    if (!p.vals.length) {
+      ctx.fillStyle = '#71717a'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Not enough date periods to display.', w / 2, h / 2);
+      return;
+    }
+
+    const maxAbs = Math.max(1, ...p.vals.map(v => Math.abs(v))) * 1.15;
+    const yOf = v => pad.t + (1 - (v + maxAbs) / (2 * maxAbs)) * ph;
+    const y0 = yOf(0);
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'right';
+    [-maxAbs, -maxAbs / 2, 0, maxAbs / 2, maxAbs].forEach(val => {
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText((val >= 0 ? '+' : '') + val.toFixed(1) + '%', pad.l - 7, y + 3.5);
+    });
+
+    const n = p.vals.length;
+    const slot = pw / n;
+    const bw = Math.max(4, Math.min(34, slot * 0.68));
+    p.vals.forEach((v, i) => {
+      const x = pad.l + i * slot + (slot - bw) / 2;
+      const y = yOf(v);
+      const top = Math.min(y, y0), bh = Math.max(1.5, Math.abs(y - y0));
+      ctx.fillStyle = v >= 0 ? (hoverIdx === i ? '#86efac' : '#4ade80') : (hoverIdx === i ? '#fca5a5' : '#f87171');
+      ctx.fillRect(x, top, bw, bh);
+    });
+
+    // Period labels along X-axis
+    const step = Math.max(1, Math.ceil(n / (w < 540 ? 5 : 10)));
+    ctx.fillStyle = '#8a8a94'; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'center';
+    for (let i = 0; i < n; i += step) {
+      ctx.fillText(p.labels[i], pad.l + i * slot + slot / 2, h - 7);
+    }
+  }
+
+  function renderHistChart(res) {
+    const canvas = byId('histCanvas');
+    const hist = res.charts.hist;
+    const { ctx, w, h } = setupCanvas(canvas, 155);
+    const pad = { l: 56, r: 16, t: 14, b: 24 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+    if (!hist.counts.length) {
+      ctx.fillStyle = '#71717a'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('No completed round-trip trades to plot distribution.', w / 2, h / 2);
+      return;
+    }
+
+    const maxC = Math.max(1, ...hist.counts);
+    const n = hist.counts.length;
+    const slot = pw / n;
+    const bw = Math.max(3, slot - 3);
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'right';
+    [0, Math.ceil(maxC / 2), maxC].forEach(cVal => {
+      const y = pad.t + (1 - cVal / maxC) * ph;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(String(cVal), pad.l - 7, y + 3.5);
+    });
+
+    hist.counts.forEach((cnt, i) => {
+      const mid = (hist.edges[i] + hist.edges[i + 1]) / 2;
+      const bh = (cnt / maxC) * ph;
+      ctx.fillStyle = mid >= 0 ? 'rgba(74,222,128,0.78)' : 'rgba(248,113,113,0.78)';
+      ctx.fillRect(pad.l + i * slot + 1.5, pad.t + ph - bh, bw, bh);
+    });
+
+    // Mean line
+    const minE = hist.edges[0], maxE = hist.edges[hist.edges.length - 1];
+    if (maxE > minE) {
+      const mx = pad.l + ((hist.mean - minE) / (maxE - minE)) * pw;
+      ctx.strokeStyle = '#d6b84f'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#d6b84f'; ctx.textAlign = 'left'; ctx.font = '10.5px ui-monospace,monospace';
+      ctx.fillText(`Mean ${hist.mean >= 0 ? '+' : ''}${hist.mean.toFixed(2)}%`, Math.min(w - 105, Math.max(pad.l + 4, mx + 5)), pad.t + 11);
+    }
+
+    ctx.fillStyle = '#8a8a94'; ctx.font = '10px ui-monospace,monospace';
+    ctx.textAlign = 'left'; ctx.fillText(minE.toFixed(1) + '%', pad.l, h - 6);
+    ctx.textAlign = 'center'; ctx.fillText('0.0%', pad.l + ((0 - minE) / Math.max(1e-6, maxE - minE)) * pw, h - 6);
+    ctx.textAlign = 'right'; ctx.fillText('+' + maxE.toFixed(1) + '%', w - pad.r, h - 6);
+  }
+
+  function renderSignalChart(res, hoverIdx = null) {
+    const canvas = byId('sigCanvas');
+    const s = res.charts.sig_view;
+    const { ctx, w, h } = setupCanvas(canvas, 310);
+    const pad = { l: 64, r: 16, t: 18, b: 26 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+    let minP = Math.min(...s.close), maxP = Math.max(...s.close);
+    if (maxP - minP < 1e-6) { maxP += 1; minP -= 1; }
+    const m = (maxP - minP) * 0.08; minP -= m; maxP += m;
+
+    const xOf = i => pad.l + (i / Math.max(1, s.close.length - 1)) * pw;
+    const yOf = v => pad.t + (1 - (v - minP) / (maxP - minP)) * ph;
+
+    // Shaded green exposure bands where position > 0
+    ctx.fillStyle = 'rgba(74,222,128,0.08)';
+    let inPos = false, startX = 0;
+    s.pos.forEach((p, i) => {
+      if (p > 0 && !inPos) { inPos = true; startX = xOf(i); }
+      else if (p === 0 && inPos) { inPos = false; ctx.fillRect(startX, pad.t, Math.max(1, xOf(i) - startX), ph); }
+    });
+    if (inPos) ctx.fillRect(startX, pad.t, Math.max(1, xOf(s.pos.length - 1) - startX), ph);
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '11px ui-monospace,monospace'; ctx.textAlign = 'right';
+    for (let g = 0; g <= 4; g++) {
+      const val = minP + (g / 4) * (maxP - minP);
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(val.toFixed(1), pad.l - 7, y + 3.5);
+    }
+
+    ctx.strokeStyle = '#d6b84f'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    s.close.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
+    ctx.stroke();
+
+    s.buys.forEach(i => {
+      const x = xOf(i), y = yOf(s.close[i]) + 8;
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x - 4.5, y + 1); ctx.lineTo(x + 4.5, y + 1); ctx.closePath(); ctx.fill();
+    });
+    s.sells.forEach(i => {
+      const x = xOf(i), y = yOf(s.close[i]) - 8;
+      ctx.fillStyle = '#f87171';
+      ctx.beginPath(); ctx.moveTo(x, y + 7); ctx.lineTo(x - 4.5, y - 1); ctx.lineTo(x + 4.5, y - 1); ctx.closePath(); ctx.fill();
+    });
+
+    drawDateTicks(ctx, s.dates_short, xOf, w, h, pad.l, pad.r);
+
+    if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < s.close.length) {
+      const hx = xOf(hoverIdx), hy = yOf(s.close[hoverIdx]);
+      ctx.strokeStyle = '#d6b84f77'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = '#f4f4f5'; ctx.beginPath(); ctx.arc(hx, hy, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function renderBlotter(res) {
+    const body = byId('blotterBody');
+    const trades = res.trades || [];
+    if (!trades.length) {
+      body.innerHTML = '<tr><td colspan="8" style="color:#71717a;text-align:center;padding:24px">No completed round-trip trades for this strategy.</td></tr>';
+      return;
+    }
+    body.innerHTML = trades.map((t, i) => `
+      <tr>
+        <td style="color:#71717a">${i + 1}</td>
+        <td>${escHtml(t.entry_dt)}</td>
+        <td>${escHtml(t.exit_dt)}</td>
+        <td>${t.entry_p.toFixed(2)}</td>
+        <td>${t.exit_p.toFixed(2)}</td>
+        <td>${t.bars}</td>
+        <td class="${t.pnl >= 0 ? 'q-pill-pos' : 'q-pill-neg'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}%</td>
+        <td style="color:#8a8a94">${escHtml(t.status)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderRegimeChart(res) {
+    const canvas = byId('regCanvas');
+    const regs = res.advanced?.regimes || [];
+    const { ctx, w, h } = setupCanvas(canvas, 190);
+    const pad = { l: 54, r: 14, t: 16, b: 28 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+    if (!regs.length) return;
+
+    const vals = regs.map(r => r.ret);
+    const maxAbs = Math.max(1, ...vals.map(v => Math.abs(v))) * 1.18;
+    const yOf = v => pad.t + (1 - (v + maxAbs) / (2 * maxAbs)) * ph;
+    const y0 = yOf(0);
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'right';
+    [-maxAbs, 0, maxAbs].forEach(val => {
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText((val >= 0 ? '+' : '') + val.toFixed(1) + '%', pad.l - 6, y + 3.5);
+    });
+
+    const slot = pw / regs.length;
+    const bw = Math.max(14, Math.min(44, slot * 0.56));
+    regs.forEach((r, i) => {
+      const x = pad.l + i * slot + (slot - bw) / 2;
+      const y = yOf(r.ret);
+      const top = Math.min(y, y0), bh = Math.max(2, Math.abs(y - y0));
+      ctx.fillStyle = r.ret >= 0 ? '#4ade80' : '#f87171';
+      ctx.fillRect(x, top, bw, bh);
+      ctx.fillStyle = '#d4d4d8'; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText((r.ret >= 0 ? '+' : '') + r.ret.toFixed(1) + '%', x + bw / 2, r.ret >= 0 ? Math.max(11, top - 4) : Math.min(h - 18, top + bh + 11));
+      ctx.fillStyle = '#8a8a94';
+      ctx.fillText(r.short, x + bw / 2, h - 6);
+    });
+  }
+
+  function renderDowChart(res) {
+    const canvas = byId('dowCanvas');
+    const tb = res.advanced?.time_breakdown;
+    if (!tb) return;
+    byId('advTimeTitle').innerHTML = `${escHtml(tb.title)} <span>Net return by bucket (%)</span>`;
+    const { ctx, w, h } = setupCanvas(canvas, 185);
+    const pad = { l: 54, r: 14, t: 16, b: 26 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
+    if (!tb.vals.length) return;
+
+    const maxAbs = Math.max(0.5, ...tb.vals.map(v => Math.abs(v))) * 1.2;
+    const yOf = v => pad.t + (1 - (v + maxAbs) / (2 * maxAbs)) * ph;
+    const y0 = yOf(0);
+
+    ctx.strokeStyle = '#1b1b21'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#71717a'; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'right';
+    [-maxAbs, 0, maxAbs].forEach(val => {
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText((val >= 0 ? '+' : '') + val.toFixed(1) + '%', pad.l - 6, y + 3.5);
+    });
+
+    const slot = pw / tb.vals.length;
+    const bw = Math.max(10, Math.min(36, slot * 0.6));
+    tb.vals.forEach((v, i) => {
+      const x = pad.l + i * slot + (slot - bw) / 2;
+      const y = yOf(v);
+      const top = Math.min(y, y0), bh = Math.max(2, Math.abs(y - y0));
+      ctx.fillStyle = v >= 0 ? '#d6b84f' : '#f87171';
+      ctx.fillRect(x, top, bw, bh);
+      ctx.fillStyle = '#8a8a94'; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(tb.labels[i], x + bw / 2, h - 6);
+    });
+  }
+
+  function renderAdvanced(res) {
+    const a = res.advanced;
+    if (!a) return;
+
+    byId('advMaxPeriod').textContent = `${a.best_period.label} (${a.best_period.ret})`;
+    byId('advMaxPeriodSub').textContent = `Peak rally: ${a.peak_rally.range} (${a.peak_rally.ret}) · Worst: ${a.worst_period.label} (${a.worst_period.ret})`;
+
+    byId('advBestRegime').textContent = `${a.best_regime.name} (${a.best_regime.ret})`;
+    byId('advBestRegimeSub').textContent = `${a.best_regime.trades} trades · ${a.best_regime.win_rate} win rate · Weakest: ${a.worst_regime.name} (${a.worst_regime.ret})`;
+
+    byId('advBestTrade').textContent = a.best_trade.pnl;
+    byId('advWorstTrade').textContent = `Best: ${a.best_trade.when} · Worst: ${a.worst_trade.pnl} (${a.worst_trade.when})`;
+
+    byId('advTradeCount').textContent = `${a.trade_stats.total} trades (${a.trade_stats.wins}W / ${a.trade_stats.losses}L)`;
+    byId('advStreaks').textContent = `Max streak: ${a.trade_stats.max_win_streak}W / ${a.trade_stats.max_loss_streak}L · Avg hold: ${a.trade_stats.avg_hold} bars`;
+
+    byId('advRegimeBody').innerHTML = a.regimes.map(r => `
+      <tr>
+        <td><strong>${escHtml(r.name)}</strong></td>
+        <td>${r.bar_pct.toFixed(0)}%</td>
+        <td>${r.trades}</td>
+        <td>${r.win_rate.toFixed(1)}%</td>
+        <td class="${r.avg_trade >= 0 ? 'q-pill-pos' : 'q-pill-neg'}">${r.avg_trade >= 0 ? '+' : ''}${r.avg_trade.toFixed(2)}%</td>
+        <td class="${r.ret >= 0 ? 'q-pill-pos' : 'q-pill-neg'}">${r.ret >= 0 ? '+' : ''}${r.ret.toFixed(2)}%</td>
+      </tr>
+    `).join('');
+
+    const d = a.diagnostics;
+    byId('advDiagRows').innerHTML = `
+      <div class="q-stat-row"><span>Gross Return (before costs)</span><b class="${d.gross_ret_num >= 0 ? 'q-pill-pos' : 'q-pill-neg'}">${escHtml(d.gross_ret)}</b></div>
+      <div class="q-stat-row"><span>Est. Brokerage &amp; Slippage Drag</span><b style="color:#f59e0b">${escHtml(d.cost_drag)}</b></div>
+      <div class="q-stat-row"><span>Expectancy per Trade</span><b class="${d.exp_num >= 0 ? 'q-pill-pos' : 'q-pill-neg'}">${escHtml(d.expectancy)}</b></div>
+      <div class="q-stat-row"><span>Suggested Sizing (Half-Kelly)</span><b style="color:#d6b84f">${escHtml(d.half_kelly)}</b></div>
+      <div class="q-stat-row"><span>Avg Hold: Winners vs Losers</span><b>${escHtml(d.hold_cmp)}</b></div>
+      <div class="q-stat-row"><span>Trade Frequency</span><b>${escHtml(d.freq)}</b></div>
+    `;
+
+    byId('advInsights').innerHTML = a.insights.map(ins =>
+      `<div class="q-ins ${escHtml(ins.level)}"><span>${escHtml(ins.text)}</span></div>`
+    ).join('');
+
+    renderRegimeChart(res);
+    renderDowChart(res);
+  }
+
+  function renderAllCharts(res) {
+    if (activeVTab === 'equity') { renderEquityChart(res); renderDrawdownChart(res); }
+    if (activeVTab === 'advanced') { renderAdvanced(res); }
+    if (activeVTab === 'returns') { renderPeriodChart(res); renderHistChart(res); }
+    if (activeVTab === 'signals') { renderSignalChart(res); }
+    if (activeVTab === 'blotter') { renderBlotter(res); }
+  }
+
+  // Hover tooltips (with exact Date/Timestamp)
+  const eqCanvas = byId('eqCanvas'), eqTip = byId('eqTip');
+  eqCanvas.addEventListener('mousemove', e => {
+    if (!lastResult?.charts) return;
+    const c = lastResult.charts, r = eqCanvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 56) / Math.max(1, r.width - 72)));
+    const idx = Math.round(frac * (c.eq.length - 1));
+    renderEquityChart(lastResult, idx);
+    renderDrawdownChart(lastResult, idx);
+    const eqV = c.eq[idx], bV = c.bench[idx], ddV = c.dd[idx], al = eqV - bV;
+    eqTip.innerHTML = `<strong>${escHtml(c.dates_full[idx])}</strong><br>Strategy: <span style="color:${eqV >= 0 ? '#4ade80' : '#f87171'}">${eqV >= 0 ? '+' : ''}${eqV.toFixed(2)}%</span><br>Buy &amp; Hold: ${bV >= 0 ? '+' : ''}${bV.toFixed(2)}%<br>Alpha: <span style="color:${al >= 0 ? '#d6b84f' : '#f87171'}">${al >= 0 ? '+' : ''}${al.toFixed(2)}%</span><br>Drawdown: <span style="color:#f87171">${ddV.toFixed(2)}%</span>`;
+    eqTip.hidden = false;
+    eqTip.style.left = Math.min(r.width - 185, Math.max(12, e.clientX - r.left + 14)) + 'px';
+    eqTip.style.top = '12px';
+  });
+  eqCanvas.addEventListener('mouseleave', () => { eqTip.hidden = true; if (lastResult?.charts) { renderEquityChart(lastResult); renderDrawdownChart(lastResult); } });
+
+  const perCanvas = byId('perCanvas'), perTip = byId('perTip');
+  perCanvas.addEventListener('mousemove', e => {
+    if (!lastResult?.charts?.periods?.vals?.length) return;
+    const p = lastResult.charts.periods, r = perCanvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(0.999, (e.clientX - r.left - 56) / Math.max(1, r.width - 72)));
+    const idx = Math.floor(frac * p.vals.length);
+    renderPeriodChart(lastResult, idx);
+    const v = p.vals[idx];
+    perTip.innerHTML = `<strong>${escHtml(p.labels[idx])}</strong><br>Return: <span style="color:${v >= 0 ? '#4ade80' : '#f87171'}">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+    perTip.hidden = false;
+    perTip.style.left = Math.min(r.width - 140, Math.max(12, e.clientX - r.left + 12)) + 'px';
+    perTip.style.top = '12px';
+  });
+  perCanvas.addEventListener('mouseleave', () => { perTip.hidden = true; if (lastResult?.charts) renderPeriodChart(lastResult); });
+
+  const sigCanvas = byId('sigCanvas'), sigTip = byId('sigTip');
+  sigCanvas.addEventListener('mousemove', e => {
+    if (!lastResult?.charts) return;
+    const s = lastResult.charts.sig_view, r = sigCanvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 64) / Math.max(1, r.width - 80)));
+    const idx = Math.round(frac * (s.close.length - 1));
+    renderSignalChart(lastResult, idx);
+    sigTip.innerHTML = `<strong>${escHtml(s.dates_full[idx])}</strong><br>Close: ${s.close[idx].toFixed(2)}<br>Position: ${s.pos[idx] > 0 ? '<span style="color:#4ade80">LONG</span>' : '<span style="color:#8a8a94">FLAT</span>'}`;
+    sigTip.hidden = false;
+    sigTip.style.left = Math.min(r.width - 170, Math.max(12, e.clientX - r.left + 12)) + 'px';
+    sigTip.style.top = '12px';
+  });
+  sigCanvas.addEventListener('mouseleave', () => { sigTip.hidden = true; if (lastResult?.charts) renderSignalChart(lastResult); });
+
+  window.addEventListener('resize', () => { if (lastResult?.charts) renderAllCharts(lastResult); });
+
+  // 6. Pyodide Runtime & Quant Analytics Harness
+  async function getPyodide() {
+    if (pyodidePromise) return pyodidePromise;
+    pyodidePromise = (async () => {
+      setStatus('Downloading Pyodide runtime…', 'busy');
+      if (!window.loadPyodide) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js';
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Failed to load Pyodide from CDN.'));
+          document.head.appendChild(s);
+        });
+      }
+      const py = await window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/' });
+      setStatus('Loading NumPy & Pandas…', 'busy');
+      await py.loadPackage(['numpy', 'pandas']);
+      setStatus('Pyodide ready (NumPy + Pandas)', 'ok');
+      return py;
+    })();
+    return pyodidePromise;
+  }
+
+  const HARNESS_PY = `
+import io, sys, json, traceback
+import numpy as np
+import pandas as pd
+
+def _build_dataframe(csv_text):
+    if csv_text.strip():
+        df = pd.read_csv(io.StringIO(csv_text))
+        rename_map = {}
+        date_col = None
+        for col in df.columns:
+            low = col.strip().lower()
+            if low in ('open', 'high', 'low', 'close', 'volume'):
+                rename_map[col] = low.capitalize()
+            elif date_col is None and any(k in low for k in ('date', 'time', 'timestamp', 'dt')):
+                date_col = col
+        df = df.rename(columns=rename_map)
+        for req in ('Open', 'High', 'Low', 'Close'):
+            if req not in df.columns:
+                raise ValueError(f"CSV is missing required column: {req}")
+        if 'Volume' not in df.columns:
+            df['Volume'] = 100000
+        df = df.dropna(subset=['Close']).reset_index(drop=True)
+        if date_col and date_col in df.columns:
+            parsed = pd.to_datetime(df[date_col], errors='coerce')
+            if parsed.notna().mean() > 0.6:
+                dt_series = parsed.ffill().bfill()
+            else:
+                dt_series = pd.bdate_range(end='2026-12-30', periods=len(df))
+        else:
+            dt_series = pd.bdate_range(end='2026-12-30', periods=len(df))
+        df['_dt'] = pd.to_datetime(dt_series)
+        return df, "uploaded CSV"
+    else:
+        rng = np.random.default_rng(42)
+        n = 500
+        returns = rng.normal(0.0004, 0.008, n)
+        close = 24000 * np.exp(np.cumsum(returns))
+        open_ = np.roll(close, 1); open_[0] = close[0]
+        high = np.maximum(open_, close) * (1 + rng.uniform(0.0005, 0.004, n))
+        low = np.minimum(open_, close) * (1 - rng.uniform(0.0005, 0.004, n))
+        vol = rng.integers(50000, 350000, n)
+        dates = pd.bdate_range(end='2026-12-30', periods=n)
+        df = pd.DataFrame({
+            'Date': dates.strftime('%Y-%m-%d'),
+            'Open': np.round(open_, 2), 'High': np.round(high, 2),
+            'Low': np.round(low, 2), 'Close': np.round(close, 2), 'Volume': vol,
+            '_dt': dates
+        })
+        return df, "sample NIFTY 50"
+
+buf = io.StringIO()
+old_out, old_err = sys.stdout, sys.stderr
+sys.stdout = sys.stderr = buf
+result = {"stdout": "", "error": None, "metrics": None, "charts": None, "trades": [], "advanced": None}
+
+try:
+    df, source_label = _build_dataframe(CSV_TEXT)
+    dt_col = df['_dt'].copy()
+    user_df = df.drop(columns=['_dt']).copy()
+
+    ns = {"np": np, "pd": pd, "df": user_df.copy()}
+    exec(USER_CODE, ns)
+    fn = ns.get("generate_signals")
+    if callable(fn):
+        out = fn(user_df.copy())
+        print(f"Data source: {source_label} ({len(df)} candles)")
+        if isinstance(out, pd.DataFrame):
+            if "position" in out.columns:
+                pos = out["position"].fillna(0).astype(float)
+            elif "signal" in out.columns:
+                pos = out["signal"].replace(0, np.nan).ffill().fillna(0).clip(lower=0).shift(1).fillna(0).astype(float)
+            else:
+                pos = pd.Series(0.0, index=out.index)
+
+            n_tot = len(out)
+            dt_aligned = dt_col.iloc[:n_tot].reset_index(drop=True)
+            is_intraday = (dt_aligned.dt.date.nunique() < max(1, n_tot * 0.4))
+            fmt_short = '%d %b %H:%M' if is_intraday else "%d %b '%y"
+            fmt_full = '%Y-%m-%d %H:%M' if is_intraday else '%Y-%m-%d'
+            dates_short_all = dt_aligned.dt.strftime(fmt_short).tolist()
+            dates_full_all = dt_aligned.dt.strftime(fmt_full).tolist()
+
+            close_s = out["Close"].astype(float).reset_index(drop=True)
+            pos = pos.reset_index(drop=True)
+            mkt_ret = close_s.pct_change().fillna(0)
+            turnover = pos.diff().abs().fillna(0)
+            strat_ret = pos * mkt_ret - turnover * 0.0005
+            equity = (1 + strat_ret).cumprod()
+            bench = (1 + mkt_ret).cumprod()
+            dd = ((equity / equity.cummax()) - 1) * 100
+
+            net_ret = float((equity.iloc[-1] - 1) * 100)
+            bench_ret = float((bench.iloc[-1] - 1) * 100)
+            alpha = net_ret - bench_ret
+            max_dd = float(dd.min())
+
+            # Longest drawdown duration (in bars)
+            dd_dur = 0; cur_dur = 0
+            for v in dd.to_numpy():
+                if v < 0: cur_dur += 1; dd_dur = max(dd_dur, cur_dur)
+                else: cur_dur = 0
+
+            # Annualization factor
+            span_days = max(1.0, float((dt_aligned.iloc[-1] - dt_aligned.iloc[0]).total_seconds() / 86400.0))
+            bars_per_year = max(1.0, n_tot / max(span_days / 365.25, 1.0 / 12.0))
+            years_span = max(span_days / 365.25, 1.0 / 52.0)
+            cagr = float(((equity.iloc[-1]) ** (1.0 / years_span) - 1) * 100) if equity.iloc[-1] > 0 else -100.0
+            ann_vol = float(strat_ret.std() * np.sqrt(bars_per_year) * 100)
+            std = float(strat_ret.std())
+            sharpe = float((strat_ret.mean() / std * np.sqrt(bars_per_year)) if std > 0 else 0.0)
+            down = strat_ret[strat_ret < 0]
+            down_std = float(down.std()) if len(down) > 1 else 0.0
+            sortino = float((strat_ret.mean() / down_std * np.sqrt(bars_per_year)) if down_std > 0 else 0.0)
+            calmar = float((cagr / abs(max_dd)) if abs(max_dd) > 0.01 else 0.0)
+            exposure = float((pos > 0).mean() * 100)
+
+            # Round-trip trade blotter
+            trades_list = []
+            trade_rets = []
+            entry_idx = None
+            p_arr = pos.to_numpy()
+            c_arr = close_s.to_numpy()
+            for i in range(n_tot):
+                if p_arr[i] > 0 and entry_idx is None:
+                    entry_idx = i
+                elif p_arr[i] == 0 and entry_idx is not None:
+                    pnl = ((c_arr[i] - c_arr[entry_idx]) / c_arr[entry_idx] - 0.001) * 100
+                    trade_rets.append(pnl)
+                    trades_list.append({
+                        "entry_dt": dates_full_all[entry_idx], "exit_dt": dates_full_all[i],
+                        "entry_p": float(c_arr[entry_idx]), "exit_p": float(c_arr[i]),
+                        "bars": int(i - entry_idx), "pnl": round(float(pnl), 2), "status": "Closed"
+                    })
+                    entry_idx = None
+            if entry_idx is not None:
+                pnl = ((c_arr[-1] - c_arr[entry_idx]) / c_arr[entry_idx] - 0.001) * 100
+                trade_rets.append(pnl)
+                trades_list.append({
+                    "entry_dt": dates_full_all[entry_idx], "exit_dt": dates_full_all[-1],
+                    "entry_p": float(c_arr[entry_idx]), "exit_p": float(c_arr[-1]),
+                    "bars": int(n_tot - 1 - entry_idx), "pnl": round(float(pnl), 2), "status": "Open (MTM)"
+                })
+
+            wins = [r for r in trade_rets if r > 0]
+            losses = [abs(r) for r in trade_rets if r <= 0]
+            win_rate = (len(wins) / len(trade_rets) * 100) if trade_rets else 0.0
+            pf = (sum(wins) / sum(losses)) if sum(losses) > 0 else (9.99 if sum(wins) > 0 else 0.0)
+            avg_w = float(np.mean(wins)) if wins else 0.0
+            avg_l = float(np.mean(losses)) if losses else 0.0
+            payoff = (avg_w / avg_l) if avg_l > 0 else (9.99 if avg_w > 0 else 0.0)
+
+            # Period Returns (Monthly if >= 3 months, else Daily/Weekly)
+            tmp = pd.DataFrame({'ret': strat_ret.to_numpy(), 'dt': dt_aligned})
+            if dt_aligned.dt.to_period('M').nunique() >= 3:
+                grp = tmp.groupby(tmp['dt'].dt.to_period('M'))['ret'].apply(lambda s: float(((1 + s).prod() - 1) * 100))
+                per_labels = [p.strftime("%b '%y") for p in grp.index]
+                per_title = "Monthly Returns (%)"
+            else:
+                grp = tmp.groupby(tmp['dt'].dt.date)['ret'].apply(lambda s: float(((1 + s).prod() - 1) * 100))
+                if len(grp) > 28:
+                    grp = grp.iloc[-28:]
+                per_labels = [pd.Timestamp(d).strftime("%d %b") for d in grp.index]
+                per_title = "Daily Session Returns (%)"
+            per_vals = [round(float(v), 2) for v in grp.values]
+
+            # Trade PnL Distribution Histogram
+            if len(trade_rets) >= 2:
+                counts, edges = np.histogram(trade_rets, bins=min(14, max(5, len(trade_rets) // 2)))
+                hist_obj = {"counts": [int(c) for c in counts], "edges": [round(float(e), 2) for e in edges], "mean": round(float(np.mean(trade_rets)), 2)}
+            else:
+                hist_obj = {"counts": [], "edges": [], "mean": 0.0}
+
+            buys = int((out["signal"] == 1).sum()) if "signal" in out.columns else 0
+            sells = int((out["signal"] == -1).sum()) if "signal" in out.columns else 0
+
+            step = max(1, n_tot // 320)
+            sample_idx = list(range(0, n_tot, step))
+            if sample_idx[-1] != n_tot - 1:
+                sample_idx.append(n_tot - 1)
+
+            win_len = min(300, n_tot)
+            offset = n_tot - win_len
+            sig_slice = out["signal"].iloc[offset:].to_numpy() if "signal" in out.columns else np.zeros(win_len)
+            buy_pts = [int(i) for i in range(win_len) if sig_slice[i] == 1]
+            sell_pts = [int(i) for i in range(win_len) if sig_slice[i] == -1]
+
+            result["metrics"] = {
+                "net_ret": f"{net_ret:+.2f}%", "net_ret_num": round(net_ret, 4),
+                "bench_ret": f"{bench_ret:+.2f}%", "alpha": f"{alpha:+.2f}%", "alpha_num": round(alpha, 4),
+                "cagr": f"{cagr:+.1f}%", "max_dd": f"{max_dd:.2f}%", "dd_dur": f"{dd_dur} bars",
+                "sharpe": f"{sharpe:.2f}", "sortino": f"{sortino:.2f}",
+                "calmar": f"{calmar:.2f}", "ann_vol": f"{ann_vol:.1f}%",
+                "win_rate": f"{win_rate:.1f}%", "pf": f"{pf:.2f}",
+                "payoff": f"{payoff:.2f}x", "avg_wl": f"+{avg_w:.2f}% / -{avg_l:.2f}%",
+                "round_trips": len(trades_list), "exposure": f"{exposure:.1f}%",
+                "signals": f"{buys}B / {sells}S", "candles": n_tot, "source": source_label,
+                "date_range": f"{dates_full_all[0]} → {dates_full_all[-1]}"
+            }
+            result["charts"] = {
+                "dates_short": [dates_short_all[i] for i in sample_idx],
+                "dates_full": [dates_full_all[i] for i in sample_idx],
+                "eq": [round(float((equity.iloc[i] - 1) * 100), 3) for i in sample_idx],
+                "bench": [round(float((bench.iloc[i] - 1) * 100), 3) for i in sample_idx],
+                "dd": [round(float(dd.iloc[i]), 3) for i in sample_idx],
+                "periods": {"title": per_title, "labels": per_labels, "vals": per_vals},
+                "hist": hist_obj,
+                "sig_view": {
+                    "dates_short": dates_short_all[offset:],
+                    "dates_full": dates_full_all[offset:],
+                    "close": [round(float(x), 2) for x in close_s.iloc[offset:].to_list()],
+                    "pos": [int(x > 0) for x in pos.iloc[offset:].to_list()],
+                    "buys": buy_pts, "sells": sell_pts
+                }
+            }
+            result["trades"] = trades_list[-200:][::-1]  # Most recent first
+
+            # --- ADVANCED ANALYTICS: Regimes, Max Return Windows, Costs & Insights ---
+            # 1. Market Regime Classification per bar (Trend + Volatility)
+            sma50 = close_s.rolling(50, min_periods=10).mean()
+            slope20 = sma50.pct_change(min(20, max(1, n_tot // 10))).fillna(0)
+            vol20 = mkt_ret.rolling(20, min_periods=5).std().fillna(0)
+            med_vol = float(vol20.median()) if len(vol20) else 0.0
+
+            trend_regime = np.where((close_s > sma50) & (slope20 > 0.002), "Uptrend",
+                           np.where((close_s < sma50) & (slope20 < -0.002), "Downtrend", "Sideways"))
+            vol_regime = np.where(vol20 >= med_vol, "High Volatility", "Low Volatility")
+
+            # Attach regime to each trade based on entry bar
+            trade_regimes = []
+            trade_vols = []
+            entry_idx_map = []
+            cur_e = None
+            for i in range(n_tot):
+                if p_arr[i] > 0 and cur_e is None:
+                    cur_e = i
+                elif p_arr[i] == 0 and cur_e is not None:
+                    entry_idx_map.append(cur_e); cur_e = None
+            if cur_e is not None:
+                entry_idx_map.append(cur_e)
+            for idx_e in entry_idx_map:
+                trade_regimes.append(str(trend_regime[idx_e]))
+                trade_vols.append(str(vol_regime[idx_e]))
+
+            def _regime_row(name, short_name, mask_arr, t_filter_list):
+                bar_pct = float(mask_arr.mean() * 100) if len(mask_arr) else 0.0
+                r_series = strat_ret.to_numpy()[mask_arr]
+                comp_ret = float((np.prod(1.0 + r_series) - 1.0) * 100) if len(r_series) else 0.0
+                t_pnls = [trade_rets[k] for k in range(len(trade_rets)) if k < len(t_filter_list) and t_filter_list[k] == name]
+                wr = (sum(1 for x in t_pnls if x > 0) / len(t_pnls) * 100) if t_pnls else 0.0
+                avg_t = float(np.mean(t_pnls)) if t_pnls else 0.0
+                return {"name": name, "short": short_name, "bar_pct": round(bar_pct, 1), "trades": len(t_pnls), "win_rate": round(wr, 1), "avg_trade": round(avg_t, 2), "ret": round(comp_ret, 2)}
+
+            regime_rows = [
+                _regime_row("Uptrend", "Uptrend", trend_regime == "Uptrend", trade_regimes),
+                _regime_row("Downtrend", "Downtrend", trend_regime == "Downtrend", trade_regimes),
+                _regime_row("Sideways", "Sideways", trend_regime == "Sideways", trade_regimes),
+                _regime_row("High Volatility", "High Vol", vol_regime == "High Volatility", trade_vols),
+                _regime_row("Low Volatility", "Low Vol", vol_regime == "Low Volatility", trade_vols),
+            ]
+            trend_only = regime_rows[:3]
+            best_reg = max(trend_only, key=lambda x: x["ret"])
+            worst_reg = min(trend_only, key=lambda x: x["ret"])
+
+            # 2. Best / Worst Period & Peak Rally Window
+            if per_vals:
+                bi = int(np.argmax(per_vals)); wi = int(np.argmin(per_vals))
+                best_per = {"label": per_labels[bi], "ret": f"{per_vals[bi]:+.2f}%"}
+                worst_per = {"label": per_labels[wi], "ret": f"{per_vals[wi]:+.2f}%"}
+            else:
+                best_per = {"label": "N/A", "ret": "0.00%"}
+                worst_per = {"label": "N/A", "ret": "0.00%"}
+
+            # Peak rally (largest trough-to-peak run-up in equity curve)
+            eq_arr = equity.to_numpy()
+            min_eq = eq_arr[0]; min_i = 0
+            best_run = 0.0; run_s = 0; run_e = 0
+            for i in range(1, n_tot):
+                if eq_arr[i] < min_eq:
+                    min_eq = eq_arr[i]; min_i = i
+                gain = (eq_arr[i] / min_eq - 1.0) * 100 if min_eq > 0 else 0.0
+                if gain > best_run:
+                    best_run = gain; run_s = min_i; run_e = i
+            peak_rally = {"range": f"{dates_short_all[run_s]} → {dates_short_all[run_e]}", "ret": f"+{best_run:.2f}%"}
+
+            # 3. Best / Worst Trade & Streaks
+            if trades_list:
+                bt = max(trades_list, key=lambda x: x["pnl"])
+                wt = min(trades_list, key=lambda x: x["pnl"])
+                best_trade_obj = {"pnl": f"{bt['pnl']:+.2f}%", "when": f"{bt['entry_dt']} ({bt['bars']}b)"}
+                worst_trade_obj = {"pnl": f"{wt['pnl']:+.2f}%", "when": f"{wt['entry_dt']}"}
+                avg_hold = round(float(np.mean([t["bars"] for t in trades_list])), 1)
+                win_holds = [t["bars"] for t in trades_list if t["pnl"] > 0]
+                loss_holds = [t["bars"] for t in trades_list if t["pnl"] <= 0]
+                avg_wh = round(float(np.mean(win_holds)), 1) if win_holds else 0.0
+                avg_lh = round(float(np.mean(loss_holds)), 1) if loss_holds else 0.0
+            else:
+                best_trade_obj = {"pnl": "—", "when": "No trades"}
+                worst_trade_obj = {"pnl": "—", "when": "—"}
+                avg_hold = avg_wh = avg_lh = 0.0
+
+            max_ws = max_ls = cur_w = cur_l = 0
+            for r in trade_rets:
+                if r > 0: cur_w += 1; cur_l = 0; max_ws = max(max_ws, cur_w)
+                else: cur_l += 1; cur_w = 0; max_ls = max(max_ls, cur_l)
+
+            # 4. Cost Drag, Expectancy, Half-Kelly & Day/Hour Breakdown
+            gross_eq = (1 + pos * mkt_ret).cumprod()
+            gross_ret = float((gross_eq.iloc[-1] - 1) * 100)
+            cost_drag = gross_ret - net_ret
+            exp_val = float(np.mean(trade_rets)) if trade_rets else 0.0
+            wr_dec = (len(wins) / len(trade_rets)) if trade_rets else 0.0
+            kelly_full = (wr_dec - (1 - wr_dec) / payoff) if payoff > 0 else 0.0
+            half_kelly = max(0.0, min(50.0, kelly_full * 50.0))
+            months_span = max(span_days / 30.44, 0.25)
+            trades_per_mo = len(trades_list) / months_span
+
+            if is_intraday:
+                hr_grp = tmp.groupby(tmp['dt'].dt.hour)['ret'].apply(lambda s: float(((1 + s).prod() - 1) * 100))
+                tb_obj = {"title": "Intraday Hour Performance", "labels": [f"{int(h):02d}:00" for h in hr_grp.index], "vals": [round(float(v), 2) for v in hr_grp.values]}
+            else:
+                dow_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                dw_grp = tmp.groupby(tmp['dt'].dt.dayofweek)['ret'].apply(lambda s: float(((1 + s).prod() - 1) * 100))
+                tb_obj = {"title": "Day-of-Week Performance", "labels": [dow_names[int(d)] for d in dw_grp.index], "vals": [round(float(v), 2) for v in dw_grp.values]}
+
+            # 5. Automated Actionable Insights
+            insights = []
+            if len(trades_list) == 0:
+                insights.append({"level": "warn", "text": "No round-trip trades triggered. Relax entry thresholds or check if your indicators have enough warmup bars."})
+            else:
+                if best_reg["ret"] > 0 and worst_reg["ret"] < 0:
+                    insights.append({"level": "good", "text": f"Regime Edge: Strategy performs best in {best_reg['name']} markets ({best_reg['ret']:+.2f}%, {best_reg['win_rate']:.0f}% win rate) but loses in {worst_reg['name']} ({worst_reg['ret']:+.2f}%). Adding a trend/ADX filter could cut {worst_reg['name']} losses."})
+                if cost_drag > 1.5 and (gross_ret <= 0 or cost_drag > abs(gross_ret) * 0.25):
+                    insights.append({"level": "bad", "text": f"High Friction / Overtrading: Estimated brokerage & slippage ate {cost_drag:.2f}% (Gross {gross_ret:+.2f}% → Net {net_ret:+.2f}%). Consider wider filters or fewer signals."})
+                if avg_wh > 0 and avg_lh > 0:
+                    if avg_wh >= avg_lh:
+                        insights.append({"level": "good", "text": f"Healthy Trade Asymmetry: Winners are held longer ({avg_wh} bars) than losers ({avg_lh} bars), letting trends run while cutting bad entries."})
+                    else:
+                        insights.append({"level": "warn", "text": f"Hold-Time Warning: Losing trades are held longer ({avg_lh} bars) than winners ({avg_wh} bars). Adding a tighter Stop-Loss or trailing exit may improve expectancy."})
+                if len(wins) > 0 and net_ret > 0 and max(wins) > sum(wins) * 0.45 and len(trades_list) >= 5:
+                    insights.append({"level": "warn", "text": f"Concentration Risk: Your single best trade ({max(wins):+.2f}%) accounts for over 45% of all gross winning PnL. Test across another symbol or date range to verify repeatability."})
+                if abs(max_dd) > 15:
+                    insights.append({"level": "bad", "text": f"Deep Drawdown ({max_dd:.2f}% over {dd_dur} bars): Consider volatility-based position sizing or a daily/trailing risk cap."})
+                if not insights:
+                    insights.append({"level": "good", "text": f"Balanced Profile: {len(trades_list)} trades with {win_rate:.1f}% win rate, {pf:.2f} profit factor, and controlled {cost_drag:.2f}% transaction cost drag."})
+
+            result["advanced"] = {
+                "best_period": best_per,
+                "worst_period": worst_per,
+                "peak_rally": peak_rally,
+                "best_regime": {"name": best_reg["name"], "ret": f"{best_reg['ret']:+.2f}%", "trades": best_reg["trades"], "win_rate": f"{best_reg['win_rate']:.0f}%"},
+                "worst_regime": {"name": worst_reg["name"], "ret": f"{worst_reg['ret']:+.2f}%"},
+                "best_trade": best_trade_obj,
+                "worst_trade": worst_trade_obj,
+                "trade_stats": {"total": len(trades_list), "wins": len(wins), "losses": len(losses), "max_win_streak": max_ws, "max_loss_streak": max_ls, "avg_hold": avg_hold},
+                "regimes": regime_rows,
+                "diagnostics": {
+                    "gross_ret": f"{gross_ret:+.2f}%", "gross_ret_num": round(gross_ret, 3),
+                    "cost_drag": f"-{cost_drag:.2f}%",
+                    "expectancy": f"{exp_val:+.2f}% / trade", "exp_num": round(exp_val, 4),
+                    "half_kelly": f"{half_kelly:.1f}% capital" if half_kelly > 0 else "0% (negative edge)",
+                    "hold_cmp": f"{avg_wh}b win vs {avg_lh}b loss",
+                    "freq": f"{trades_per_mo:.1f} trades / month"
+                },
+                "time_breakdown": tb_obj,
+                "insights": insights
+            }
+            cols = [c for c in ["Close", "signal", "position"] if c in out.columns]
+            print(f"Period: {dates_full_all[0]} to {dates_full_all[-1]}")
+            print("\\nLast 5 rows:")
+            print(out[cols].tail(5).to_string())
+except Exception:
+    result["error"] = traceback.format_exc()
+finally:
+    sys.stdout, sys.stderr = old_out, old_err
+    result["stdout"] = buf.getvalue()
+
+json.dumps(result)
+`;
+
+  runBtn.onclick = async () => {
+    if (!pyTextarea.value.trim()) {
+      toast('Editor is empty. Paste code or click Sync Visual first.');
+      return;
+    }
+    runBtn.disabled = true;
+    try {
+      const py = await getPyodide();
+      setStatus('Executing backtest…', 'busy');
+      py.globals.set('USER_CODE', pyTextarea.value);
+      py.globals.set('CSV_TEXT', uploadedCsvText);
+      const raw = await py.runPythonAsync(HARNESS_PY);
+      const res = JSON.parse(raw);
+
+      if (res.error) {
+        consoleEl.textContent = (res.stdout ? res.stdout + '\n' : '') + res.error;
+        kpisEl.hidden = true;
+        bannerEl.hidden = true;
+        setStatus('Execution error — see Console tab', 'err');
+        byId('qVizTabs').querySelector('[data-vtab="console"]').click();
+      } else {
+        lastResult = res;
+        consoleEl.textContent = res.stdout || '(Finished with no printed output)';
+        if (res.metrics) {
+          const m = res.metrics;
+          const isProfit = m.net_ret_num > 0;
+          const beatBench = m.alpha_num > 0;
+
+          byId('mRet').textContent = m.net_ret;
+          byId('mAlpha').textContent = `Alpha ${m.alpha}`;
+          byId('kRetBox').className = 'q-kpi ' + (isProfit ? 'pos' : 'neg');
+
+          byId('mBench').textContent = m.bench_ret;
+          byId('mCagr').textContent = `CAGR ${m.cagr}`;
+          byId('mDd').textContent = m.max_dd;
+          byId('mDdDur').textContent = `Longest ${m.dd_dur}`;
+          byId('mSharpe').textContent = m.sharpe;
+          byId('mSortino').textContent = `Sortino ${m.sortino}`;
+          byId('mCalmar').textContent = m.calmar;
+          byId('mVol').textContent = `Ann. Vol ${m.ann_vol}`;
+          byId('mWin').textContent = m.win_rate;
+          byId('mPf').textContent = `Profit Factor ${m.pf}`;
+          byId('kWinBox').className = 'q-kpi ' + (parseFloat(m.win_rate) >= 50 ? 'pos' : '');
+          byId('mPayoff').textContent = m.payoff;
+          byId('mAvgWL').textContent = m.avg_wl;
+          byId('mTrades').textContent = `${m.round_trips} trades`;
+          byId('mExp').textContent = `Exposure ${m.exposure} · ${m.signals}`;
+
+          bannerEl.className = 'q-banner ' + (isProfit ? 'profit' : 'loss');
+          byId('qVerdict').textContent = isProfit
+            ? (beatBench ? 'PROFITABLE · OUTPERFORMED' : 'PROFITABLE')
+            : 'DRAWDOWN / NEGATIVE';
+          byId('qVerdictText').textContent = isProfit
+            ? `Net ${m.net_ret} (${m.alpha} vs Buy & Hold) · Sharpe ${m.sharpe} · ${m.round_trips} trades`
+            : `Net ${m.net_ret} (${m.alpha} vs Buy & Hold) · Max DD ${m.max_dd}`;
+          byId('qDataMeta').textContent = `${uploadedCsvName || m.source} · ${m.date_range} · ${m.candles} bars`;
+
+          bannerEl.hidden = false;
+          kpisEl.hidden = false;
+          renderBlotter(res);
+          renderAdvanced(res);
+
+          if (activeVTab === 'console') {
+            byId('qVizTabs').querySelector('[data-vtab="equity"]').click();
+          } else {
+            renderAllCharts(res);
+          }
+        }
+        setStatus(uploadedCsvName ? `Done (${uploadedCsvName})` : 'Done (sample NIFTY 50)', 'ok');
+      }
+    } catch (err) {
+      consoleEl.textContent = String(err);
+      setStatus('Runtime failed to load', 'err');
+      byId('qVizTabs').querySelector('[data-vtab="console"]').click();
+    } finally {
+      runBtn.disabled = false;
+    }
+  };
+
+  // 7. Keep Visual Builder Hooks Intact
+  const prevDraw = draw;
+  draw = function() { prevDraw(); syncPython(false); };
+  const prevLink = link;
+  link = function(to, p) { prevLink(to, p); syncPython(false); };
+  const prevSetRules = setRules;
+  setRules = function(r) { prevSetRules(r); syncPython(false); };
+  const prevShowPage = showPage;
+  showPage = function(id) {
+    prevShowPage(id);
+    if (id === 'python') {
+      syncPython(false);
+      if (lastResult?.charts) setTimeout(() => renderAllCharts(lastResult), 30);
+    }
+  };
+
+  W.addEventListener('input', e => { if (e.target.matches('.nd input,.nd select')) syncPython(false); });
+  ['symbol', 'bench', 'market', 'timeframe', 'years', 'strategyName'].forEach(id => {
+    const el = byId(id);
+    if (el) { el.addEventListener('input', () => syncPython(false)); el.addEventListener('change', () => syncPython(false)); }
+  });
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-phase-tab="python"]')) setTimeout(() => syncPython(false), 0);
+  });
+
+  syncPython(true);
+})();
+</script>
+
 </body></html>
