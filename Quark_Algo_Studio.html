@@ -1842,6 +1842,57 @@ ${indicatorCode}
   window.addEventListener('resize', () => { if (lastResult?.charts) renderAllCharts(lastResult); });
 
   // 6. Pyodide Runtime & Full Institutional Quant Harness
+  const TEST_PY = `
+def _test(code):
+    import numpy as np, pandas as pd
+    rng = np.random.default_rng(7)
+    c = 1000 * np.exp(np.cumsum(rng.normal(0, 0.01, 400)))
+    o = np.r_[c[0], c[:-1]]
+    df = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.003, "Low": np.minimum(o, c) * 0.997, "Close": c, "Volume": rng.integers(1000, 9000, 400)})
+    ns = {"np": np, "pd": pd, "df": df.copy()}
+    try:
+        exec(code, ns)
+        fn = ns.get("generate_signals")
+        if not callable(fn):
+            return "FAIL: define a function named generate_signals(df)."
+        out = fn(df.copy())
+        if not isinstance(out, pd.DataFrame) or len(out) != len(df):
+            return "FAIL: return a DataFrame with the same number of rows as df."
+        col = "position" if "position" in out else "signal" if "signal" in out else None
+        if col is None:
+            return "FAIL: add a position or signal column."
+        lines = ["PASS: the code runs and returns a " + col + " column."]
+        short = fn(df.iloc[:300].copy())
+        same = np.allclose(out[col].iloc[:300].fillna(0).astype(float), short[col].fillna(0).astype(float))
+        lines.append("PASS: no lookahead found in this check." if same else "FAIL: earlier values change when later candles are added. The code may be using future data.")
+        n = int((out[col].fillna(0) != 0).sum())
+        lines.append("PASS: it takes positions or signals on the test data." if n else "WARNING: no signals on the test data. Your rules may be too strict.")
+        return "\\n".join(lines)
+    except Exception as e:
+        return "FAIL: " + type(e).__name__ + ": " + str(e)
+`;
+  const testRun = byId('pyRunBtn');
+  if (testRun) {
+    const btn = document.createElement('button'), report = document.createElement('pre');
+    btn.type = 'button'; btn.className = 'q-ibtn'; btn.textContent = 'Test code';
+    report.hidden = true; report.setAttribute('role', 'status');
+    report.style.cssText = 'white-space:pre-wrap;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px';
+    testRun.before(btn);
+    pyTextarea.closest('.field').after(report);
+    pyTextarea.addEventListener('input', () => { report.hidden = true; });
+    btn.onclick = async () => {
+      btn.disabled = true; report.hidden = false; report.textContent = 'Testing…';
+      try {
+        const py = await getPyodide();
+        py.globals.set('TEST_CODE', pyTextarea.value);
+        report.textContent = await py.runPythonAsync(TEST_PY + '\n_test(TEST_CODE)');
+      } catch (e) {
+        report.textContent = 'Could not load Python: ' + e.message;
+      }
+      btn.disabled = false;
+    };
+  }
+
   async function getPyodide() {
     if (pyodidePromise) return pyodidePromise;
     pyodidePromise = (async () => {
@@ -2243,6 +2294,9 @@ try:
                 "sig_view": {
                     "dates_short": dates_short_all[offset:], "dates_full": dates_full_all[offset:],
                     "close": [round(float(x), 2) for x in close_s.iloc[offset:].to_list()],
+                    "open": [round(float(x), 2) for x in out["Open"].iloc[offset:].to_list()],
+                    "high": [round(float(x), 2) for x in out["High"].iloc[offset:].to_list()],
+                    "low": [round(float(x), 2) for x in out["Low"].iloc[offset:].to_list()],
                     "pos": [int(x > 0) for x in pos.iloc[offset:].to_list()],
                     "buys": [int(i) for i in range(win_len) if sig_slice[i] == 1],
                     "sells": [int(i) for i in range(win_len) if sig_slice[i] == -1]
@@ -2433,7 +2487,7 @@ json.dumps(result)
   if (paperSec) {
     paperSec.innerHTML = `
       <div class="intro"><div><h2>Paper Trading Replay</h2></div></div>
-      <div class="q-help-note"><b>How Replay works:</b> Steps candle-by-candle through your latest backtest signal series with ₹1,00,000 virtual capital and a Kill Switch. No live broker orders are sent.</div>
+      <div class="q-help-note"><b>How Replay works:</b> Paper trading with simulated money. Orders fill at the next candle’s open with 0.05% slippage and 0.05% charges per side (assumed values). No broker orders are sent.</div>
       <div class="q-bt-bar">
         <div class="q-bt-fields">
           <button type="button" class="q-ibtn run" id="rpPlay">▶ Play / Pause</button>
@@ -2452,8 +2506,10 @@ json.dumps(result)
       </div>
       <div class="q-replay-grid">
         <div class="q-adv-box">
-          <h4>Live Replay Equity Curve <span>Simulated ₹1,00,000 account</span></h4>
-          <div class="q-chart-box"><canvas id="rpCanvas" height="250"></canvas></div>
+          <h4>Price <span>▲ buy, ▼ sell, last 80 candles</span></h4>
+          <div class="q-chart-box"><canvas id="rpPriceCv" height="320"></canvas></div>
+          <h4>Replay equity <span>Simulated ₹1,00,000 account</span></h4>
+          <div class="q-chart-box"><canvas id="rpCanvas" height="140"></canvas></div>
         </div>
         <div>
           <div class="q-replay-kpis">
@@ -2468,13 +2524,13 @@ json.dumps(result)
       </div>
     `;
 
-    let rpTimer = null, rpIdx = 1, rpCash = 100000, rpShares = 0, rpKilled = false, rpCurve = [100000];
+    let rpTimer = null, rpIdx = 1, rpCash = 100000, rpShares = 0, rpKilled = false, rpCurve = [100000], rpMarks = [];
     const getSeries = () => window.__quarkLastBt?.charts?.sig_view || null;
 
     const drawReplay = () => {
       const cv = byId('rpCanvas'); if (!cv) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = cv.parentElement.clientWidth || 600, h = 250;
+      const w = cv.parentElement.clientWidth || 600, h = 140;
       cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
       const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
@@ -2485,40 +2541,80 @@ json.dumps(result)
       ctx.beginPath(); rpCurve.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v))); ctx.stroke();
     };
 
-    const stepReplay = () => {
-      const s = getSeries();
-      if (!s || !s.close?.length) { toast('Run a backtest first to load candles.'); return; }
-      if (rpIdx >= s.close.length) { clearInterval(rpTimer); rpTimer = null; return; }
-      const p = s.close[rpIdx], wantLong = !rpKilled && s.pos[rpIdx] > 0;
-      const log = byId('rpLog');
-      if (wantLong && rpShares === 0) {
-        rpShares = Math.floor(rpCash / p);
-        if (rpShares > 0) { rpCash -= rpShares * p; log.insertAdjacentHTML('afterbegin', `<div>BUY ${rpShares} @ ${p.toFixed(2)} (${s.dates_short[rpIdx]})</div>`); }
-      } else if (!wantLong && rpShares > 0) {
-        rpCash += rpShares * p; log.insertAdjacentHTML('afterbegin', `<div>SELL ${rpShares} @ ${p.toFixed(2)} (${s.dates_short[rpIdx]})</div>`); rpShares = 0;
+    const SLIP = 0.0005, FEE = 0.0005;
+
+    const drawPrice = () => {
+      const cv = byId('rpPriceCv'), d = getSeries(); if (!cv) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.parentElement.clientWidth || 600, h = 320;
+      cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.fillStyle = '#09090b'; c.fillRect(0, 0, w, h);
+      if (!d?.open || rpIdx < 2) return;
+      const from = Math.max(0, rpIdx - 80);
+      const hi = Math.max(...d.high.slice(from, rpIdx)), lo = Math.min(...d.low.slice(from, rpIdx)), r = hi - lo || 1;
+      const step = (w - 60) / 80, x = i => (i - from + 0.5) * step, y = v => 20 + (hi - v) / r * (h - 40);
+      for (let i = from; i < rpIdx; i++) {
+        c.fillStyle = c.strokeStyle = d.close[i] >= d.open[i] ? '#4ade80' : '#f87171';
+        c.beginPath(); c.moveTo(x(i), y(d.high[i])); c.lineTo(x(i), y(d.low[i])); c.stroke();
+        c.fillRect(x(i) - step * 0.35, y(Math.max(d.open[i], d.close[i])), step * 0.7, Math.max(1, Math.abs(y(d.open[i]) - y(d.close[i]))));
       }
-      const eq = rpCash + rpShares * p;
-      rpCurve.push(eq);
-      const pnlPct = ((eq - 100000) / 100000) * 100;
+      c.fillStyle = '#d6b84f'; c.font = '13px sans-serif'; c.textAlign = 'center';
+      rpMarks.filter(m => m.i >= from).forEach(m => c.fillText(m.buy ? '▲' : '▼', x(m.i), m.buy ? y(d.low[m.i]) + 14 : y(d.high[m.i]) - 5));
+      c.textAlign = 'right'; c.fillStyle = '#9a9aa1'; c.font = '11px sans-serif';
+      c.fillText(hi.toFixed(2), w - 4, 20); c.fillText(lo.toFixed(2), w - 4, h - 16);
+      c.fillText(d.close[rpIdx - 1].toFixed(2), w - 4, y(d.close[rpIdx - 1]));
+    };
+
+    const order = (d, i, buy, base) => {
+      const price = base * (buy ? 1 + SLIP : 1 - SLIP);
+      const qty = buy ? Math.floor(rpCash / (price * (1 + FEE))) : rpShares;
+      if (qty <= 0) return;
+      const fee = qty * price * FEE;
+      rpCash += buy ? -(qty * price + fee) : qty * price - fee;
+      rpShares = buy ? qty : 0;
+      rpMarks.push({ i, buy });
+      byId('rpLog').insertAdjacentHTML('afterbegin', `<div>${buy ? 'BUY' : 'SELL'} ${qty} @ ${price.toFixed(2)}, charges ₹${fee.toFixed(0)} (${d.dates_full[i]})</div>`);
+    };
+
+    const show = (d, i) => {
+      const p = d.close[i], eq = rpCash + rpShares * p, pct = (eq - 100000) / 1000;
       byId('rpEq').textContent = '₹' + Math.round(eq).toLocaleString('en-IN');
-      byId('rpPnl').textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(2) + '%';
-      byId('rpPos').textContent = rpKilled ? 'KILLED' : (rpShares > 0 ? 'LONG' : 'FLAT');
+      byId('rpPnl').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+      byId('rpPos').textContent = rpKilled ? 'STOPPED' : (rpShares > 0 ? `LONG ${rpShares}` : 'FLAT');
       byId('rpPrice').textContent = 'Price ' + p.toFixed(2);
-      byId('rpBarInfo').textContent = `Bar ${rpIdx + 1} / ${s.close.length} · ${s.dates_short[rpIdx]}`;
-      rpIdx++;
-      drawReplay();
+      byId('rpBarInfo').textContent = `Bar ${i + 1} / ${d.close.length}, ${d.dates_full[i]}`;
+      drawReplay(); drawPrice();
+    };
+
+    const stepReplay = () => {
+      const d = getSeries();
+      if (!d?.open) { clearInterval(rpTimer); rpTimer = null; toast('Run a backtest first to load candles.'); return; }
+      if (rpIdx >= d.close.length) { clearInterval(rpTimer); rpTimer = null; return; }
+      // pos is already delayed one candle, so a change fills at this candle's open
+      const i = rpIdx++, long = !rpKilled && d.pos[i] > 0;
+      if (long !== rpShares > 0) order(d, i, long, d.open[i]);
+      rpCurve.push(rpCash + rpShares * d.close[i]);
+      show(d, i);
     };
 
     const resetReplay = () => {
-      clearInterval(rpTimer); rpTimer = null; rpIdx = 1; rpCash = 100000; rpShares = 0; rpKilled = false; rpCurve = [100000];
+      clearInterval(rpTimer); rpTimer = null; rpIdx = 1; rpCash = 100000; rpShares = 0; rpKilled = false; rpCurve = [100000]; rpMarks = [];
       byId('rpEq').textContent = '₹1,00,000'; byId('rpPnl').textContent = '+0.00%'; byId('rpPos').textContent = 'FLAT';
       byId('rpLog').innerHTML = '<div>Replay reset to ₹1,00,000.</div>';
-      drawReplay();
+      drawReplay(); drawPrice();
     };
 
     byId('rpStep').onclick = stepReplay;
     byId('rpReset').onclick = resetReplay;
-    byId('rpKill').onclick = () => { rpKilled = true; stepReplay(); toast('Kill switch engaged — position flattened.'); };
+    byId('rpKill').onclick = () => {
+      const d = getSeries(); rpKilled = true; clearInterval(rpTimer); rpTimer = null;
+      if (d?.open && rpIdx > 1) {
+        const i = rpIdx - 1;
+        if (rpShares > 0) order(d, i, false, d.close[i]);
+        rpCurve[rpCurve.length - 1] = rpCash; show(d, i);
+      }
+      toast('Kill switch on. Replay stopped.');
+    };
     byId('rpPlay').onclick = () => {
       if (rpTimer) { clearInterval(rpTimer); rpTimer = null; return; }
       const ms = Number(byId('rpSpeed').value || 420);
@@ -2529,4 +2625,89 @@ json.dumps(result)
 
 </script>
 
+<style>
+.q-mode-bar,#qGlossary,#qPlainGuide{display:none!important}
+.panel,.py-chart,.q-adv-box,.q-kpi{border-radius:12px;background-image:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 64px);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.28)}
+.btn,.q-ibtn{border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.btn.primary,.q-ibtn.run,.nav button.active{background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0))}
+.btn:hover,.q-ibtn:hover{filter:brightness(1.12)}
+.panel{padding:20px}
+:root[data-theme=light] :is(.panel,.py-chart,.q-adv-box,.q-kpi){box-shadow:0 4px 16px rgba(0,0,0,.07)}
+#t2c{margin:0 0 14px}#t2c label{display:block;font-weight:600;margin-bottom:6px}
+#t2c textarea{height:76px;min-height:0;white-space:pre-wrap;font:14px/1.5 inherit;padding:10px}
+#t2c div{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+</style>
+<script>
+(function(){
+  const py = document.getElementById('python'), editor = py && py.querySelector('textarea');
+  if (!editor) return;
+  document.getElementById('qAnalytics')?.classList.remove('q-simple-hide');
+  const box = document.createElement('section');
+  box.id = 't2c';
+  box.innerHTML = '<label for="t2cIn">Describe your strategy</label><textarea id="t2cIn" placeholder="buy when ema 9 crosses above ema 21 and rsi 14 above 50, sell when price below sma 50"></textarea><div><button type="button" class="btn primary" id="t2cGo">Create code</button><span id="t2cMsg" role="status">Understands price, SMA, EMA, RSI and numbers with: above, below, crosses above, crosses below, and, or.</span></div>';
+  editor.closest('.field').before(box);
+
+  function term(t) {
+    t = t.trim();
+    let m;
+    if (/^(price|close)$/.test(t)) return 'df["Close"]';
+    if (/^\d+(\.\d+)?$/.test(t)) return t;
+    if ((m = t.match(/^(sma|ema|rsi)\s*\(?\s*([1-9]\d*)\s*\)?$/))) return `${m[1]}(${m[2]})`;
+    throw new Error(`I don't understand "${t}".`);
+  }
+  function condition(text) {
+    if (/\band\b/.test(text) && /\bor\b/.test(text)) throw new Error('Use either "and" or "or" in one rule, not both.');
+    const op = /\bor\b/.test(text) ? ' | ' : ' & ';
+    return text.split(/\b(?:and|or)\b/).map(part => {
+      const m = part.trim().match(/^(.+?)\s+(?:is\s+)?(crosses above|crosses below|above|below)\s+(.+)$/);
+      if (!m) throw new Error(`I don't understand "${part.trim()}".`);
+      const a = term(m[1]), b = term(m[3]), up = m[2].endsWith('above');
+      if (!m[2].startsWith('crosses')) return `(${a} ${up ? '>' : '<'} ${b})`;
+      const prev = x => /^[\d.]+$/.test(x) ? x : `${x}.shift(1)`;
+      return `((${a} ${up ? '>' : '<'} ${b}) & (${prev(a)} ${up ? '<=' : '>='} ${prev(b)}))`;
+    }).join(op);
+  }
+
+  document.getElementById('t2cGo').onclick = () => {
+    const msg = document.getElementById('t2cMsg');
+    try {
+      const text = document.getElementById('t2cIn').value.toLowerCase().trim().replace(/\.$/, '');
+      const m = text.match(/^buy (?:when|if) (.+?)[,;.]?\s+(?:and )?(?:sell|exit) (?:when|if) (.+)$/);
+      if (!m) throw new Error('Write it as: buy when ..., sell when ...');
+      editor.value = `import numpy as np
+import pandas as pd
+
+def generate_signals(df):
+    df = df.copy()
+
+    def sma(n):
+        return df["Close"].rolling(n).mean()
+
+    def ema(n):
+        return df["Close"].ewm(span=n, adjust=False).mean()
+
+    def rsi(n):
+        change = df["Close"].diff()
+        up = change.clip(lower=0).ewm(alpha=1/n, adjust=False, min_periods=n).mean()
+        down = (-change.clip(upper=0)).ewm(alpha=1/n, adjust=False, min_periods=n).mean()
+        return 100 - 100 / (1 + up / down)
+
+    buy = ${condition(m[1])}
+    sell = ${condition(m[2])}
+
+    df["signal"] = 0
+    df.loc[buy, "signal"] = 1
+    df.loc[sell, "signal"] = -1
+    state = df["signal"].replace(0, np.nan).ffill().fillna(0).clip(lower=0)
+    df["position"] = state.shift(1).fillna(0)  # act on the next candle
+    return df
+`;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      msg.textContent = 'Code created. Check the rules, then click Run Python.';
+    } catch (e) {
+      msg.textContent = e.message + ' Your code was not changed.';
+    }
+  };
+})();
+</script>
 </body></html>
