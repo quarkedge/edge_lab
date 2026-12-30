@@ -420,110 +420,162 @@ async function start(){
 </script>
 
 <style>
-/* Quark Visual Builder Pro layer */
-.builder-tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.builder-tools .btn{padding:7px 11px;font-size:12px}
-.builder-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}
-.builder-main{min-width:0}.inspector{position:sticky;top:76px;min-height:220px}
-.inspector h3,.bottom-workbench h3{margin:0 0 10px;font-size:14px}
-.inspector .muted,.bottom-workbench .muted{color:var(--muted);font-size:12px}
-.inspector .field{margin:10px 0}.inspector input,.inspector select{width:100%}
-.node-search{width:100%;margin:5px 0 9px}.library-group{margin:10px 0}.library-group strong{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;margin-bottom:5px}
-.library-items{display:flex;flex-wrap:wrap;gap:5px}.library-items button{border:1px solid var(--line);background:var(--raise);color:var(--text);border-radius:6px;padding:5px 8px;font-size:11px}
-.library-items button:hover,.builder-tools button:hover{border-color:var(--gold);color:var(--gold)}
-.nd.selected{outline:2px solid var(--gold);box-shadow:0 0 0 4px #d6b84f20}
-.bottom-workbench{margin-top:14px}.work-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px}.work-tabs button{background:var(--raise);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:12px}.work-tabs button.active{color:var(--gold);border-color:var(--gold)}
-.work-content{padding:13px 2px;min-height:100px}.work-content pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090909;border:1px solid var(--line);padding:12px;border-radius:8px;color:#d7d7d7;font:12px/1.6 ui-monospace,monospace}
-.validation-item{padding:7px 9px;border:1px solid var(--line);border-radius:7px;margin:6px 0;font-size:12px}
-.nd .node-subtitle{font-size:10px;color:#d2d2d2;padding:2px 10px 0}
-@media(max-width:900px){.builder-layout{grid-template-columns:1fr}.inspector{position:static}.builder-tools{position:relative}.view{height:460px}}
+/* Phase 1 — functional Visual Builder workspace */
+.phase1-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.phase1-toolbar button{font-size:12px;padding:7px 10px}
+.phase1-layout{display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:12px;align-items:start}
+.phase1-side{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto}
+.phase1-side h3{font-size:13px;margin:0 0 9px}
+.phase1-side input{width:100%;margin-bottom:8px}
+.phase1-cats{margin:11px 0}.phase1-cats b{display:block;font-size:10px;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.phase1-cats button{font-size:11px;padding:5px 7px;margin:0 4px 5px 0;background:var(--raise);border:1px solid var(--line);border-radius:6px;color:var(--text)}
+.phase1-cats button:hover{border-color:var(--gold);color:var(--gold)}
+.nd.focused{outline:2px solid var(--gold);box-shadow:0 0 0 4px #d6b84f20}
+.phase1-inspector label{display:block;margin:9px 0;color:var(--muted);font-size:11px}
+.phase1-inspector input,.phase1-inspector select{display:block;width:100%;margin-top:4px}
+.phase1-workbench{margin-top:14px}.phase1-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px}
+.phase1-tabs button{background:var(--raise);border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:7px 10px;font-size:12px}
+.phase1-tabs button.active{color:var(--gold);border-color:var(--gold)}
+.phase1-output{padding:12px 0;min-height:75px}.phase1-output pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090909;border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.6 ui-monospace,monospace}
+.phase1-msg{padding:8px 10px;border:1px solid var(--line);border-radius:7px;margin:6px 0;font-size:12px}
+@media(max-width:850px){.phase1-layout{grid-template-columns:1fr}.phase1-side{position:static;max-height:none}}
 </style>
 <script>
 (function(){
-  const $=id=>document.getElementById(id);
-  // Extend the native node engine; these remain draft logic nodes, not live market feeds.
-  const num=(k,d)=>[k,d],sel=(k,...o)=>[k,o[0],o];
-  Object.assign(T,{
-    SMA:{f:[num('period',20)],t:v=>`SMA(${v.period})`},
-    VWAP:{f:[],t:()=>`VWAP`},
-    Bollinger:{f:[num('period',20),num('deviation',2)],t:v=>`Close relative to Bollinger Bands(${v.period}, ${v.deviation})`},
-    ATR:{f:[num('period',14)],t:v=>`ATR(${v.period})`},
-    ADX:{f:[num('period',14),num('minimum',20)],t:v=>`ADX(${v.period}) above ${v.minimum}`},
-    Supertrend:{f:[num('period',10),num('multiplier',3)],t:v=>`Supertrend(${v.period}, ${v.multiplier}) trend is bullish`},
-    Stochastic:{f:[num('period',14),num('level',20),sel('condition','below','above')],t:v=>`Stochastic(${v.period}) ${v.condition} ${v.level}`},
-    OBV:{f:[sel('direction','rising','falling')],t:v=>`OBV is ${v.direction}`},
-    Close:{f:[],t:()=>`Close price`},Volume:{f:[],t:()=>`Volume`},
-    Greater:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} > ${b}`},
-    Less:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} < ${b}`},
-    CrossAbove:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} crosses above ${b}`},
-    CrossBelow:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} crosses below ${b}`},
-    NOT:{c:'logic',i:1,f:[],t:(v,a)=>`NOT (${a})`},
-    StopLoss:{c:'sell',i:1,end:1,f:[num('stop %',1)],t:v=>`Stop loss ${v['stop %']}%`},
-    Target:{c:'sell',i:1,end:1,f:[num('target %',2)],t:v=>`Profit target ${v['target %']}%`},
-    TrailingStop:{c:'sell',i:1,end:1,f:[num('trail %',1)],t:v=>`Trailing stop ${v['trail %']}%`},
-    PositionSize:{f:[sel('method','Fixed quantity','Capital %','Risk based'),num('value',1)],t:v=>`Position size: ${v.method} (${v.value})`},
-    MaxTrades:{f:[num('trades',3)],t:v=>`Maximum ${v.trades} trades per day`},
-    Short:{c:'sell',i:1,end:1,f:order('Enter short'),t:v=>`Enter short ${v.percent}%`},
-    Cover:{c:'buy',i:1,end:1,f:order('Exit short'),t:v=>`Exit short ${v.percent}%`}
-  });
-  let selected=null,undoStack=[],redoStack=[],activeTab='preview';
-  const snapshot=()=>JSON.stringify(G);
-  function pushHistory(){undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack=[]}
-  function restore(s){G=JSON.parse(s);selected=null;draw()}
-  const oldLink=link;
-  link=function(to,p){if(from)pushHistory();oldLink(to,p)};
-  const oldDraw=draw;
-  draw=function(){oldDraw();W.querySelectorAll('.nd').forEach(el=>{el.classList.toggle('selected',el.dataset.id===selected);el.onclick=e=>{if(e.target.closest('button,input,select'))return;selected=el.dataset.id;draw()}});renderInspector();renderWorkbench()};
-  const groups={
-    'Indicators':['EMA','SMA','RSI','MACD','VWAP','Bollinger','ATR','ADX','Supertrend','Stochastic','OBV'],
-    'Market data':['Close','Volume'],
-    'Logic':['AND','OR','NOT','Greater','Less','CrossAbove','CrossBelow','Sequence','Wait'],
-    'Risk management':['Risk','StopLoss','Target','TrailingStop','PositionSize','MaxTrades'],
-    'Execution':['Buy','Sell','Short','Cover']
-  };
-  const tools=document.createElement('div');tools.className='builder-tools';
-  tools.innerHTML='<button class="btn" id="qUndo">↶ Undo</button><button class="btn" id="qRedo">↷ Redo</button><button class="btn" id="qDuplicate">Duplicate</button><button class="btn" id="qDelete">Delete selected</button><button class="btn" id="qArrange">Auto arrange</button><button class="btn" id="qFit">Fit to screen</button><button class="btn" id="qClear">Clear canvas</button>';
-  const builder=$('builder'),wrap=builder.querySelector('.wrapc');
-  builder.querySelector('.tb').after(tools);
-  const layout=document.createElement('div');layout.className='builder-layout';
-  const main=document.createElement('div');main.className='builder-main';
-  const inspector=document.createElement('aside');inspector.className='panel inspector';inspector.innerHTML='<h3>Node library</h3><input class="node-search" id="nodeSearch" placeholder="Search nodes…"><div id="nodeLibrary"></div><hr style="border-color:var(--line);margin:14px 0"><div id="nodeInspector"><div class="muted">Select a node to inspect its settings.</div></div>';
-  // Keep original canvas and its controls in the main column.
-  wrap.parentNode.insertBefore(layout,wrap);main.appendChild(wrap);layout.append(main,inspector);
-  const work=document.createElement('section');work.className='panel bottom-workbench';work.innerHTML='<h3>Strategy workbench</h3><div class="work-tabs"><button data-tab="preview" class="active">Strategy preview</button><button data-tab="validation">Validation</button><button data-tab="python">Generated Python</button><button data-tab="logs">Logs</button></div><div class="work-content" id="workContent"></div>';
-  layout.after(work);
-  function addNode(type){pushHistory();const v=wrap.querySelector('.view'),off=G.nodes.length%7*25;G.nodes.push(node(type,v.scrollLeft/zoom+240+off,v.scrollTop/zoom+80+off));selected=G.nodes[G.nodes.length-1].id;menu.hidden=true;draw()}
-  function renderLibrary(filter=''){const root=$('nodeLibrary');root.innerHTML='';Object.entries(groups).forEach(([name,items])=>{const matches=items.filter(k=>k.toLowerCase().includes(filter.toLowerCase()));if(!matches.length)return;const g=document.createElement('div');g.className='library-group';g.innerHTML='<strong>'+name+'</strong><div class="library-items"></div>';matches.forEach(k=>{const b=document.createElement('button');b.textContent='+ '+k;b.onclick=()=>addNode(k);g.lastChild.append(b)});root.append(g)})}
-  $('nodeSearch').oninput=e=>renderLibrary(e.target.value);renderLibrary();
-  function renderInspector(){const root=$('nodeInspector'),n=G.nodes.find(x=>x.id===selected);if(!n){root.innerHTML='<div class="muted">Select a node on the canvas to inspect its settings.</div>';return}const def=T[n.type];root.innerHTML='<h3>'+n.type+' settings</h3><div class="muted">Configure this node. Changes are saved with the strategy draft.</div>';def.f.forEach(([k,,opts])=>{const box=document.createElement('div');box.className='field';const lab=document.createElement('label');lab.textContent=k;const c=document.createElement(opts?'select':'input');if(opts)opts.forEach(o=>c.add(new Option(o)));else c.type='number';c.value=n.v[k];c.onfocus=()=>pushHistory();c.onchange=()=>{n.v[k]=c.value;draw()};lab.append(c);box.append(lab);root.append(box)});const del=document.createElement('button');del.className='btn';del.textContent='Delete node';del.onclick=()=>deleteSelected();root.append(del)}
-  function deleteSelected(){if(!selected)return;pushHistory();G.nodes=G.nodes.filter(n=>n.id!==selected);G.wires=G.wires.filter(w=>w.a!==selected&&w.b!==selected);selected=null;draw()}
-  function renderWorkbench(){const out=$('workContent');if(!out)return;const acts=G.nodes.filter(n=>['Buy','Sell','Short','Cover','StopLoss','Target','TrailingStop'].includes(n.type));let lines=[];try{acts.forEach(a=>{const w=G.wires.find(x=>x.b===a.id);if(!w)throw a.type+' node has no connected condition.';lines.push(`${a.type}: ${expr(w.a)}`)});if(!acts.length)lines.push('Add execution nodes and connect their input conditions to preview the strategy.');}catch(e){lines.push('Needs attention: '+e)}
-    if(activeTab==='preview')out.innerHTML='<div class="muted">Readable strategy logic · draft only</div><pre>'+esc(lines.join('\n'))+'</pre><div class="muted">Symbol: '+esc($('symbol').value||'Not set')+' · Interval: '+esc($('timeframe').value)+'</div>';
-    if(activeTab==='validation'){const issues=[];if(!G.nodes.some(n=>n.type==='Buy'||n.type==='Short'))issues.push('Add at least one Buy or Short execution node.');G.nodes.forEach(n=>{for(let p=0;p<(T[n.type].i||0);p++)if(!G.wires.some(w=>w.b===n.id&&w.p===p))issues.push(n.type+' is missing input '+(p+1)+'.')});if(!G.nodes.some(n=>['Sell','Cover','StopLoss','Target','TrailingStop'].includes(n.type)))issues.push('Consider adding an exit or risk-control node.');out.innerHTML=issues.length?issues.map(x=>'<div class="validation-item">⚠ '+esc(x)+'</div>').join(''):'<div class="validation-item">✓ Structural checks passed. This is not a profitability check or a backtest.</div>'}
-    if(activeTab==='python'){let code='# Quark Algo Studio — generated strategy outline\\n# Draft conversion only. Requires a server-side engine and market data.\\n\\ndef generate_signals(data):\\n    signals = []\\n';acts.forEach(a=>{const w=G.wires.find(x=>x.b===a.id);if(w){try{code+='    # '+a.type+' when '+expr(w.a)+'\\n'}catch(e){}}});code+='    return signals\\n';out.innerHTML='<pre>'+esc(code)+'</pre><button class="btn" id="copyGenerated">Copy Python</button>';setTimeout(()=>{const b=$('copyGenerated');if(b)b.onclick=()=>{navigator.clipboard?.writeText(code);say('Generated Python outline copied when clipboard permission is available.')}},0)}
-    if(activeTab==='logs')out.innerHTML='<div class="muted">Workspace events</div><div class="validation-item">Canvas nodes: '+G.nodes.length+'</div><div class="validation-item">Connections: '+G.wires.length+'</div><div class="validation-item">Execution: disabled in this front-end preview</div>';
-  }
-  work.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;work.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderWorkbench()});
-  $('qUndo').onclick=()=>{if(!undoStack.length)return say('Nothing to undo.');redoStack.push(snapshot());restore(undoStack.pop())};
-  $('qRedo').onclick=()=>{if(!redoStack.length)return say('Nothing to redo.');undoStack.push(snapshot());restore(redoStack.pop())};
-  $('qDuplicate').onclick=()=>{const n=G.nodes.find(x=>x.id===selected);if(!n)return;pushHistory();const c=JSON.parse(JSON.stringify(n));c.id=Math.random().toString(36).slice(2,9);c.x+=35;c.y+=35;G.nodes.push(c);selected=c.id;draw()};
-  $('qDelete').onclick=deleteSelected;
-  $('qClear').onclick=()=>{if(!G.nodes.length)return;if(!confirm('Clear all nodes and connections?'))return;pushHistory();G={nodes:[],wires:[]};selected=null;draw()};
-  $('qArrange').onclick=()=>{if(!G.nodes.length)return;pushHistory();const incoming=id=>G.wires.filter(w=>w.b===id).length;const levels={};G.nodes.forEach(n=>levels[n.id]=incoming(n.id));G.nodes.sort((a,b)=>levels[a.id]-levels[b.id]);G.nodes.forEach((n,i)=>{n.x=40+(levels[n.id]%4)*310;n.y=65+i*125});draw();say('Nodes arranged by connection depth. Fine-tune positions as needed.')};
-  $('qFit').onclick=()=>{zoom=.7;W.style.transform='scale(.7)';sizer.style.cssText='width:1050px;height:504px;overflow:hidden';wrap.querySelector('.view').scrollTo(0,0)};
-  // Snapshot before canvas changes and edits.
-  W.addEventListener('pointerdown',e=>{if(e.target.closest('.nd header'))pushHistory()});
-  W.addEventListener('click',e=>{const nd=e.target.closest('.nd');if(nd&&!e.target.closest('button,input,select')){selected=nd.dataset.id;draw()}});
-  W.addEventListener('change',e=>{if(e.target.matches('.nd input,.nd select')){const nd=e.target.closest('.nd');if(nd){const n=G.nodes.find(x=>x.id===nd.dataset.id),idx=[...nd.querySelectorAll('label')].indexOf(e.target.parentElement);if(n&&idx>=0)n.v[T[n.type].f[idx][0]]=e.target.value;renderWorkbench()}}});
-  // Add history to legacy add menu and wire deletion.
-  const legacyAdd=$('addn').onclick;$('addn').onclick=()=>{legacyAdd();menu.querySelectorAll('button').forEach(b=>{if(!b.dataset.hist){b.dataset.hist='1';b.onclick=()=>addNode(b.textContent)}})};
-  // Keep workbench current as market inputs change.
-  ['symbol','timeframe','bench','years'].forEach(id=>$(id).addEventListener('input',renderWorkbench));
-  const oldCheck=$('check').onclick;$('check').onclick=()=>{oldCheck();activeTab='validation';work.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='validation'));renderWorkbench()};
-  // Existing draft sample remains intact; refresh enhanced panels after it is created.
-  const oldSet=setRules;setRules=function(r){oldSet(r);selected=null;renderInspector();renderWorkbench()};
-  renderInspector();renderWorkbench();
+'use strict';
+const byId=id=>document.getElementById(id), say1=m=>{const el=byId('words');if(el)el.textContent=m};
+const escape1=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Extend the existing visual node vocabulary. These are strategy definitions, not live data connections.
+const n1=(k,d)=>[k,d],s1=(k,...v)=>[k,v[0],v];
+Object.assign(T,{
+ SMA:{f:[n1('period',20)],t:v=>`SMA(${v.period})`},
+ VWAP:{f:[],t:()=>`VWAP`},
+ Bollinger:{f:[n1('period',20),n1('deviation',2)],t:v=>`Bollinger Bands(${v.period}, ${v.deviation})`},
+ ATR:{f:[n1('period',14)],t:v=>`ATR(${v.period})`},
+ ADX:{f:[n1('period',14),n1('minimum',20)],t:v=>`ADX(${v.period}) > ${v.minimum}`},
+ Supertrend:{f:[n1('period',10),n1('multiplier',3)],t:v=>`Supertrend(${v.period}, ${v.multiplier}) bullish`},
+ Stochastic:{f:[n1('period',14),s1('condition','below','above'),n1('level',20)],t:v=>`Stochastic(${v.period}) ${v.condition} ${v.level}`},
+ Close:{f:[],t:()=>`Close`},Volume:{f:[],t:()=>`Volume`},
+ Greater:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} > ${b}`},
+ Less:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} < ${b}`},
+ CrossAbove:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} crosses above ${b}`},
+ CrossBelow:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} crosses below ${b}`},
+ NOT:{c:'logic',i:1,f:[],t:(v,a)=>`NOT (${a})`},
+ StopLoss:{c:'sell',end:1,f:[n1('stop %',1)]},
+ Target:{c:'sell',end:1,f:[n1('target %',2)]},
+ TrailingStop:{c:'sell',end:1,f:[n1('trail %',1)]},
+ PositionSize:{f:[s1('method','Fixed quantity','Capital %','Risk based'),n1('value',1)],t:v=>`Position size ${v.method}: ${v.value}`},
+ MaxTrades:{f:[n1('trades',3)],t:v=>`Maximum ${v.trades} trades per day`}
+});
+const categories={
+ 'Indicators':['EMA','SMA','RSI','MACD','VWAP','Bollinger','ATR','ADX','Supertrend','Stochastic'],
+ 'Market data':['Close','Volume'],
+ 'Logic':['AND','OR','NOT','Greater','Less','CrossAbove','CrossBelow','Sequence','Wait'],
+ 'Risk management':['Risk','StopLoss','Target','TrailingStop','PositionSize','MaxTrades'],
+ 'Orders':['Buy','Sell']
+};
+let selectedNode=null,undo=[],redo=[],tab='preview',lastLog='Builder initialized.';
+const clone=()=>JSON.parse(JSON.stringify(G));
+const record=()=>{undo.push(JSON.stringify(G));if(undo.length>80)undo.shift();redo=[]};
+const redraw=()=>{draw();renderInspector();renderOutput()};
+const originalSetRules=setRules;
+setRules=function(r){originalSetRules(r||{nodes:[],wires:[]});selectedNode=null;renderInspector();renderOutput()};
+function restore(raw){G=JSON.parse(raw);selectedNode=null;redraw()}
+function safeType(type){return Object.prototype.hasOwnProperty.call(T,type)}
+function add(type){if(!safeType(type))return;record();const view=byId('builder').querySelector('.view');const k=G.nodes.length%6*28;G.nodes.push(node(type,view.scrollLeft/zoom+220+k,view.scrollTop/zoom+55+k));selectedNode=G.nodes.at(-1).id;lastLog='Added '+type+' node.';redraw()}
+function removeSelected(){if(!selectedNode){say1('Select a node first.');return}record();G.nodes=G.nodes.filter(n=>n.id!==selectedNode);G.wires=G.wires.filter(w=>w.a!==selectedNode&&w.b!==selectedNode);selectedNode=null;lastLog='Deleted selected node.';redraw()}
+function renderInspector(){
+ const host=byId('phase1Inspector');if(!host)return;const n=G.nodes.find(x=>x.id===selectedNode);
+ if(!n){host.innerHTML='<p class="muted">Select a node on the canvas to edit its parameters. You can also edit values directly inside each node.</p>';return}
+ const def=T[n.type];host.innerHTML='<h3>'+escape1(n.type)+' settings</h3><p class="muted">Changes are part of this strategy draft.</p>';
+ def.f.forEach(([key,,opts])=>{const label=document.createElement('label');label.textContent=key;const input=document.createElement(opts?'select':'input');if(opts)opts.forEach(v=>input.add(new Option(v)));else{input.type='number';input.step='any'}input.value=n.v[key]??'';input.onfocus=record;input.onchange=()=>{n.v[key]=input.value;lastLog='Updated '+n.type+'.'+key;redraw()};label.append(input);host.append(label)});
+ const del=document.createElement('button');del.className='btn';del.textContent='Delete node';del.onclick=removeSelected;host.append(del);
+}
+function graphIssues(){
+ const issues=[],ids=new Set(G.nodes.map(n=>n.id));
+ G.nodes.forEach(n=>{
+  if(!safeType(n.type)){issues.push('Unknown node type: '+n.type);return}
+  const def=T[n.type];
+  for(let p=0;p<(def.i||0);p++)if(!G.wires.some(w=>w.b===n.id&&w.p===p))issues.push(n.type+' is missing input '+(p+1)+'.');
+  def.f.forEach(([k,,opts])=>{const v=n.v?.[k];if(v===''||v===undefined||v===null)issues.push(n.type+' needs a value for '+k+'.');if(!opts&&v!==undefined&&(!Number.isFinite(Number(v))||Number(v)<=0)&&/period|fast|slow|signal|stop|target|trades|level|percent|value/i.test(k))issues.push(n.type+' has an invalid '+k+'.')});
+ });
+ G.wires.forEach(w=>{if(!ids.has(w.a)||!ids.has(w.b))issues.push('A connection points to a missing node.');if(w.a===w.b)issues.push('A node cannot connect to itself.')});
+ if(!G.nodes.some(n=>n.type==='Buy'))issues.push('Add a Buy node to define a long entry.');
+ const actions=G.nodes.filter(n=>['Buy','Sell'].includes(n.type));
+ actions.forEach(a=>{if(!G.wires.some(w=>w.b===a.id&&w.p===0))issues.push(a.type+' has no connected condition.')});
+ // Cycle detection on the directed node graph.
+ const visiting=new Set(),visited=new Set();
+ function visit(id){if(visiting.has(id))return true;if(visited.has(id))return false;visiting.add(id);for(const w of G.wires.filter(x=>x.b===id))if(visit(w.a))return true;visiting.delete(id);visited.add(id);return false}
+ G.nodes.forEach(n=>{if(visit(n.id))issues.push('A circular dependency was detected.');});
+ return [...new Set(issues)];
+}
+function describeAction(a){const w=G.wires.find(x=>x.b===a.id&&x.p===0);if(!w)return a.type+': missing condition';try{return a.type+' when '+expr(w.a)}catch(e){return a.type+': '+String(e)}}
+function generatedOutline(){
+ const rows=['# Quark Algo Studio — generated strategy outline','# Draft representation only; no market-data or execution engine is connected.','',`SYMBOL = ${JSON.stringify(byId('symbol').value||'')}`,`TIMEFRAME = ${JSON.stringify(byId('timeframe').value)}`,'','def generate_signals(data):','    """Translate the validated visual graph in a server-side strategy engine."""','    signals = []'];
+ G.nodes.filter(n=>['Buy','Sell'].includes(n.type)).forEach(a=>rows.push('    # '+describeAction(a)));
+ rows.push('    return signals');return rows.join('\n');
+}
+function renderOutput(){
+ const out=byId('phase1Output');if(!out)return;
+ if(tab==='preview'){const acts=G.nodes.filter(n=>['Buy','Sell'].includes(n.type));out.innerHTML='<p class="muted">Readable logic generated from your current connections. Draft only — it does not place trades.</p><pre>'+escape1(acts.length?acts.map(describeAction).join('\n'):'Add and connect Buy/Sell nodes to see your strategy logic.')+'</pre><p class="muted">Nodes: '+G.nodes.length+' · Connections: '+G.wires.length+'</p>'}
+ if(tab==='validation'){const issues=graphIssues();out.innerHTML=issues.length?issues.map(x=>'<div class="phase1-msg">⚠ '+escape1(x)+'</div>').join(''):'<div class="phase1-msg">✓ Graph structure passed the current checks. This does not validate profitability, market data or execution safety.</div>'}
+ if(tab==='python'){out.innerHTML='<pre>'+escape1(generatedOutline())+'</pre><button class="btn" id="phase1Copy">Copy generated outline</button>';byId('phase1Copy').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(generatedOutline()).then(()=>toast('Python outline copied.')).catch(()=>toast('Clipboard permission unavailable.'));else toast('Clipboard is unavailable in this browser.')}}
+ if(tab==='logs')out.innerHTML='<div class="phase1-msg">'+escape1(lastLog)+'</div><div class="phase1-msg">Nodes: '+G.nodes.length+' · Connections: '+G.wires.length+'</div><div class="phase1-msg">Execution status: disabled — no backtesting or broker orders are run here.</div>';
+}
+function arrange(){if(!G.nodes.length)return;record();const indegree=new Map(G.nodes.map(n=>[n.id,0]));G.wires.forEach(w=>indegree.set(w.b,(indegree.get(w.b)||0)+1));const levels=new Map(G.nodes.map(n=>[n.id,0]));for(let pass=0;pass<G.nodes.length;pass++){let changed=false;G.wires.forEach(w=>{const next=Math.max(levels.get(w.b)||0,(levels.get(w.a)||0)+1);if(next!==(levels.get(w.b)||0)){levels.set(w.b,next);changed=true}});if(!changed)break}const buckets={};G.nodes.forEach(n=>(buckets[levels.get(n.id)||0]??=[]).push(n));Object.entries(buckets).forEach(([level,items])=>items.forEach((n,i)=>{n.x=45+Number(level)*285;n.y=55+i*145}));lastLog='Auto-arranged nodes by connection flow.';redraw()}
+function saveCurrent(){
+ const name=byId('strategyName').value.trim();if(!name){toast('Enter a strategy name first.');return}
+ const issues=graphIssues();if(issues.length){toast('Draft saved with '+issues.length+' validation issue(s). Review Validation before testing.')}
+ let list;try{list=JSON.parse(localStorage.getItem('quarkAlgoDrafts')||'[]');if(!Array.isArray(list))list=[]}catch(e){list=[]}
+ const existing=window.quarkEditingDraftId?list.findIndex(x=>x.id===window.quarkEditingDraftId):-1;
+ const draft={id:window.quarkEditingDraftId||('qk_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7)),name,market:byId('market').value,timeframe:byId('timeframe').value,entry:byId('entry').value,risk:byId('risk').value,rules:getRules(),created:existing>=0?list[existing].created:new Date().toLocaleString(),updated:new Date().toISOString(),validation:issues};
+ try{if(existing>=0)list[existing]=draft;else list.unshift(draft);localStorage.setItem('quarkAlgoDrafts',JSON.stringify(list));window.quarkEditingDraftId=draft.id;byId('count').textContent=list.length;renderActivity();renderStrategies();lastLog='Saved draft: '+name;toast(existing>=0?'Strategy draft updated.':'Strategy draft saved.');showPage('strategies')}catch(e){toast('Could not save: browser storage may be full or blocked.');}
+}
+window.saveStrategy=saveCurrent;
+function loadDraft(d){window.quarkEditingDraftId=d.id||null;byId('strategyName').value=d.name||'';byId('market').value=d.market||'Indian Equities';byId('timeframe').value=d.timeframe||'5 minutes';byId('entry').value=d.entry||'';byId('risk').value=d.risk||'';setRules(d.rules||{});showPage('builder');toast('Loaded draft: '+d.name)}
+// Build the tools and inspector around the existing canvas, preserving its visual identity.
+const builder=byId('builder'),canvasWrap=builder.querySelector('.wrapc');
+const tools=document.createElement('div');tools.className='phase1-toolbar';
+tools.innerHTML='<button class="btn" id="pUndo">↶ Undo</button><button class="btn" id="pRedo">↷ Redo</button><button class="btn" id="pDuplicate">Duplicate</button><button class="btn" id="pDelete">Delete selected</button><button class="btn" id="pArrange">Auto arrange</button><button class="btn" id="pFit">Fit view</button><button class="btn" id="pClear">Clear canvas</button>';
+builder.querySelector('.tb').after(tools);
+const layout=document.createElement('div');layout.className='phase1-layout';const main=document.createElement('div');main.append(canvasWrap);const side=document.createElement('aside');side.className='panel phase1-side';side.innerHTML='<h3>Node library</h3><input id="phase1Search" placeholder="Search indicators, logic, risk…"><div id="phase1Library"></div><hr style="border-color:var(--line);margin:13px 0"><div class="phase1-inspector"><div id="phase1Inspector"><p class="muted">Select a node to inspect its settings.</p></div></div>';layout.append(main,side);tools.after(layout);
+const work=document.createElement('section');work.className='panel phase1-workbench';work.innerHTML='<h3>Strategy workbench</h3><div class="phase1-tabs"><button data-phase-tab="preview" class="active">Strategy preview</button><button data-phase-tab="validation">Validation</button><button data-phase-tab="python">Python outline</button><button data-phase-tab="logs">Logs</button></div><div class="phase1-output" id="phase1Output"></div>';layout.after(work);
+function renderLibrary(filter=''){const root=byId('phase1Library');root.innerHTML='';Object.entries(categories).forEach(([name,items])=>{const matches=items.filter(x=>x.toLowerCase().includes(filter.toLowerCase()));if(!matches.length)return;const group=document.createElement('div');group.className='phase1-cats';group.innerHTML='<b>'+escape1(name)+'</b>';matches.forEach(type=>{const b=document.createElement('button');b.textContent='+ '+type;b.onclick=()=>add(type);group.append(b)});root.append(group)})}
+byId('phase1Search').oninput=e=>renderLibrary(e.target.value);renderLibrary();
+work.querySelectorAll('[data-phase-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.phaseTab;work.querySelectorAll('[data-phase-tab]').forEach(x=>x.classList.toggle('active',x===b));renderOutput()});
+byId('pUndo').onclick=()=>{if(!undo.length)return toast('Nothing to undo.');redo.push(JSON.stringify(G));restore(undo.pop());lastLog='Undo applied.'};
+byId('pRedo').onclick=()=>{if(!redo.length)return toast('Nothing to redo.');undo.push(JSON.stringify(G));restore(redo.pop());lastLog='Redo applied.'};
+byId('pDuplicate').onclick=()=>{const n=G.nodes.find(x=>x.id===selectedNode);if(!n)return toast('Select a node first.');record();const cp=JSON.parse(JSON.stringify(n));cp.id=Math.random().toString(36).slice(2,10);cp.x+=35;cp.y+=35;G.nodes.push(cp);selectedNode=cp.id;lastLog='Duplicated '+n.type+'.';redraw()};
+byId('pDelete').onclick=removeSelected;byId('pArrange').onclick=arrange;
+byId('pFit').onclick=()=>{zoom=.7;W.style.transform='scale(.7)';sizer.style.cssText='width:1050px;height:504px;overflow:hidden';canvasWrap.querySelector('.view').scrollTo(0,0)};
+byId('pClear').onclick=()=>{if(!G.nodes.length)return;if(!confirm('Remove every node and connection from this canvas?'))return;record();G={nodes:[],wires:[]};selectedNode=null;lastLog='Canvas cleared.';redraw()};
+const oldDraw1=draw;
+draw=function(){oldDraw1();W.querySelectorAll('.nd').forEach(el=>{el.classList.toggle('focused',el.dataset.id===selectedNode);el.addEventListener('click',e=>{if(e.target.closest('button,input,select'))return;selectedNode=el.dataset.id;renderInspector();W.querySelectorAll('.nd').forEach(x=>x.classList.toggle('focused',x.dataset.id===selectedNode))})});renderInspector();renderOutput()};
+const oldLink1=link;
+link=function(to,p){if(from)record();oldLink1(to,p);lastLog='Updated node connection.';renderOutput()};
+W.addEventListener('change',e=>{if(e.target.matches('.nd input,.nd select')){record();renderOutput()}});
+W.addEventListener('pointerdown',e=>{if(e.target.closest('.nd header'))record()});
+byId('check').onclick=()=>{tab='validation';work.querySelectorAll('[data-phase-tab]').forEach(x=>x.classList.toggle('active',x.dataset.phaseTab===tab));renderOutput();say1(graphIssues().length?'Validation found issues. See the Validation panel.':'Graph structure checks passed. This is not a backtest.')};
+byId('addn').onclick=()=>{menu.hidden=!menu.hidden};
+menu.innerHTML='';Object.keys(T).forEach(type=>{const b=document.createElement('button');b.type='button';b.textContent=type;b.onclick=()=>add(type);menu.append(b)});
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zoom=Math.max(.5,Math.min(1.5,zoom+Number(b.dataset.z)));W.style.transform=`scale(${zoom})`;sizer.style.cssText=`width:${1500*zoom}px;height:${720*zoom}px;overflow:hidden`});
+const originalSetDrafts=window.setDrafts;
+window.setDrafts=function(v){try{localStorage.setItem('quarkAlgoDrafts',JSON.stringify(v))}catch(e){toast('Browser storage is unavailable.')}};
+const originalRenderStrategies=renderStrategies;
+renderStrategies=function(){
+ const list=getDrafts(),el=byId('strategyList');byId('count').textContent=list.length;
+ if(!list.length){el.innerHTML='<div class="empty">No saved strategy drafts yet.</div>';return}
+ el.innerHTML='<table class="table"><thead><tr><th>Strategy</th><th>Market</th><th>Timeframe</th><th>Created</th><th></th></tr></thead><tbody>'+list.map((d,i)=>'<tr data-draft-index="'+i+'"><td><strong>'+escape1(d.name)+'</strong></td><td>'+escape1(d.market)+'</td><td>'+escape1(d.timeframe)+'</td><td>'+escape1(d.created)+'</td><td><button class="dots" aria-label="Options for '+escape1(d.name)+'">⋯</button></td></tr>').join('')+'</tbody></table>';
+};
+document.addEventListener('click',e=>{const dot=e.target.closest('.dots');if(!dot)return;e.stopImmediatePropagation();const row=dot.closest('[data-draft-index]');if(!row)return;const index=Number(row.dataset.draftIndex);const list=getDrafts(),draft=list[index];if(!draft)return;const menuEl=document.createElement('div');menuEl.className='dm';menuEl.innerHTML='<button data-do="open">Open in builder</button><button data-do="duplicate">Duplicate</button><button data-do="delete">Delete</button>';const r=dot.getBoundingClientRect();menuEl.style.cssText='position:fixed;z-index:1000;top:'+Math.min(r.bottom,innerHeight-120)+'px;left:'+Math.max(8,r.right-170)+'px';document.body.append(menuEl);menuEl.onclick=ev=>{const action=ev.target.dataset.do;if(!action)return;if(action==='open'){menuEl.remove();loadDraft(draft)}if(action==='duplicate'){list.splice(index,0,{...draft,id:'qk_'+Date.now().toString(36),name:draft.name+' copy',created:new Date().toLocaleString()});localStorage.setItem('quarkAlgoDrafts',JSON.stringify(list));menuEl.remove();renderStrategies();renderActivity();toast('Draft duplicated.')}if(action==='delete'){if(!confirm('Delete '+draft.name+'?'))return;list.splice(index,1);localStorage.setItem('quarkAlgoDrafts',JSON.stringify(list));menuEl.remove();renderStrategies();renderActivity();toast('Draft deleted.')}}},true);
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.closest('input,textarea,select'))return;if(e.key.toLowerCase()==='z'){e.preventDefault();byId('pUndo').click()}if(e.key.toLowerCase()==='y'){e.preventDefault();byId('pRedo').click()}});
+const oldSaveDraft=window.saveStrategy;window.quarkEditingDraftId=null;
+renderStrategies();renderActivity();redraw();
+// Capture history before legacy canvas handlers mutate state.
+W.addEventListener('focusin',e=>{if(e.target.matches('.nd input,.nd select'))record()},true);
+W.addEventListener('click',e=>{if(e.target.closest('.nd header button')||e.target.matches('path'))record()},true);
 })();
+
 </script>
 
 </body></html>
