@@ -2703,7 +2703,19 @@ json.dumps(result)
     };
     cv.onpointerup = cv.onpointercancel = () => { if (temp?.p.length > 1) add(temp); temp = drag = null; draw(); };
     cv.onpointerleave = () => { mouse = null; draw(); };
-    cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
+    let wheelZoom = 0, wheelPan = 0;
+    cv.addEventListener('wheel', e => {
+      e.preventDefault(); if (!view) return;
+      // Trackpads send many small events, so collect them before moving the chart
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        wheelPan += e.deltaX * 0.5;
+        const bars = Math.trunc(wheelPan / view.step);
+        if (bars) { off -= bars; wheelPan -= bars * view.step; draw(); }
+      } else {
+        wheelZoom += Math.max(-60, Math.min(60, e.deltaY));
+        if (Math.abs(wheelZoom) >= 60) { zoom(wheelZoom > 0 ? 1.05 : 0.95); wheelZoom = 0; }
+      }
+    }, { passive: false });
     paperSec.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tf) { tf = +b.dataset.tf; off = 0; build(); render(); }
