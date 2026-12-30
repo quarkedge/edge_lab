@@ -173,6 +173,9 @@ body{background:var(--bg)!important}
 [data-theme=light] .side .nav>button:is(.active,:hover){color:var(--text)}
 [data-theme=light] .side .nav>button.active{background:rgba(15,23,42,.07);border-color:rgba(15,23,42,.25)}
 @media(max-width:860px){.side .nav{flex-direction:row;overflow-x:auto}.side .nav>button{width:auto;flex:none;white-space:nowrap}}
+
+.q-disclaimer{margin-top:28px;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:var(--panel);color:var(--muted);font-size:12px;line-height:1.5}
+.q-disclaimer strong{color:var(--text)}
 </style>
 </head>
 <body>
@@ -250,6 +253,7 @@ def generate_signals(data):
  <div class="intro"><div><h2>My Strategies</h2><p>Your saved strategy drafts.</p></div><button class="btn primary" onclick="showPage('builder')">New draft</button></div>
  <div class="panel"><div id="strategyList"><div class="empty">No saved strategy drafts yet.</div></div></div>
 </section>
+<footer class="q-disclaimer" role="note"><strong>Not investment advice:</strong> Quark Algo Studio is a research, backtesting, and dry-run software tool only — nothing on this site is investment, financial, legal, or tax advice, nor a recommendation to buy or sell any security or derivative.</footer>
 </main></div>
 <div class="toast" id="toast"></div>
 <script>
