@@ -742,6 +742,10 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
           <span class="q-sync-pill synced" id="pySyncBadge">● Synced with Visual</span>
         </div>
         <div class="q-ide-right">
+          <label class="q-ibtn" style="cursor:pointer;margin:0">
+            Upload CSV
+            <input type="file" id="pyCsvInput" accept=".csv,text/csv" hidden>
+          </label>
           <button type="button" class="q-ibtn" id="pySyncBtn">Sync Visual</button>
           <button type="button" class="q-ibtn danger" id="pyClearCode">Clear</button>
           <button type="button" class="q-ibtn" id="pyCopyBtn">Copy</button>
@@ -793,12 +797,22 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
         <label class="q-bt-f">Slippage (bps/side)
           <input type="number" id="btSlip" value="5" min="0" max="100" step="1" style="width:92px">
         </label>
+        <label class="q-bt-f">From Date
+          <input type="date" id="btFromDate" style="background:#09090b;color:#f4f4f5;border:1px solid #2a2a32;border-radius:5px;padding:4px 7px;font-size:12px">
+        </label>
+        <label class="q-bt-f">To Date
+          <input type="date" id="btToDate" style="background:#09090b;color:#f4f4f5;border:1px solid #2a2a32;border-radius:5px;padding:4px 7px;font-size:12px">
+        </label>
         <label class="q-bt-chk">
           <input type="checkbox" id="btOosToggle" checked>
           70/30 Out-of-Sample Split
         </label>
       </div>
       <div class="q-ide-right">
+        <label class="q-ibtn" style="cursor:pointer;margin:0">
+          <span id="btCsvLabel">Upload CSV</span>
+          <input type="file" id="btCsvInput" accept=".csv,text/csv" hidden>
+        </label>
         <button type="button" class="q-ibtn" id="btEditCode">Edit Python</button>
         <button type="button" class="q-ibtn run" id="btRunBtn">▶ Run Backtest</button>
       </div>
@@ -1024,6 +1038,8 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
   const bannerEl = byId('qBanner');
 
   let isManualOverride = false;
+  let uploadedCsvText = '';
+  let uploadedCsvName = '';
   let pyodidePromise = null;
   let lastResult = null;
   let activeVTab = 'equity';
@@ -1077,6 +1093,20 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
     }
   }
 
+  function handleCsvFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      uploadedCsvText = String(reader.result || '');
+      uploadedCsvName = file.name;
+      byId('btCsvLabel').textContent = file.name.length > 18 ? file.name.slice(0, 15) + '…' : file.name;
+      setStatus(`CSV attached: ${file.name}`, 'ok');
+      toast(`Attached ${file.name}`);
+    };
+    reader.readAsText(file);
+  }
+  byId('pyCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
+  byId('btCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
 
   // 3. Visual Builder -> Python Compiler
   function compileVisualToPython() {
@@ -1961,6 +1991,17 @@ result = {"stdout": "", "error": None, "metrics": None, "charts": None, "trades"
 
 try:
     df, source_label = _build_dataframe(CSV_TEXT)
+    if BT_FROM_DATE.strip():
+        _fd = pd.to_datetime(BT_FROM_DATE.strip(), errors='coerce')
+        if pd.notna(_fd):
+            df = df[df['_dt'] >= _fd]
+    if BT_TO_DATE.strip():
+        _td = pd.to_datetime(BT_TO_DATE.strip(), errors='coerce')
+        if pd.notna(_td):
+            df = df[df['_dt'] <= _td + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)]
+    df = df.reset_index(drop=True)
+    if len(df) < 5:
+        raise ValueError("Selected From/To date range has fewer than 5 candles.")
     dt_col = df['_dt'].copy()
     user_df = df.drop(columns=['_dt']).copy()
 
@@ -2322,22 +2363,21 @@ json.dumps(result)
   async function executeBacktest(stayOnBt = false) {
     const chartCsv = window.__tvCsv; window.__tvCsv = null;
     if (!pyTextarea.value.trim()) { toast('Python editor is empty. Click Sync Visual or paste a strategy.'); return; }
-    const pick = chartCsv ? { csv: chartCsv, label: 'Paper Trading chart' } : window.__quarkPick();
-    if (pick.error) { toast(pick.error); setStatus(pick.error, 'err'); return; }
     pyRunBtn.disabled = btRunBtn.disabled = true;
     try {
       const py = await getPyodide();
       setStatus('Running institutional backtest…', 'busy');
       py.globals.set('USER_CODE', pyTextarea.value);
-      py.globals.set('CSV_TEXT', pick.csv);
+      py.globals.set('CSV_TEXT', chartCsv || uploadedCsvText);
       py.globals.set('SEG_KEY', byId('btSegment').value);
       py.globals.set('SLIP_BPS', Number(byId('btSlip').value || 0));
+      py.globals.set('BT_FROM_DATE', byId('btFromDate')?.value || '');
+      py.globals.set('BT_TO_DATE', byId('btToDate')?.value || '');
       const raw = await py.runPythonAsync(HARNESS_PY);
       const res = JSON.parse(raw);
 
       if (res.error) {
         consoleEl.textContent = (res.stdout ? res.stdout + '\n' : '') + res.error;
-        window.__quarkShowAmount(null);
         byId('pyQuickBar').hidden = true;
         setStatus('Execution error — see Console', 'err');
         if (stayOnBt) { toast('Strategy error — opened Python Console.'); showPage('python'); }
@@ -2389,7 +2429,7 @@ json.dumps(result)
           byId('qVerdict').style.cssText = '';
           byId('qVerdict').textContent = isProfit ? (beatBench ? 'PROFITABLE · OUTPERFORMED' : 'PROFITABLE') : 'DRAWDOWN / NEGATIVE';
           byId('qVerdictText').textContent = `Net ${m.net_ret} (${m.alpha} vs B&H) · ${m.seg_label} (${m.rt_bps}) · OOS: ${oos.verdict}`;
-          byId('qDataMeta').textContent = `${pick.label} · ${m.date_range} · ${m.candles} bars`;
+          byId('qDataMeta').textContent = `${uploadedCsvName || m.source} · ${m.date_range} · ${m.candles} bars`;
 
           kpisEl.hidden = false;
           renderBlotter(res);
@@ -2399,8 +2439,7 @@ json.dumps(result)
             renderAllCharts(res);
           }
         }
-        window.__quarkShowAmount(res.metrics ? { ret: res.metrics.net_ret_num, label: pick.label } : null);
-        setStatus(`Done (${pick.label})`, 'ok');
+        setStatus(uploadedCsvName ? `Done (${uploadedCsvName})` : 'Done (sample NIFTY 50)', 'ok');
       }
     } catch (err) {
       consoleEl.textContent = String(err);
@@ -2496,11 +2535,36 @@ json.dumps(result)
       tvHide: 'M3 12q11-12 22 0-11 12-22 0M11 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 24c3 0 1-4 4-4s2 3 0 4zM21 20l4-3',
       tvClear: 'M5 8h18M11 8V5h6v3M7 8l1 16h12l1-16'
     };
-    const GROUPS = { lines: [['trend', 'Trend line'], ['hline', 'Horizontal line'], ['zone', 'Zone']], position: [['long', 'Long position'], ['short', 'Short position']] };
+    const GROUPS = {
+      lines: [
+        ['trend', 'Trend Line'],
+        ['ray', 'Ray'],
+        ['hline', 'Horizontal Line'],
+        ['hray', 'Horizontal Ray'],
+        ['vline', 'Vertical Line'],
+        ['channel', 'Parallel Channel'],
+        ['zone', 'Price Zone (Box)']
+      ],
+      fib: [
+        ['fib', 'Fib Retracement'],
+        ['fibext', 'Trend-Based Fib Extension']
+      ],
+      pattern: [
+        ['pattern', 'XABCD Pattern (5 pts)'],
+        ['hs', 'Head & Shoulders (7 pts)'],
+        ['triangle', 'Triangle (4 pts)']
+      ],
+      position: [
+        ['long', 'Long Position (2:1)'],
+        ['short', 'Short Position (2:1)'],
+        ['range', 'Date Range'],
+        ['ruler', 'Price / Bar Ruler']
+      ]
+    };
     const tool1 = (k, title, t = k) => `<button data-tool="${t}" title="${title}">${icon(ICONS[k])}</button>`;
     const group = (k, title) => `<button data-group="${k}" title="${title}">${icon(ICONS[k])}</button>`;
     const flag = (k, title) => `<button id="${k}" title="${title}">${icon(ICONS[k])}</button>`;
-    const rail = [tool1('cur', 'Crosshair'), group('lines', 'Lines and zones'), tool1('fib', 'Fib retracement'), tool1('pattern', 'XABCD pattern (click 5 points)'), group('position', 'Long or short position'), tool1('brush', 'Brush'), tool1('text', 'Text'), tool1('emoji', 'Emoji'), '<hr>',
+    const rail = [tool1('cur', 'Crosshair'), group('lines', 'Lines and zones'), group('fib', 'Fibonacci tools'), group('pattern', 'Chart patterns'), group('position', 'Long / Short & Range tools'), tool1('brush', 'Brush'), tool1('text', 'Text'), tool1('emoji', 'Emoji'), '<hr>',
       tool1('range', 'Date range'), tool1('ruler', 'Measure'), `<button id="tvIn" title="Zoom in">${icon(ICONS.zoom)}</button>`, '<hr>', flag('tvMag', 'Magnet'), flag('tvKeep', 'Stay in drawing mode'), flag('tvLock', 'Lock drawings'), flag('tvHide', 'Hide drawings'), '<hr>', flag('tvClear', 'Delete all drawings')].join('');
     paperSec.innerHTML = `<style>
     #tv #tvTools hr{width:30px;border:0;border-top:1px solid #333;margin:4px 0;flex:none}#tvTools svg{display:block}
@@ -2531,7 +2595,12 @@ json.dumps(result)
       <span style="flex:1"></span><label class="f">Import CSV or ZIP<input id="tvFile" type="file" accept=".csv,.zip" multiple hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
     <div id="tvTools">${rail}</div>
     <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button id="tvBuy"></button></p><div id="tvVals"></div></div></div>
-    <aside id="tvSide"><b>Watchlist</b><div id="tvList"></div><dl id="tvAcc"></dl>
+    <aside id="tvSide"><b>Watchlist</b><div id="tvList"></div><div id="tvGainBox" style="margin:10px 0;padding:8px 10px;border-radius:6px;background:#141418;border:1px solid #2a2a34;font-size:11.5px;line-height:1.45">
+        <div style="color:#8a8a94;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Capital Growth (Paper)</div>
+        <div id="tvGainText" style="color:#4ade80;font-family:ui-monospace,monospace;font-weight:700">₹1,00,000 → ₹1,00,000</div>
+        <div id="tvGainSub" style="color:#9a9aa1;font-size:10.5px;margin-top:2px">Past data only, not a forecast</div>
+      </div>
+      <dl id="tvAcc"></dl>
       <label><input id="tvAuto" type="checkbox"> Trade my strategy</label><p><button id="tvKill">Close position and stop</button> <button id="tvReset">Reset</button></p><small>Simulated ₹10,00,000, long and short, 0.05% slippage and charges per side. No live feed or broker orders.</small></aside>
     <div id="tvBot"></div></div>`;
 
@@ -2571,7 +2640,6 @@ json.dumps(result)
       byId('tvAuto').checked = B[0].pos !== undefined; byId('tvAuto').disabled = B[0].pos === undefined;
       account(); build(); render();
     };
-    window.__quarkData = sets;
     // Random practice data, clearly labelled as simulated
     const sample = () => {
       let p = 25300, s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
@@ -2588,7 +2656,6 @@ json.dumps(result)
     };
     let wanted = null;
     const symbolMenu = () => {
-      window.dispatchEvent(new Event('quark-data'));
       const known = Object.values(SYMBOLS).join(' ').split(' '), others = Object.keys(sets).filter(n => !known.includes(n));
       const opt = n => `<option value="${encodeURIComponent(n)}" ${n === name ? 'selected' : ''}>${n.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';')}${sets[n] ? ' ✓' : ''}</option>`;
       byId('tvSym').innerHTML = `<optgroup label="Loaded data">${others.map(opt).join('')}</optgroup>` + Object.entries(SYMBOLS).map(([g, l]) => `<optgroup label="${g}">${l.split(' ').map(opt).join('')}</optgroup>`).join('');
@@ -2674,8 +2741,17 @@ json.dumps(result)
       byId('tvSell').innerHTML = `${(p * (1 - SLIP)).toFixed(1)}<br>SELL`; byId('tvBuy').innerHTML = `${(p * (1 + SLIP)).toFixed(1)}<br>BUY`;
       paperSec.querySelectorAll('[data-tf]').forEach(b => { b.disabled = +b.dataset.tf < base; b.classList.toggle('on', +b.dataset.tf === tf); });
       byId('tvList').innerHTML = Object.entries(sets).map(([n, r]) => { const c = (n === name ? r[cut - 1] : r.at(-1)).c; return `<button data-set="${encodeURIComponent(n)}" class="${n === name ? 'on' : ''}"><span>${n.replace(/[<>&]/g, '').slice(0, 18)}</span><span>${c.toFixed(1)}</span></button>`; }).join('');
+      const gainVal = eq - 1000000, gainPct = (gainVal / 1000000) * 100;
+      const gText = byId('tvGainText'), gSub = byId('tvGainSub');
+      if (gText) {
+        gText.textContent = `${money(1000000)} → ${money(eq)}`;
+        gText.style.color = gainVal >= 0 ? '#4ade80' : '#f87171';
+      }
+      if (gSub) {
+        gSub.textContent = `${gainVal >= 0 ? 'Gain' : 'Loss'} ${money(Math.abs(gainVal))} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%) · Past data only`;
+      }
       byId('tvAcc').innerHTML = [['Equity', money(eq)], ['Cash', money(cash)], ['Position', qty || 'Flat'], ['Avg price', qty ? (cost / qty).toFixed(2) : '-'], ['Open P&L', money(qty * p - cost)]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-      byId('tvBot').innerHTML = `<button data-tab="trades" class="${showReport ? '' : 'on'}">Trade history</button><button data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>` + (showReport ? reportHtml() : fills.length ? '<table>' + fills.slice(-80).reverse().map(f => `<tr><td>${stamp(B[f.i].t)}</td><td>${f.buy ? 'Buy' : 'Sell'}</td><td>${f.n}</td><td>${f.price.toFixed(2)}</td><td>${f.pnl === null ? '' : money(f.pnl)}</td></tr>`).join('') + '</table>' : '<p>No trades yet.</p>');
+      byId('tvBot').innerHTML = `<button data-tab="trades" class="${showReport ? '' : 'on'}">Trade history</button><button data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>` + (showReport ? reportHtml() : fills.length ? '<table><thead><tr><th style="text-align:left;color:#8a8a94;padding:3px 6px">Date / Time</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Action</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Qty</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Price</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Net P&L</th></tr></thead><tbody>' + fills.slice(-80).reverse().map(f => `<tr><td>${stamp(B[f.i].t)}</td><td style="color:${f.buy ? '#4ade80' : '#f87171'};font-weight:700">${f.buy ? 'BUY' : 'SELL'}</td><td>${f.n}</td><td>${f.price.toFixed(2)}</td><td style="color:${f.pnl === null ? '#8a8a94' : (f.pnl >= 0 ? '#4ade80' : '#f87171')}">${f.pnl === null ? '—' : money(f.pnl)}</td></tr>`).join('') + '</tbody></table>' : '<p>No trades yet.</p>');
     };
 
     const draw = () => {
@@ -2715,6 +2791,11 @@ json.dumps(result)
         const p = s.p, a = p[0], b = p.at(-1); if (a.i >= cut) return;
         const x1 = bx(a.i), y1 = y(a.v), x2 = bx(b.i), y2 = y(b.v);
         if (s.t === 'trend') line(x1, y1, x2, y2, '#2962ff');
+        if (s.t === 'ray') { const dx = x2 - x1 || 1, dy = y2 - y1; const t = (pw - x1) / dx; line(x1, y1, t > 0 ? pw : 0, t > 0 ? y1 + dy * t : y1 + dy * (-x1 / dx), '#2962ff'); }
+        if (s.t === 'hray') { line(x1, y1, pw, y1, '#d6b84f'); tags.push([a.v, '#d6b84f']); }
+        if (s.t === 'vline') { line(x1, 0, x1, ph, '#8a8a94', [4, 4]); }
+        if (s.t === 'channel') { const offY = 36; line(x1, y1, x2, y2, '#2962ff'); line(x1, y1 - offY, x2, y2 - offY, '#2962ff'); box(Math.min(x1, x2), Math.min(y1, y2) - offY, Math.max(x1, x2), Math.max(y1, y2), '#2962ff18'); }
+        if (s.t === 'fibext') [0, 0.618, 1.0, 1.272, 1.618, 2.0].forEach(f => { const v = a.v + (b.v - a.v) * f; line(x1, y(v), pw, y(v), '#d6b84f', [3, 3]); text(`${f}  ${v.toFixed(1)}`, x2 + 6, y(v)); });
         if (s.t === 'hline' || s.t === 'alert') { const col = s.t === 'alert' ? '#f7a600' : '#ddd'; line(0, y1, pw, y1, col); tags.push([a.v, col]); }
         if (s.t === 'zone') box(0, Math.min(y1, y2), pw, Math.max(y1, y2), b.v > a.v ? '#e5484d44' : '#5b8c5144');
         if (s.t === 'fib') [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const v = b.v + (a.v - b.v) * f; line(x1, y(v), x2, y(v), '#888'); text(`${f}  ${v.toFixed(1)}`, x2 + 4, y(v)); });
@@ -2729,7 +2810,13 @@ json.dumps(result)
         if (s.t === 'ruler') { box(x1, y1, x2, y2, '#2962ff33'); text(`${(b.v - a.v).toFixed(1)} (${((b.v / a.v - 1) * 100).toFixed(2)}%), ${Math.round(b.i - a.i)} bars`, x2 + 4, y2); }
       });
       c.textAlign = 'center';
-      fills.forEach(f => { const k = map[f.i]; if (k >= from && k < end) text(f.buy ? '▲B' : '▼S', x(k), f.buy ? y(A[k].l) + 14 : y(A[k].h) - 6, f.buy ? '#4c8dff' : '#f23645'); });
+      fills.forEach(f => {
+        const k = map[f.i];
+        if (k >= from && k < end) {
+          const dtLbl = stamp(B[f.i].t).slice(0, 10);
+          text(f.buy ? `▲ BUY ${dtLbl}` : `▼ SELL ${dtLbl}`, x(k), f.buy ? y(A[k].l) + 15 : y(A[k].h) - 7, f.buy ? '#4ade80' : '#f87171');
+        }
+      });
       c.textAlign = 'left'; c.restore();
       const tag = (v, col, q = y(v)) => { box(pw, q - 10, W, q + 10, col); text(v.toFixed(1), pw + 8, q + 4, col === '#ddd' ? '#000' : '#fff'); };
       const last = A.at(-1); tags.forEach(t => tag(...t)); if (I.vwap && last.vwap) tag(last.vwap, '#2962ff');
@@ -2776,7 +2863,7 @@ json.dumps(result)
       if (tool === 'pattern') {
         temp = temp ? { t: 'pattern', p: [...temp.p.slice(0, -1), p, p] } : { t: 'pattern', p: [p, p] };
         if (temp.p.length > 5) { temp.p.pop(); add(temp); temp = null; }
-      } else if (tool === 'hline' || tool === 'alert') add({ t: tool, p: [p] });
+      } else if (tool === 'hline' || tool === 'hray' || tool === 'vline' || tool === 'alert') add({ t: tool, p: [p] });
       else if (tool === 'emoji') add({ t: tool, p: [p], s: '🚀' });
       else if (tool === 'text') {
         e.preventDefault(); const f = document.createElement('input'); f.id = 'tvText'; f.style.cssText = `left:${m.x}px;top:${m.y}px`; byId('tvWrap').append(f); f.focus();
@@ -2844,6 +2931,8 @@ json.dumps(result)
       } catch (err) { }
       wanted = n; symbolMenu(); toast(`No data for ${n} yet. Press Import CSV and choose its file.`); byId('tvFile').click();
     };
+    // A CSV chosen on the Backtesting or Python page shows up here too
+    document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
     store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
     sets['Simulated 1m practice'] = sample(); use('Simulated 1m practice'); pick('cur');
     new ResizeObserver(draw).observe(byId('tvWrap'));
@@ -2936,107 +3025,6 @@ def generate_signals(df):
       msg.textContent = e.message + ' Your code was not changed.';
     }
   };
-})();
-</script>
-<style>
-.q-pick{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
-.q-pick label{display:grid;gap:3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#8a8a94}
-.q-pick select,.q-pick input{background:#09090b;color:#f4f4f5;border:1px solid #2a2a32;border-radius:5px;padding:5px 8px;font-size:12px;max-width:190px}
-.q-amt{margin:10px 0;padding:10px 14px;border:1px solid #242429;border-radius:8px;background:#111114;font-size:14px}
-[data-theme=light] :is(.q-pick select,.q-pick input,.q-amt){background:#fff;color:#17171a;border-color:#d5d1c6}
-</style>
-<script>
-(function(){
-  'use strict';
-  const SAMPLE = '', INTERVALS = [[0,'As imported'],[1,'1 min'],[5,'5 min'],[15,'15 min'],[30,'30 min'],[60,'1 hour'],[1440,'1 day'],[10080,'1 week']];
-  const state = { sym: SAMPLE, iv: 0, amt: 100000 };
-  let last = null, shownNames = null;
-  const data = () => window.__quarkData || {};
-  const names = () => Object.keys(data()).filter(n => !n.startsWith('Backtest: '));
-  const inr = v => (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN');
-
-  // Smallest gap between candles, in minutes
-  const baseOf = rows => {
-    let b = Infinity;
-    for (let i = 1; i < Math.min(rows.length, 300); i++) { const g = (rows[i].t - rows[i-1].t) / 6e4; if (g > 0) b = Math.min(b, g); }
-    return Number.isFinite(b) ? b : 1440;
-  };
-  const resample = (rows, iv) => {
-    const out = []; let key;
-    for (const r of rows) {
-      const day = Math.floor(r.t / 864e5), mins = Math.floor(r.t / 6e4) - day * 1440;
-      const k = !iv ? r.t : iv >= 10080 ? Math.floor((day + 3) / 7) : iv >= 1440 ? day : day + ':' + Math.floor((mins - 555) / iv); // 555 = 9:15
-      if (k !== key) { key = k; out.push({ ...r }); continue; }
-      const a = out[out.length - 1];
-      a.h = Math.max(a.h, r.h); a.l = Math.min(a.l, r.l); a.c = r.c; a.v += r.v;
-    }
-    return out;
-  };
-
-  window.__quarkPick = () => {
-    if (state.sym === SAMPLE) return { csv: '', label: 'sample data (made up, not real NIFTY)' };
-    const rows = data()[state.sym];
-    if (!rows) return { error: 'That data is no longer loaded. Choose another symbol.' };
-    const base = baseOf(rows);
-    if (state.iv && state.iv < base) return { error: 'This data is too coarse for that interval.' };
-    const bars = resample(rows, state.iv);
-    if (bars.length < 30) return { error: 'Fewer than 30 candles at this interval. Choose a smaller one.' };
-    const daily = (state.iv || base) >= 1440;
-    const lines = bars.map(b => [new Date(b.t).toISOString().slice(0, daily ? 10 : 16).replace('T', ' '), b.o, b.h, b.l, b.c, b.v].join(','));
-    const iv = INTERVALS.find(x => x[0] === state.iv)[1];
-    return { csv: 'Date,Open,High,Low,Close,Volume\n' + lines.join('\n'), label: state.sym + ' · ' + iv };
-  };
-
-  const boxes = [], outs = [];
-  const showText = () => {
-    let text = '';
-    if (last && state.amt > 0) {
-      const end = state.amt * (1 + last.ret / 100), diff = end - state.amt;
-      text = `${inr(state.amt)} → ${inr(end)}  (${diff >= 0 ? 'gain' : 'loss'} ${inr(Math.abs(diff))}, ${last.ret.toFixed(2)}%) · ${last.label} · past data only, not a forecast`;
-    }
-    outs.forEach(o => { o.textContent = text; o.hidden = !text; o.style.color = last && last.ret < 0 ? '#f87171' : '#4ade80'; });
-  };
-  window.__quarkShowAmount = r => { last = r; showText(); };
-
-  const refresh = () => {
-    const list = names(), sig = JSON.stringify(list);
-    if (sig !== shownNames) {
-      shownNames = sig;
-      if (state.sym !== SAMPLE && !list.includes(state.sym)) state.sym = SAMPLE;
-      boxes.forEach(b => {
-        b.sym.replaceChildren(new Option('Sample (made-up daily data)', SAMPLE), ...list.map(n => new Option(n, n)));
-      });
-    }
-    const rows = data()[state.sym], base = rows ? baseOf(rows) : 1440;
-    const allowed = v => rows ? !v || v >= base : !v;
-    if (!allowed(state.iv)) state.iv = 0;
-    boxes.forEach(b => {
-      b.sym.value = state.sym;
-      [...b.iv.options].forEach(o => o.disabled = !allowed(+o.value));
-      b.iv.value = state.iv;
-      if (document.activeElement !== b.amt) b.amt.value = state.amt;
-    });
-  };
-
-  const build = (parent, before, outAfter) => {
-    const el = document.createElement('div'); el.className = 'q-pick';
-    el.innerHTML = '<label>Stock / Index<select title="Import more with Import CSV or ZIP in Paper Trading"></select></label><label>Interval<select></select></label><label>Amount (₹)<input type="number" min="1" step="1000" style="width:110px"></label>';
-    const [sym, iv] = el.querySelectorAll('select'), amt = el.querySelector('input');
-    INTERVALS.forEach(([v, t]) => iv.add(new Option(t, v)));
-    sym.onchange = () => { state.sym = sym.value; last = null; refresh(); showText(); };
-    iv.onchange = () => { state.iv = +iv.value; last = null; refresh(); showText(); };
-    amt.oninput = () => { state.amt = Number(amt.value); refresh(); showText(); };
-    parent.insertBefore(el, before);
-    const out = document.createElement('div'); out.className = 'q-amt'; out.hidden = true; out.setAttribute('role', 'status');
-    outAfter.after(out);
-    boxes.push({ sym, iv, amt }); outs.push(out);
-  };
-
-  const ide = document.querySelector('#python .q-ide-right'), bt = document.querySelector('#backtesting .q-bt-fields');
-  build(ide, ide.firstChild, document.querySelector('#python .q-ide'));
-  build(bt, bt.firstChild, document.querySelector('#backtesting .q-bt-bar'));
-  window.addEventListener('quark-data', refresh);
-  refresh();
 })();
 </script>
 </body></html>
