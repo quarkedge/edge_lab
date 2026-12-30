@@ -745,6 +745,7 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
         </div>
         <div class="q-ide-right">
           <button type="button" class="q-ibtn q-sym-trigger" id="pySymBtn" title="Select Index, Stock, Commodity, or loaded CSV"><span class="q-sym-txt">NIFTY 50 (Sample)</span> <span style="opacity:.6">▾</span></button>
+          <button type="button" class="q-ibtn" id="pyAddCsvBtn" title="Add CSV or ZIP candle file">+ CSV</button>
           <input type="file" id="pyCsvInput" accept=".csv,.zip,text/csv" hidden>
           <button type="button" class="q-ibtn" id="pySyncBtn">Sync Visual</button>
           <button type="button" class="q-ibtn danger" id="pyClearCode">Clear</button>
@@ -1127,6 +1128,7 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
     };
     reader.readAsText(file);
   }
+  byId('pyAddCsvBtn')?.addEventListener('click', () => byId('pyCsvInput')?.click());
   byId('pyCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
   byId('btCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
   window.__quarkSetActiveCsv = (symName, csvText, maxDateIso) => {
