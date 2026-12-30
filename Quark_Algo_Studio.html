@@ -2839,6 +2839,7 @@ json.dumps(result)
       </div>
       <span class="sep"></span>
       ${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
+      <span id="tvRange" title="Set on the Backtesting page" style="font-size:11px;color:#d6b84f;white-space:nowrap;padding:0 6px"></span>
       <span class="sep"></span>
       <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="b">Bars</option><option value="l">Line</option><option value="a">Area</option></select>
       <div id="tvIndWrap">
@@ -3088,12 +3089,22 @@ json.dumps(result)
       }
     };
 
+    const TF_OF = { '1min': 1, '5min': 5, '15min': 15, '1h': 60, '4h': 240, '1D': 1440, '1W': 10080 };
+    let outOfRange = false;
+    const inRange = n => {
+      const f = byId('btFromDate')?.value, t = byId('btToDate')?.value;
+      const lo = f ? Date.parse(f + 'T00:00:00Z') : -Infinity, hi = t ? Date.parse(t + 'T00:00:00Z') + 864e5 : Infinity;
+      const r = sets[n].filter(x => x.t >= lo && x.t < hi);
+      outOfRange = r.length < 2;
+      return outOfRange ? sets[n] : r;
+    };
     const use = (n, startSim = false) => {
-      name = n; B = sets[n]; base = Infinity;
+      name = n; B = inRange(n); base = Infinity;
       recentSyms = [n, ...recentSyms.filter(x => x !== n)].slice(0, 10);
       for (let i = 1; i < Math.min(B.length, 300); i++) base = Math.min(base, (B[i].t - B[i - 1].t) / 6e4 || Infinity);
       base = Number.isFinite(base) ? base : 1440;
-      tf = base < 5 ? 5 : base;
+      const want = TF_OF[byId('btInterval')?.value];
+      tf = want && want >= base ? want : (base < 5 ? 5 : base);
       const hasSig = B[0]?.pos !== undefined;
       if (startSim && hasSig) {
         const firstSig = B.findIndex(r => r.pos && r.pos !== 0);
@@ -3216,7 +3227,7 @@ json.dumps(result)
       src = res;
       if (pending && d.c.length === pending.rows) {
         const job = pending; pending = null;
-        sets[job.name].forEach((r, i) => r.pos = d.pos[job.groups[i]]);
+        job.src.forEach((r, i) => r.pos = d.pos[job.groups[i]]);
         use(job.name, true);
         return;
       }
@@ -3235,7 +3246,7 @@ json.dumps(result)
       stop(); const keepCut = cut; cut = B.length; build();
       const rows = A.map(a => `${new Date(B[a.i].t).toISOString().slice(0, tf < 1440 ? 16 : 10).replace('T', ' ')},${a.o},${a.h},${a.l},${a.c},${a.v}`);
       const groups = [...map]; cut = keepCut; build();
-      pending = { name, groups, rows: rows.length, keepCut };
+      pending = { name, groups, rows: rows.length, keepCut, src: B };
       window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
       window.__tvBypassDates = true;
       toast('Running strategy backtest — simulation will start automatically…');
@@ -3253,6 +3264,8 @@ json.dumps(result)
       const isAtEnd = cut >= B.length;
       const segInfo = calcRealCharges(true, 10000);
       symbolMenu(); updateIndCount(); syncUndoBtns();
+      const rf = byId('btFromDate')?.value, rt = byId('btToDate')?.value;
+      byId('tvRange').textContent = outOfRange ? 'No candles in your dates: showing all data' : (rf || rt ? `${rf || 'start'} to ${rt || 'end'}` : 'All dates');
       byId('tvSell').innerHTML = `<span>${(p * (1 - getSlip())).toFixed(1)}</span><span style="font-size:9.5px;opacity:.85">SELL</span>`;
       byId('tvBuy').innerHTML = `<span>${(p * (1 + getSlip())).toFixed(1)}</span><span style="font-size:9.5px;opacity:.85">BUY</span>`;
       paperSec.querySelectorAll('[data-tf]').forEach(b => {
@@ -3630,7 +3643,12 @@ json.dumps(result)
         return;
       }
       if (b.dataset.pickSym) { selectSymbol(decodeURIComponent(b.dataset.pickSym)); return; }
-      if (b.dataset.tf) { tf = +b.dataset.tf; off = 0; build(); render(); return; }
+      if (b.dataset.tf) {
+        tf = +b.dataset.tf; off = 0; build(); render();
+        const iv = Object.keys(TF_OF).find(k => TF_OF[k] === tf), sel = byId('btInterval');
+        if (iv && sel) { sel.value = iv; window.dispatchEvent(new Event('quark-chips')); }
+        return;
+      }
       if (b.dataset.tool) { pick(b.dataset.tool); return; }
       if (b.dataset.group) {
         const gKey = b.dataset.group;
@@ -3688,6 +3706,7 @@ json.dumps(result)
     on('tvHide', () => { hidden = !hidden; byId('tvHide').classList.toggle('on', hidden); draw(); });
     on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
     on('tvLoad', runBacktest);
+    window.addEventListener('quark-period', () => { if (name && !name.startsWith('Backtest: ')) use(name, false); });
     byId('tvFile').onchange = async e => { const files = [...e.target.files], sym = wanted; e.target.value = ''; wanted = null; await addFiles(files, sym); };
     document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
     store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
@@ -4923,6 +4942,62 @@ def _scan(csv_text, code, seg, slip, interval, d_from, d_to):
     const tr = e.target.closest('tr[data-sym]'); if (!tr || $('qsRun').disabled) return;
     if (await window.__quarkDataBridge.loadSymbolForBacktest(decodeURIComponent(tr.dataset.sym))) $('btRunBtn').click();
   };
+})();
+</script>
+<style>
+/* One-tap candle size and test period */
+.q-chips{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.q-chips>span{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a94;width:86px}
+.q-chips>div{display:flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+.q-chips button{border:1px solid transparent;background:none;color:#8d9bae;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600}
+.q-chips button:hover{color:#fff}
+.q-chips button.on{color:#fff;border-color:rgba(255,255,255,.45);background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 6px rgba(255,255,255,.3),0 4px 12px rgba(0,0,0,.35)}
+.q-bt-f.q-hide{display:none}
+
+/* Glossy bars, matched to the side menu */
+.q-bt-bar,.q-ide-top,.q-viz-head,.q-banner,.q-py-quick,#qScan,#t2c,.q-amt,.lv-top,.tb,.phase1-toolbar,#paper #tvTop{
+  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 45%,rgba(255,255,255,0)),rgba(20,20,26,.85)!important;
+  border:1px solid rgba(255,255,255,.14)!important;border-radius:20px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(0,0,0,.3)!important}
+.q-bt-bar{padding:14px 16px!important}
+#paper #tvTop{flex-wrap:wrap!important;overflow:visible!important;position:relative;z-index:20}
+.q-banner.profit{border-color:rgba(74,222,128,.45)!important}
+.q-banner.loss{border-color:rgba(248,113,113,.4)!important}
+.q-bt-bar select,.q-bt-bar input,.q-bt-chk,.q-ibtn{border-radius:999px!important}
+.q-ibtn:not(.run){background:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.03))!important;border-color:rgba(255,255,255,.18)!important}
+.q-ibtn.run{background:linear-gradient(180deg,#f0d676,#d6b84f 55%,#bd9f3a)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px rgba(214,184,79,.25)!important}
+[data-theme=light] :is(.q-bt-bar,.q-ide-top,.q-viz-head,.q-banner,.q-py-quick,#qScan,#t2c,.q-amt,.lv-top,.tb,.phase1-toolbar,#paper #tvTop){background:linear-gradient(#fff,#f4f2ec)!important;border-color:#d5d1c6!important;box-shadow:0 6px 18px rgba(0,0,0,.08)!important}
+[data-theme=light] .q-chips>div{background:#eeebe3;border-color:#d5d1c6}
+[data-theme=light] .q-chips button.on{color:#17171a;background:#fff;border-color:#bbb6a8}
+</style>
+<script>
+(function(){
+  const fields = document.querySelector('#backtesting .q-bt-fields');
+  if (!fields) return;
+  const groups = [
+    ['Candle size', 'btInterval', [['auto','Auto'],['1min','1m'],['5min','5m'],['15min','15m'],['1h','1h'],['4h','4h'],['1D','Day'],['1W','Week']]],
+    ['Test period', 'btPeriodPreset', [['1m','1M'],['3m','3M'],['6m','6M'],['1y','1Y'],['3y','3Y'],['5y','5Y'],['all','All']]]
+  ];
+  const paint = () => document.querySelectorAll('.q-chips button').forEach(b => b.classList.toggle('on', document.getElementById(b.dataset.for).value === b.dataset.v));
+  groups.forEach(([title, id, opts]) => {
+    const sel = document.getElementById(id), row = document.createElement('div'), box = document.createElement('div');
+    row.className = 'q-chips'; row.innerHTML = `<span>${title}</span>`;
+    opts.forEach(([v, text]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.for = id; b.dataset.v = v;
+      b.onclick = () => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      box.append(b);
+    });
+    row.append(box);
+    sel.closest('.q-bt-f').classList.add('q-hide');
+    fields.prepend(row);
+  });
+  fields.prepend(fields.querySelector('.q-chips:nth-child(2)'));
+  document.addEventListener('change', e => {
+    if (!['btInterval', 'btPeriodPreset', 'btFromDate', 'btToDate'].includes(e.target.id)) return;
+    setTimeout(() => { paint(); window.dispatchEvent(new Event('quark-period')); });
+  });
+  window.addEventListener('quark-chips', paint);
+  paint();
 })();
 </script>
 </body></html>
