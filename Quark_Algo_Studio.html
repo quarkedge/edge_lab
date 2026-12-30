@@ -2526,7 +2526,7 @@ json.dumps(result)
     #tv #tvTools hr{width:30px;border:0;border-top:1px solid #333;margin:4px 0;flex:none}#tvTools svg{display:block}
     #tvFly{position:fixed;z-index:30;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:4px;display:grid}
     #tvReport dl{display:flex;flex-wrap:wrap;gap:18px}#tvReport dd{margin:0;font-size:16px}
-    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' 140px/48px minmax(0,1fr) 250px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
+    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' auto/48px minmax(0,1fr) 250px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
     #tv button,#tv select,#tv summary,#tv .f{background:none;border:0;color:#d1d4dc;font:inherit;padding:6px 9px;border-radius:6px;cursor:pointer}
     #tv select option{background:#1e1e1e}#tv button:hover,#tv summary:hover{background:#2a2a2a}#tv button.on{background:#333;color:#4c8dff}#tv button:disabled{opacity:.3;cursor:default}
     #tvTop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:5px;border-bottom:1px solid #2e2e2e}
@@ -2537,7 +2537,7 @@ json.dumps(result)
     #tvQty{pointer-events:auto;width:54px;background:#0f0f0f;border:1px solid #333;color:inherit;text-align:center;padding:5px}
     #tvSide{grid-area:side;border-left:1px solid #2e2e2e;overflow:auto;padding:10px}#tv #tvList button{display:flex;justify-content:space-between;width:100%}
     #tvSide dl{display:grid;grid-template-columns:auto auto;gap:6px;margin:12px 0}#tvSide dd{margin:0;text-align:right}
-    #tvBot{grid-area:bot;border-top:1px solid #2e2e2e;overflow:auto;padding:8px}#tvBot table{width:100%}#tvBot td{padding:2px 6px}
+    #tvBot tr[data-go]{cursor:pointer}#tvBot th{text-align:left;padding:2px 6px}#tvBot{grid-area:bot;max-height:380px;border-top:1px solid #2e2e2e;overflow:auto;padding:8px}#tvBot table{width:100%}#tvBot td{padding:2px 6px}
     #tvInds{position:absolute;z-index:5;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:8px;display:grid;gap:6px;white-space:nowrap}
     #tvText{position:absolute;z-index:4;background:#1e1e1e;color:#fff;border:1px solid #4c8dff}
     @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 480px 'side side' auto 'bot bot' 180px/44px minmax(0,1fr)}}
@@ -2659,7 +2659,7 @@ json.dumps(result)
         const job = pending; pending = null;
         sets[job.name].forEach((r, i) => r.pos = d.pos[job.groups[i]]);
         report = { m: res.metrics, eq: res.charts.eq, note: `${job.name.replace(/[<>&]/g, '')}, ${job.label} candles, costs from the Backtesting page` };
-        use(job.name); showReport = true; panels(); return;
+        use(job.name); tf = job.tf; cut = B.length; build(); byId('tvAuto').checked = true; simulate(cut); showReport = true; render(); return;
       }
       pending = null; const n = 'Backtest: ' + (res.metrics?.source || 'data');
       sets[n] = d.c.map((c, i) => ({ t: Date.parse(d.d[i].replace(' ', 'T') + (d.d[i].length > 10 ? 'Z' : '')), o: d.o[i], h: d.h[i], l: d.l[i], c, v: d.v[i], pos: d.pos[i] }));
@@ -2682,7 +2682,7 @@ json.dumps(result)
       stop(); const keepCut = cut; cut = B.length; build();
       const rows = A.map(a => `${new Date(B[a.i].t).toISOString().slice(0, tf < 1440 ? 16 : 10).replace('T', ' ')},${a.o},${a.h},${a.l},${a.c},${a.v}`);
       const groups = [...map]; cut = keepCut; build();
-      pending = { name, groups, rows: rows.length, keepCut, label: byId('tv').querySelector(`[data-tf="${tf}"]`)?.textContent || '' };
+      pending = { name, groups, tf, rows: rows.length, keepCut, label: byId('tv').querySelector(`[data-tf="${tf}"]`)?.textContent || '' };
       showReport = true; window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
       panels(); run.click();
     };
@@ -2693,7 +2693,7 @@ json.dumps(result)
       paperSec.querySelectorAll('[data-tf]').forEach(b => { b.disabled = +b.dataset.tf < base; b.classList.toggle('on', +b.dataset.tf === tf); });
       byId('tvList').innerHTML = Object.entries(sets).map(([n, r]) => { const c = (n === name ? r[cut - 1] : r.at(-1)).c; return `<button data-set="${encodeURIComponent(n)}" class="${n === name ? 'on' : ''}"><span>${n.replace(/[<>&]/g, '').slice(0, 18)}</span><span>${c.toFixed(1)}</span></button>`; }).join('');
       byId('tvAcc').innerHTML = [['Equity', money(eq)], ['Cash', money(cash)], ['Position', qty || 'Flat'], ['Avg price', qty ? (cost / qty).toFixed(2) : '-'], ['Open P&L', money(qty * p - cost)]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-      byId('tvBot').innerHTML = `<button data-tab="trades" class="${showReport ? '' : 'on'}">Trade history</button><button data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>` + (showReport ? reportHtml() : fills.length ? '<table>' + fills.slice(-80).reverse().map(f => `<tr><td>${stamp(B[f.i].t)}</td><td>${f.buy ? 'Buy' : 'Sell'}</td><td>${f.n}</td><td>${f.price.toFixed(2)}</td><td>${f.pnl === null ? '' : money(f.pnl)}</td></tr>`).join('') + '</table>' : '<p>No trades yet.</p>');
+      byId('tvBot').innerHTML = `<button data-tab="trades" class="${showReport ? '' : 'on'}">Trade history</button><button data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>` + (showReport ? reportHtml() + (report && !pending ? tradeTable() : '') : tradeTable());
     };
 
     const draw = () => {
@@ -2747,7 +2747,13 @@ json.dumps(result)
         if (s.t === 'ruler') { box(x1, y1, x2, y2, '#2962ff33'); text(`${(b.v - a.v).toFixed(1)} (${((b.v / a.v - 1) * 100).toFixed(2)}%), ${Math.round(b.i - a.i)} bars`, x2 + 4, y2); }
       });
       c.textAlign = 'center';
-      fills.forEach(f => { const k = map[f.i]; if (k >= from && k < end) text(f.buy ? '▲B' : '▼S', x(k), f.buy ? y(A[k].l) + 14 : y(A[k].h) - 6, f.buy ? '#4c8dff' : '#f23645'); });
+      trades().forEach(t => {
+        const k = map[t.in.i], e = t.out ? map[t.out.i] : A.length - 1; if (k === undefined || e < from || k >= end) return;
+        const long = t.side > 0, col = long ? '#22ab94' : '#f23645', ky = long ? y(A[k].l) + 6 : y(A[k].h) - 6, d = long ? 1 : -1;
+        if (t.out) { line(x(k), y(t.in.price), x(e), y(t.out.price), t.pnl < 0 ? '#f23645' : '#22ab94', [4, 3]); text('×', x(e), y(t.out.price) + 5, '#ffb300'); }
+        c.fillStyle = col; c.beginPath(); c.moveTo(x(k), ky); c.lineTo(x(k) - 6, ky + 10 * d); c.lineTo(x(k) + 6, ky + 10 * d); c.fill();
+        text(long ? 'Long' : 'Short', x(k), ky + (long ? 22 : -14), col);
+      });
       c.textAlign = 'left'; c.restore();
       const tag = (v, col, q = y(v)) => { box(pw, q - 10, W, q + 10, col); text(v.toFixed(1), pw + 8, q + 4, col === '#ddd' ? '#000' : '#fff'); };
       const last = A.at(-1); tags.forEach(t => tag(...t)); if (I.vwap && last.vwap) tag(last.vwap, '#2962ff');
@@ -2769,14 +2775,35 @@ json.dumps(result)
       const pnl = shut ? shut * (price - avg) * Math.sign(qty) - fee * shut / n : null;
       cost += -shut * avg * Math.sign(qty) + dir * (n - shut) * price;
       qty += dir * n; cash -= dir * n * price + fee;
-      fills.push({ i, buy, n, price, pnl }); return true;
+      fills.push({ i, buy, n, price, pnl, exit: shut > 0, open: n > shut ? dir : 0 }); return true;
+    };
+    const follow = i => {
+      const r = B[i];
+      if (r.pos === undefined || Math.sign(qty) === r.pos) return;
+      if (qty) order(qty < 0, Math.abs(qty), r.o, i);
+      if (r.pos) order(r.pos > 0, Infinity, r.o, i);
+    };
+    const simulate = to => { account(); for (let i = 1; i < to; i++) follow(i); };
+    // Pairs each entry with its exit
+    const trades = () => {
+      const list = []; let t;
+      for (const f of fills) {
+        if (f.exit && t) { t.out = f; t.pnl = (t.pnl || 0) + f.pnl; t = null; }
+        if (f.open) { t = { side: f.open, in: f }; list.push(t); }
+      }
+      return list;
+    };
+    const tradeTable = () => {
+      const list = trades(); if (!list.length) return '<p>No trades yet.</p>';
+      return '<table><tr><th>Side</th><th>Entry</th><th>Price</th><th>Exit</th><th>Price</th><th>P&L</th></tr>' + list.reverse().map(t =>
+        `<tr data-go="${t.in.i}"><td style="color:${t.side > 0 ? '#22ab94' : '#f23645'}">${t.side > 0 ? 'Long' : 'Short'}</td><td>${stamp(B[t.in.i].t)}</td><td>${t.in.price.toFixed(2)}</td><td>${t.out ? stamp(B[t.out.i].t) : 'Open'}</td><td>${t.out ? t.out.price.toFixed(2) : ''}</td><td style="color:${t.pnl < 0 ? '#f23645' : '#22ab94'}">${t.out ? money(t.pnl) : ''}</td></tr>`).join('') + '</table>';
     };
     const next = () => {
       if (cut >= B.length) return stop();
       const k = key(B[cut].t);
       while (cut < B.length && key(B[cut].t) === k) {
         const r = B[cut], i = cut++;
-        if (byId('tvAuto').checked) { if (Math.sign(qty) !== r.pos) { if (qty) order(qty < 0, Math.abs(qty), r.o, i); if (r.pos) order(r.pos > 0, Infinity, r.o, i); } }
+        if (byId('tvAuto').checked) follow(i);
         shapes.filter(s => s.t === 'alert' && !s.hit && r.l <= s.p[0].v && r.h >= s.p[0].v).forEach(s => { s.hit = true; toast('Alert: price reached ' + s.p[0].v.toFixed(1)); });
       }
       off = 0; build(); render();
@@ -2824,6 +2851,8 @@ json.dumps(result)
       }
     }, { passive: false });
     paperSec.addEventListener('click', e => {
+      const row = e.target.closest('[data-go]');
+      if (row) { off = A.length - 1 - map[+row.dataset.go] - Math.floor(span / 2); draw(); return; }
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tf) { tf = +b.dataset.tf; off = 0; build(); render(); }
       if (b.dataset.tool) pick(b.dataset.tool);
@@ -2836,7 +2865,7 @@ json.dumps(result)
       if (b.dataset.set && decodeURIComponent(b.dataset.set) !== name) use(decodeURIComponent(b.dataset.set));
     });
     byId('tvInds').onchange = byId('tvType').onchange = draw;
-    on('tvPlay', () => { if (timer) return stop(); timer = setInterval(next, +byId('tvSpeed').value); byId('tvPlay').textContent = '⏸ Pause'; });
+    on('tvPlay', () => { if (timer) return stop(); if (cut >= B.length) { cut = Math.max(2, Math.floor(B.length * 0.7)); off = 0; simulate(byId('tvAuto').checked ? cut : 1); build(); render(); } timer = setInterval(next, +byId('tvSpeed').value); byId('tvPlay').textContent = '⏸ Pause'; });
     byId('tvSpeed').onchange = () => { if (timer) { clearInterval(timer); timer = setInterval(next, +byId('tvSpeed').value); } };
     on('tvStep', next); on('tvBuy', () => manual(true)); on('tvSell', () => manual(false));
     on('tvKill', () => { stop(); byId('tvAuto').checked = false; if (qty) order(qty < 0, Math.abs(qty), B[cut - 1].c, cut - 1); render(); });
