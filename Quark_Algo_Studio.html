@@ -2512,7 +2512,7 @@ json.dumps(result)
     obs.observe(target, { childList: true, characterData: true, subtree: true });
   }
 
-  // Paper Trading: TradingView-style terminal (v7: Working TV tools, Searchable Recent Picker, ₹10,000 Capital Growth, Full Strategy Execution)
+  // Paper Trading: TradingView-style terminal (v8: Clean UI, Auto-Start Simulation, Real Indian Charges Breakdown)
   const paperSec = byId('paper');
   if (paperSec) {
     const START_CAP = 10000;
@@ -2564,7 +2564,7 @@ json.dumps(result)
       ]
     };
     const MULTI_PTS = { pattern: 5, hs: 7, triangle: 4 };
-    const SINGLE_CLICK = new Set(['hline', 'hray', 'vline', 'alert']);
+    const SINGLE_CLICK = new Set(['hline', 'hray', 'vline']);
     const tool1 = (k, title, t = k) => `<button type="button" data-tool="${t}" title="${title}">${icon(ICONS[k])}</button>`;
     const group = (k, title) => `<button type="button" data-group="${k}" title="${title}">${icon(ICONS[k])}</button>`;
     const flag = (k, title) => `<button type="button" id="${k}" title="${title}">${icon(ICONS[k])}</button>`;
@@ -2585,19 +2585,21 @@ json.dumps(result)
     #tvSymRes .sym-hdr{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#8a8a94;padding:5px 6px 2px}
     #tvSymRes button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 8px;font-size:12.5px;border-radius:5px}
     #tvSymRes button.on{background:#262630;color:#d6b84f}
-    #tvReport dl{display:flex;flex-wrap:wrap;gap:18px}#tvReport dd{margin:0;font-size:16px}
-    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' 175px/48px minmax(0,1fr) 260px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
-    #tv button,#tv select,#tv summary,#tv .f{background:none;border:0;color:#d1d4dc;font:inherit;padding:6px 9px;border-radius:6px;cursor:pointer}
-    #tv select option{background:#1e1e1e}#tv button:hover,#tv summary:hover{background:#2a2a2a}#tv button.on{background:#333;color:#d6b84f}#tv button:disabled{opacity:.3;cursor:default}
-    #tvTop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:5px;border-bottom:1px solid #2e2e2e}
+    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' 175px/48px minmax(0,1fr) 265px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
+    #tv button,#tv select,#tv summary{background:none;border:0;color:#d1d4dc;font:inherit;padding:6px 9px;border-radius:6px;cursor:pointer}
+    #tv select option{background:#1e1e1e}#tv button:hover,#tv summary:hover{background:#2a2a2a}#tv button.on{background:#333;color:#d6b84f}#tv button:disabled{opacity:.3;cursor:not-allowed}
+    #tvTop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:6px;border-bottom:1px solid #2e2e2e}
     #tvTools{grid-area:tools;display:flex;flex-direction:column;align-items:center;overflow:auto;border-right:1px solid #2e2e2e}#tv #tvTools button{padding:4px;width:36px;flex:none}
     #tvWrap{grid-area:chart;position:relative;min-width:0;overflow:hidden}#tvCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
     #tvHead{position:absolute;left:10px;top:6px;right:75px;pointer-events:none}#tvHead button{pointer-events:auto}
     #tv #tvSell,#tv #tvBuy{border:1px solid #f23645;color:#f23645;background:#0f0f0f;min-width:96px;line-height:1.2}#tv #tvBuy{border-color:#2962ff;color:#4c8dff}
     #tvQty{pointer-events:auto;width:54px;background:#0f0f0f;border:1px solid #333;color:inherit;text-align:center;padding:5px}
     #tvToolHint{position:absolute;left:10px;bottom:28px;background:rgba(18,18,22,.9);border:1px solid #34343f;border-radius:5px;padding:4px 9px;font-size:11.5px;color:#d6b84f;pointer-events:none}
-    #tvSide{grid-area:side;border-left:1px solid #2e2e2e;overflow:auto;padding:10px}#tv #tvList button{display:flex;justify-content:space-between;width:100%}
-    #tvSide dl{display:grid;grid-template-columns:auto auto;gap:6px;margin:10px 0}#tvSide dd{margin:0;text-align:right}
+    #tvSide{grid-area:side;border-left:1px solid #2e2e2e;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+    .tv-card{padding:9px 11px;border-radius:7px;background:#141418;border:1px solid #282832;font-size:11.5px;line-height:1.45}
+    .tv-card-hdr{color:#8a8a94;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:flex;justify-content:space-between}
+    .tv-chg-row{display:flex;justify-content:space-between;padding:2px 0;color:#b4b4bc;font-family:ui-monospace,monospace;font-size:11px}
+    .tv-chg-row.tot{border-top:1px solid #282832;margin-top:4px;padding-top:5px;color:#f59e0b;font-weight:700}
     #tvBot{grid-area:bot;border-top:1px solid #2e2e2e;overflow:auto;padding:8px}#tvBot table{width:100%;border-collapse:collapse}#tvBot td{padding:3px 6px;border-bottom:1px solid #1d1d22}
     #tvEndBanner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;margin:6px 0;background:#16161c;border:1px solid #2e2e3a;border-left:3px solid #d6b84f;border-radius:5px;font-size:12px}
     #tvInds{position:absolute;z-index:5;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:8px;display:grid;gap:6px;white-space:nowrap}
@@ -2615,38 +2617,98 @@ json.dumps(result)
       ${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
       <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="b">Bars</option><option value="l">Line</option><option value="a">Area</option></select>
       <details><summary>Indicators</summary><div id="tvInds">${[['vwap','VWAP session',1],['vol','Volume',1],['sma','SMA 20'],['ema','EMA 50'],['bb','Bollinger 20, 2']].map(i => `<label><input type="checkbox" data-ind="${i[0]}" ${i[2] ? 'checked' : ''}> ${i[1]}</label>`).join('')}</div></details>
-      <button type="button" data-tool="alert">⏰ Alert</button>
       <button type="button" id="tvPlay">⏵ Replay</button>
       <button type="button" id="tvStep" title="Next candle">⏭</button>
-      <button type="button" id="tvFinish" title="Finish replay & execute all strategy trades">⏭ Finish</button>
+      <button type="button" id="tvFinish" title="Jump to end & execute all strategy trades">⏭ Finish</button>
       <select id="tvSpeed" aria-label="Replay speed"><option value="600">1x</option><option value="200">3x</option><option value="60">10x</option></select>
       <button type="button" id="tvUndo" title="Undo drawing">↶</button><button type="button" id="tvRedo" title="Redo drawing">↷</button>
-      <span style="flex:1"></span><label class="f">Import CSV or ZIP<input id="tvFile" type="file" accept=".csv,.zip" multiple hidden></label><button type="button" id="tvLoad" class="on">▷ Backtest</button><button type="button" id="tvShot" title="Save chart image">📷</button><button type="button" id="tvFull" title="Fullscreen">⛶</button>
+      <span style="flex:1"></span>
+      <input id="tvFile" type="file" accept=".csv,.zip" multiple hidden>
+      <button type="button" id="tvLoad" class="on">▷ Backtest &amp; Simulate</button>
+      <button type="button" id="tvFull" title="Fullscreen">⛶</button>
     </div>
     <div id="tvTools">${rail}</div>
     <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button type="button" id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button type="button" id="tvBuy"></button></p><div id="tvVals"></div></div><div id="tvToolHint" hidden></div></div>
     <aside id="tvSide">
-      <b>Watchlist</b><div id="tvList"></div>
-      <div id="tvGainBox" style="margin:10px 0;padding:8px 10px;border-radius:6px;background:#141418;border:1px solid #2a2a34;font-size:11.5px;line-height:1.45">
-        <div style="color:#8a8a94;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Capital Growth (Paper)</div>
-        <div id="tvGainText" style="color:#4ade80;font-family:ui-monospace,monospace;font-weight:700">₹10,000 → ₹10,000</div>
-        <div id="tvGainSub" style="color:#9a9aa1;font-size:10.5px;margin-top:2px">Gain ₹0 (+0.00%) · Past data only</div>
+      <div class="tv-card" id="tvGainBox">
+        <div class="tv-card-hdr"><span>Capital Growth (Paper)</span><span id="tvSegTag" style="color:#d6b84f">MIS</span></div>
+        <div id="tvGainText" style="color:#4ade80;font-family:ui-monospace,monospace;font-size:14px;font-weight:700">₹10,000 → ₹10,000</div>
+        <div id="tvGainSub" style="color:#9a9aa1;font-size:11px;margin-top:2px">Net Gain ₹0 (+0.00%) · 0 fills</div>
+        <div style="margin-top:8px;padding-top:7px;border-top:1px solid #24242e">
+          <div class="tv-card-hdr" style="margin-bottom:3px"><span>Actual Market Charges</span><span>Deducted</span></div>
+          <div class="tv-chg-row"><span>Brokerage</span><span id="chgBrok">₹0.00</span></div>
+          <div class="tv-chg-row"><span>STT (2026 rates)</span><span id="chgStt">₹0.00</span></div>
+          <div class="tv-chg-row"><span>Exch + SEBI + Stamp</span><span id="chgStat">₹0.00</span></div>
+          <div class="tv-chg-row"><span>GST (18%)</span><span id="chgGst">₹0.00</span></div>
+          <div class="tv-chg-row tot"><span>Total Charges</span><span id="chgTot">₹0.00</span></div>
+        </div>
+        <div style="font-size:10px;color:#71717a;margin-top:5px">Past data only, not a forecast. Charges match Indian market rules.</div>
       </div>
-      <dl id="tvAcc"></dl>
-      <label><input id="tvAuto" type="checkbox"> Trade my strategy</label>
-      <p><button type="button" id="tvKill">Close position and stop</button> <button type="button" id="tvReset">Reset</button></p>
-      <small>Simulated ₹10,000 starting capital, long and short, 0.05% slippage and charges per side. No live feed or broker orders.</small>
+
+      <div class="tv-card" id="tvPosBox">
+        <div class="tv-card-hdr"><span>Live Position</span><span id="tvPosState" style="color:#8a8a94">FLAT</span></div>
+        <div class="tv-chg-row"><span>Quantity</span><span id="tvPosQty">0</span></div>
+        <div class="tv-chg-row"><span>Avg Entry</span><span id="tvPosAvg">—</span></div>
+        <div class="tv-chg-row"><span>Open P&amp;L</span><span id="tvPosPnl">₹0</span></div>
+      </div>
+
+      <div class="tv-card">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-bottom:8px"><input id="tvAuto" type="checkbox"> Trade my strategy</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" id="tvKill" style="border:1px solid #3a2424;color:#f87171;flex:1">Close &amp; Stop</button>
+          <button type="button" id="tvReset" style="border:1px solid #2e2e38">Reset</button>
+        </div>
+      </div>
     </aside>
     <div id="tvBot"></div></div>`;
 
-    const cv = byId('tvCv'), ctx = cv.getContext('2d'), SLIP = 0.0005, FEE = 0.0005, sets = {};
+    const cv = byId('tvCv'), ctx = cv.getContext('2d'), SLIP = 0.0005, sets = {};
     let name, B, base, tf, cut, A = [], map = [], timer, cash, qty, cost, fills, shapes = [], redo = [], tool = 'cur', span = 160, off = 0, mouse, drag, temp, view, src;
-    let magnet = false, locked = false, hidden = false, keep = false, fly, pending, report = null, showReport = false, lastCode = byId('pyCode').value;
+    let charges = { brok: 0, stt: 0, stat: 0, gst: 0, total: 0 };
+    let magnet = false, locked = false, hidden = false, keep = false, fly, pending, lastCode = byId('pyCode').value;
     let recentSyms = [];
-    const money = v => '₹' + Math.round(v).toLocaleString('en-IN'), on = (id, f) => byId(id).onclick = f;
+    const money = v => '₹' + Math.round(v).toLocaleString('en-IN');
+    const money2 = v => '₹' + v.toFixed(2);
+    const on = (id, f) => { const el = byId(id); if (el) el.onclick = f; };
     const fmtQty = q => Math.abs(q) >= 10 || Number.isInteger(q) ? String(Math.round(q * 100) / 100) : q.toFixed(3);
     const inds = () => Object.fromEntries([...paperSec.querySelectorAll('[data-ind]')].map(e => [e.dataset.ind, e.checked]));
     const key = t => { const day = Math.floor(t / 864e5); return tf >= 10080 ? Math.floor((day + 3) / 7) : tf >= 1440 ? day : Math.floor(t / (tf * 6e4)); };
+
+    // Actual Indian market charge calculator (Zerodha / NSE / Finance Act 2026 rates)
+    const calcRealCharges = (buy, turnover) => {
+      const seg = byId('btSegment')?.value || 'eq_intra';
+      if (seg === 'zero') return { brok: 0, stt: 0, stat: 0, gst: 0, total: 0, label: 'Zero Cost' };
+      let brok = 0, stt = 0, exch = 0, stamp = 0, label = 'MIS';
+      const sebi = turnover * 0.000001; // ₹10 per crore
+      if (seg === 'eq_del') {
+        label = 'CNC Delivery';
+        brok = 0; // ₹0 equity delivery brokerage
+        stt = turnover * 0.001; // 0.1% both sides
+        exch = turnover * 0.0000307;
+        stamp = buy ? turnover * 0.00015 : 0;
+      } else if (seg === 'fut') {
+        label = 'Futures';
+        brok = Math.min(20, turnover * 0.0003);
+        stt = buy ? 0 : turnover * 0.0005; // 0.05% sell side (Apr 2026)
+        exch = turnover * 0.0000183;
+        stamp = buy ? turnover * 0.00002 : 0;
+      } else if (seg === 'opt') {
+        label = 'Options';
+        brok = 20;
+        stt = buy ? 0 : turnover * 0.0015; // 0.15% sell premium (Apr 2026)
+        exch = turnover * 0.0003553;
+        stamp = buy ? turnover * 0.00003 : 0;
+      } else {
+        label = 'MIS Intraday';
+        brok = Math.min(20, turnover * 0.0003);
+        stt = buy ? 0 : turnover * 0.00025; // 0.025% sell side
+        exch = turnover * 0.0000307;
+        stamp = buy ? turnover * 0.00003 : 0;
+      }
+      const gst = 0.18 * (brok + exch + sebi);
+      const stat = exch + sebi + stamp;
+      return { brok, stt, stat, gst, total: brok + stt + stat + gst, label };
+    };
 
     const build = () => {
       A = []; map = []; let k, day, pv = 0, vv = 0;
@@ -2667,56 +2729,81 @@ json.dumps(result)
     };
 
     const stop = () => { clearInterval(timer); timer = null; byId('tvPlay').textContent = '⏵ Replay'; };
-    const account = () => { stop(); cash = START_CAP; qty = cost = 0; fills = []; };
+    const startPlay = () => {
+      if (cut >= B.length) {
+        account();
+        cut = Math.max(2, Math.min(B.length - 1, Math.floor(B.length * 0.15)));
+        if (byId('tvAuto').checked && B[0]?.pos !== undefined) runStrategyRange(0, cut);
+        build(); render();
+      }
+      stop();
+      timer = setInterval(next, +byId('tvSpeed').value);
+      byId('tvPlay').textContent = '⏸ Pause';
+    };
+    const account = () => {
+      stop(); cash = START_CAP; qty = cost = 0; fills = [];
+      charges = { brok: 0, stt: 0, stat: 0, gst: 0, total: 0 };
+    };
 
-    // Supports fractional units when capital (₹10,000) is smaller than index/stock price (e.g. NIFTY ~25,000)
     const order = (buy, n, p, i, allowFrac = false) => {
       const price = p * (buy ? 1 + SLIP : 1 - SLIP), dir = buy ? 1 : -1;
       const closing = qty * dir < 0 ? Math.abs(qty) : 0;
       const availEq = Math.max(0, cash + qty * p);
-      const maxOpen = availEq / (price * (1 + FEE));
+      const maxOpen = (availEq * 0.995) / price;
       const rawMax = closing + (closing ? maxOpen : Math.max(0, maxOpen - Math.abs(qty)));
       const target = n === Infinity ? rawMax : Math.min(n, rawMax);
       n = allowFrac ? Math.floor(target * 10000) / 10000 : (target >= 1 ? Math.floor(target) : (n === Infinity ? Math.floor(target * 10000) / 10000 : 0));
       if (!(n > 0.0001)) return false;
-      const fee = n * price * FEE, shut = Math.min(n, closing), avg = qty ? cost / qty : 0;
+      const turnover = n * price;
+      const ch = calcRealCharges(buy, turnover);
+      const fee = ch.total;
+      charges.brok += ch.brok; charges.stt += ch.stt; charges.stat += ch.stat; charges.gst += ch.gst; charges.total += fee;
+      const shut = Math.min(n, closing), avg = Math.abs(qty) > 1e-6 ? cost / qty : 0;
       const pnl = shut > 0 ? shut * (price - avg) * Math.sign(qty) - fee * (shut / n) : null;
       cost += -shut * avg * Math.sign(qty) + dir * (n - shut) * price;
       qty += dir * n;
-      if (Math.abs(qty) < 1e-6) { qty = 0; cost = 0; }
-      cash -= dir * n * price + fee;
-      fills.push({ i, buy, n, price, pnl });
+      if (Math.abs(qty) < 1e-4) { qty = 0; cost = 0; }
+      cash -= dir * turnover + fee;
+      fills.push({ i, buy, n, price, pnl, fee });
       return true;
     };
 
-    // Execute strategy signals across bars [startIdx, endIdx) so BUY/SELL + Capital Growth are immediately visible
     const runStrategyRange = (startIdx, endIdx) => {
       for (let i = startIdx; i < endIdx; i++) {
         const r = B[i];
         if (r.pos === undefined) continue;
-        const curDir = Math.abs(qty) < 1e-6 ? 0 : Math.sign(qty);
+        const curDir = Math.abs(qty) < 1e-4 ? 0 : Math.sign(qty);
         if (curDir !== r.pos) {
-          if (Math.abs(qty) > 1e-6) order(qty < 0, Math.abs(qty), r.o, i, true);
+          if (Math.abs(qty) > 1e-4) order(qty < 0, Math.abs(qty), r.o, i, true);
           if (r.pos) order(r.pos > 0, Infinity, r.o, i, true);
         }
       }
     };
 
-    const use = (n, autoSim = false) => {
-      if (name !== n) report = null;
+    const use = (n, startSim = false) => {
       name = n; B = sets[n]; base = Infinity;
       recentSyms = [n, ...recentSyms.filter(x => x !== n)].slice(0, 10);
       for (let i = 1; i < Math.min(B.length, 300); i++) base = Math.min(base, (B[i].t - B[i - 1].t) / 6e4 || Infinity);
       base = Number.isFinite(base) ? base : 1440;
       tf = base < 5 ? 5 : base;
-      cut = autoSim ? B.length : Math.max(2, Math.floor(B.length * 0.7));
-      off = 0; shapes = []; redo = [];
       const hasSig = B[0]?.pos !== undefined;
+      if (startSim && hasSig) {
+        // Start simulation slightly before the first strategy signal so user immediately watches trades execute
+        const firstSig = B.findIndex(r => r.pos && r.pos !== 0);
+        cut = firstSig > 10 ? Math.max(10, firstSig - 8) : Math.max(10, Math.min(B.length - 1, Math.floor(B.length * 0.15)));
+      } else {
+        cut = Math.max(2, Math.floor(B.length * 0.7));
+      }
+      off = 0; shapes = []; redo = [];
       byId('tvAuto').checked = hasSig;
       byId('tvAuto').disabled = !hasSig;
       account();
       if (hasSig) runStrategyRange(0, cut);
       build(); render();
+      if (startSim && hasSig) {
+        startPlay();
+        toast('Backtest complete — live paper trading simulation started.');
+      }
     };
 
     const sample = () => {
@@ -2735,7 +2822,6 @@ json.dumps(result)
     };
     let wanted = null;
 
-    // Recent-only by default; full search when user types in the search box
     const renderSymPicker = (q = '') => {
       const box = byId('tvSymRes'); if (!box) return;
       const query = q.trim().toLowerCase();
@@ -2758,7 +2844,7 @@ json.dumps(result)
         const matches = str.split(' ').filter(sym => sym.toLowerCase().includes(query) && !recMatches.includes(sym));
         if (matches.length) htmlOut += `<div class="sym-hdr">${grp}</div>` + matches.map(sym => itemBtn(sym, grp)).join('');
       });
-      box.innerHTML = htmlOut || `<div style="padding:8px;color:#8a8a94;font-size:12px">No match for "${escS(q)}". Use Import CSV to add it.</div>`;
+      box.innerHTML = htmlOut || `<div style="padding:8px;color:#8a8a94;font-size:12px">No match for "${escS(q)}".</div>`;
     };
 
     const symbolMenu = () => {
@@ -2770,13 +2856,13 @@ json.dumps(result)
 
     const selectSymbol = async n => {
       byId('tvSymPop').hidden = true;
-      if (sets[n]) return use(n);
+      if (sets[n]) return use(n, false);
       try {
         const res = await fetch(`market_data/${encodeURIComponent(n)}.csv`);
         const rows = res.ok ? parse(await res.text()) : [];
-        if (rows.length >= 30) { sets[n] = rows; return use(n); }
+        if (rows.length >= 30) { sets[n] = rows; return use(n, false); }
       } catch (err) { }
-      wanted = n; symbolMenu(); toast(`No CSV loaded for ${n}. Choose its CSV file to import.`); byId('tvFile').click();
+      wanted = n; symbolMenu(); toast(`No CSV loaded for ${n} yet. Select its CSV file.`); byId('tvFile').click();
     };
 
     const store = (mode, fn) => { try { const o = indexedDB.open('quarkCandles', 1); o.onupgradeneeded = () => o.result.createObjectStore('csv'); o.onsuccess = () => fn(o.result.transaction('csv', mode).objectStore('csv')); o.onerror = () => toast('This browser could not save the data.'); } catch (e) { } };
@@ -2789,7 +2875,7 @@ json.dumps(result)
           const zip = await window.JSZip.loadAsync(f);
           for (const e of Object.values(zip.files))
             if (!e.dir && /\.csv$/i.test(e.name) && !/(^|\/)(__MACOSX|\._)/.test(e.name)) out.push({ name: e.name.split('/').pop(), text: () => e.async('string') });
-        } catch (err) { toast('Could not open the zip. Check your internet connection and try again.'); }
+        } catch (err) { toast('Could not open the zip.'); }
       }
       return out;
     };
@@ -2802,7 +2888,7 @@ json.dumps(result)
         last = symbol && files.length === 1 ? symbol : match || stem;
         sets[last] = rows; store('readwrite', db => db.put(rows.map(r => ({ ...r })), last));
       }
-      if (last) { name = null; use(last); toast(`${files.length - bad} file(s) loaded.`); }
+      if (last) { name = null; use(last, false); toast(`${files.length - bad} file(s) loaded.`); }
       if (bad) toast(`${bad} file(s) skipped: need date, open, high, low, close and at least 30 rows.`);
     };
     const parse = text => {
@@ -2824,8 +2910,8 @@ json.dumps(result)
       if (pending && d.c.length === pending.rows) {
         const job = pending; pending = null;
         sets[job.name].forEach((r, i) => r.pos = d.pos[job.groups[i]]);
-        report = { m: res.metrics, eq: res.charts.eq, note: `${job.name.replace(/[<>&]/g, '')}, ${job.label} candles, costs from the Backtesting page` };
-        use(job.name, true); showReport = false; panels(); return;
+        use(job.name, true);
+        return;
       }
       pending = null; const n = 'Backtest: ' + (res.metrics?.source || 'data');
       sets[n] = d.c.map((c, i) => ({ t: Date.parse(d.d[i].replace(' ', 'T') + (d.d[i].length > 10 ? 'Z' : '')), o: d.o[i], h: d.h[i], l: d.l[i], c, v: d.v[i], pos: d.pos[i] }));
@@ -2833,13 +2919,6 @@ json.dumps(result)
     };
 
     const stamp = t => new Date(t).toISOString().slice(base < 1440 ? 5 : 0, base < 1440 ? 16 : 10).replace('T', ' ');
-    const reportHtml = () => {
-      if (pending) return '<p>Running backtest…</p>';
-      if (!report) return '<p>Press Backtest to test your Python strategy on this chart.</p>';
-      const m = report.m, eq = report.eq, lo = Math.min(0, ...eq), hi = Math.max(0, ...eq), spanE = hi - lo || 1;
-      const pts = eq.map((v, i) => `${i / Math.max(1, eq.length - 1) * 600},${45 - (v - lo) / spanE * 40}`).join(' ');
-      return `<div id="tvReport"><p>${report.note}</p><dl>${[['Net return', m.net_ret], ['Buy and hold', m.bench_ret], ['Win rate', m.win_rate], ['Trades', m.round_trips], ['Profit factor', m.pf], ['Max drawdown', m.max_dd], ['Sharpe', m.sharpe]].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl><svg viewBox="0 0 600 50" width="100%" height="50" preserveAspectRatio="none" aria-label="Equity curve"><polyline fill="none" stroke="#2962ff" points="${pts}"/></svg></div>`;
-    };
 
     const runBacktest = () => {
       const run = byId('btRunBtn'); if (run.disabled) return;
@@ -2848,20 +2927,26 @@ json.dumps(result)
       stop(); const keepCut = cut; cut = B.length; build();
       const rows = A.map(a => `${new Date(B[a.i].t).toISOString().slice(0, tf < 1440 ? 16 : 10).replace('T', ' ')},${a.o},${a.h},${a.l},${a.c},${a.v}`);
       const groups = [...map]; cut = keepCut; build();
-      pending = { name, groups, rows: rows.length, keepCut, label: byId('tv').querySelector(`[data-tf="${tf}"]`)?.textContent || '' };
-      showReport = true; window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
-      panels(); run.click();
+      pending = { name, groups, rows: rows.length, keepCut };
+      window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
+      toast('Running strategy backtest — simulation will start automatically…');
+      run.click();
     };
 
     const panels = () => {
       const p = B[cut - 1].c, eq = cash + qty * p;
       const gainVal = eq - START_CAP, gainPct = (gainVal / START_CAP) * 100;
       const isAtEnd = cut >= B.length;
+      const segInfo = calcRealCharges(true, 10000);
       symbolMenu();
       byId('tvSell').innerHTML = `${(p * (1 - SLIP)).toFixed(1)}<br>SELL`;
       byId('tvBuy').innerHTML = `${(p * (1 + SLIP)).toFixed(1)}<br>BUY`;
-      paperSec.querySelectorAll('[data-tf]').forEach(b => { b.disabled = +b.dataset.tf < base; b.classList.toggle('on', +b.dataset.tf === tf); });
-      byId('tvList').innerHTML = Object.entries(sets).map(([n, r]) => { const c = (n === name ? r[cut - 1] : r.at(-1)).c; return `<button type="button" data-set="${encodeURIComponent(n)}" class="${n === name ? 'on' : ''}"><span>${n.replace(/[<>&]/g, '').slice(0, 18)}</span><span>${c.toFixed(1)}</span></button>`; }).join('');
+      paperSec.querySelectorAll('[data-tf]').forEach(b => {
+        const dis = +b.dataset.tf < base;
+        b.disabled = dis;
+        b.title = dis ? `Unavailable: loaded data is ${base >= 1440 ? 'Daily (D)' : base + 'm'} — need intraday CSV for ${b.textContent}` : b.textContent;
+        b.classList.toggle('on', +b.dataset.tf === tf);
+      });
 
       const gText = byId('tvGainText'), gSub = byId('tvGainSub');
       if (gText) {
@@ -2869,27 +2954,34 @@ json.dumps(result)
         gText.style.color = gainVal >= 0 ? '#4ade80' : '#f87171';
       }
       if (gSub) {
-        gSub.textContent = `${gainVal >= 0 ? 'Gain' : 'Loss'} ${money(Math.abs(gainVal))} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%) · ${fills.length} fills · Past data only`;
+        gSub.textContent = `Net ${gainVal >= 0 ? 'Gain' : 'Loss'} ${money(Math.abs(gainVal))} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%) · ${fills.length} fills`;
       }
+      byId('tvSegTag').textContent = segInfo.label;
+      byId('chgBrok').textContent = money2(charges.brok);
+      byId('chgStt').textContent = money2(charges.stt);
+      byId('chgStat').textContent = money2(charges.stat);
+      byId('chgGst').textContent = money2(charges.gst);
+      byId('chgTot').textContent = money2(charges.total);
 
-      byId('tvAcc').innerHTML = [
-        ['Equity', money(eq)],
-        ['Cash', money(cash)],
-        ['Position', Math.abs(qty) > 1e-6 ? fmtQty(qty) : 'Flat'],
-        ['Avg price', Math.abs(qty) > 1e-6 ? (cost / qty).toFixed(2) : '-'],
-        ['Open P&L', money(qty * p - cost)]
-      ].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+      const hasPos = Math.abs(qty) > 1e-4;
+      const openPnl = hasPos ? qty * p - cost : 0;
+      byId('tvPosState').textContent = hasPos ? (qty > 0 ? 'LONG' : 'SHORT') : 'FLAT';
+      byId('tvPosState').style.color = hasPos ? (qty > 0 ? '#4ade80' : '#f87171') : '#8a8a94';
+      byId('tvPosQty').textContent = hasPos ? fmtQty(Math.abs(qty)) : '0';
+      byId('tvPosAvg').textContent = hasPos ? (cost / qty).toFixed(2) : '—';
+      byId('tvPosPnl').textContent = hasPos ? money(openPnl) : '₹0';
+      byId('tvPosPnl').style.color = openPnl > 0 ? '#4ade80' : (openPnl < 0 ? '#f87171' : '#b4b4bc');
 
       const endBanner = isAtEnd
-        ? `<div id="tvEndBanner"><span><b>Paper Trading Complete (${stamp(B[0].t).slice(0, 10)} → ${stamp(B[cut - 1].t).slice(0, 10)}):</b> ${fills.length} strategy executions (BUY/SELL) · Final Capital <b style="color:${gainVal >= 0 ? '#4ade80' : '#f87171'}">${money(eq)} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%)</b></span></div>`
+        ? `<div id="tvEndBanner"><span><b>Paper Trading Complete (${stamp(B[0].t).slice(0, 10)} → ${stamp(B[cut - 1].t).slice(0, 10)}):</b> ${fills.length} executions · Charges <b>${money2(charges.total)}</b> · Final Capital <b style="color:${gainVal >= 0 ? '#4ade80' : '#f87171'}">${money(eq)} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%)</b></span></div>`
         : '';
 
       const tradeTbl = fills.length
-        ? '<table><thead><tr><th style="text-align:left;color:#8a8a94;padding:3px 6px">#</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Date / Time</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Action</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Qty</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Price</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Net P&L</th></tr></thead><tbody>' +
-          fills.slice(-120).reverse().map((f, idx) => `<tr><td style="color:#71717a">${fills.length - idx}</td><td>${stamp(B[f.i].t)}</td><td style="color:${f.buy ? '#4ade80' : '#f87171'};font-weight:700">${f.buy ? 'BUY' : 'SELL'}</td><td>${fmtQty(f.n)}</td><td>${f.price.toFixed(2)}</td><td style="color:${f.pnl === null ? '#8a8a94' : (f.pnl >= 0 ? '#4ade80' : '#f87171')}">${f.pnl === null ? '—' : money(f.pnl)}</td></tr>`).join('') + '</tbody></table>'
-        : '<p style="color:#8a8a94">No trades executed yet. Click <b>▷ Backtest</b> or <b>⏵ Replay</b> (with "Trade my strategy" checked) to see BUY/SELL executions.</p>';
+        ? '<table><thead><tr><th style="text-align:left;color:#8a8a94;padding:3px 6px">#</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Date / Time</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Action</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Qty</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Price</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Charges</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Net P&L</th></tr></thead><tbody>' +
+          fills.slice(-120).reverse().map((f, idx) => `<tr><td style="color:#71717a">${fills.length - idx}</td><td>${stamp(B[f.i].t)}</td><td style="color:${f.buy ? '#4ade80' : '#f87171'};font-weight:700">${f.buy ? 'BUY' : 'SELL'}</td><td>${fmtQty(f.n)}</td><td>${f.price.toFixed(2)}</td><td style="color:#f59e0b">${money2(f.fee || 0)}</td><td style="color:${f.pnl === null ? '#8a8a94' : (f.pnl >= 0 ? '#4ade80' : '#f87171')}">${f.pnl === null ? '—' : money(f.pnl)}</td></tr>`).join('') + '</tbody></table>'
+        : '<p style="color:#8a8a94;margin:6px 0">No trades executed yet. Click <b>▷ Backtest &amp; Simulate</b> to start live strategy simulation.</p>';
 
-      byId('tvBot').innerHTML = `<button type="button" data-tab="trades" class="${showReport ? '' : 'on'}">Trade history (${fills.length})</button><button type="button" data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>${endBanner}` + (showReport ? reportHtml() : tradeTbl);
+      byId('tvBot').innerHTML = `<div style="font-size:12px;font-weight:700;color:#d6b84f;margin-bottom:4px">Trade History (${fills.length})</div>${endBanner}${tradeTbl}`;
     };
 
     const draw = () => {
@@ -2945,7 +3037,7 @@ json.dumps(result)
           line(x1, y1 - offY / 2, x2, y2 - offY / 2, '#2962ff88', [4, 4]);
         }
         if (s.t === 'fibext') [0, 0.618, 1.0, 1.272, 1.618, 2.0].forEach(f => { const v = a.v + (b.v - a.v) * f; line(x1, y(v), pw, y(v), '#d6b84f', [3, 3]); text(`${f}  ${v.toFixed(1)}`, Math.max(x1, x2) + 6, y(v)); });
-        if (s.t === 'hline' || s.t === 'alert') { const col = s.t === 'alert' ? '#f7a600' : '#ddd'; line(0, y1, pw, y1, col); tags.push([a.v, col]); }
+        if (s.t === 'hline') { line(0, y1, pw, y1, '#ddd'); tags.push([a.v, '#ddd']); }
         if (s.t === 'zone') box(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2), b.v > a.v ? '#e5484d44' : '#5b8c5144');
         if (s.t === 'fib') [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const v = b.v + (a.v - b.v) * f; line(x1, y(v), x2, y(v), '#888'); text(`${f}  ${v.toFixed(1)}`, x2 + 4, y(v)); });
         if (s.t === 'long' || s.t === 'short') {
@@ -2991,7 +3083,7 @@ json.dumps(result)
 
     const next = () => {
       if (cut >= B.length) {
-        stop(); showReport = false; panels();
+        stop(); panels();
         toast(`Paper trading finished — ${fills.length} trades executed.`);
         return;
       }
@@ -2999,16 +3091,15 @@ json.dumps(result)
       while (cut < B.length && key(B[cut].t) === k) {
         const r = B[cut], i = cut++;
         if (byId('tvAuto').checked && r.pos !== undefined) {
-          const curDir = Math.abs(qty) < 1e-6 ? 0 : Math.sign(qty);
+          const curDir = Math.abs(qty) < 1e-4 ? 0 : Math.sign(qty);
           if (curDir !== r.pos) {
-            if (Math.abs(qty) > 1e-6) order(qty < 0, Math.abs(qty), r.o, i, true);
+            if (Math.abs(qty) > 1e-4) order(qty < 0, Math.abs(qty), r.o, i, true);
             if (r.pos) order(r.pos > 0, Infinity, r.o, i, true);
           }
         }
-        shapes.filter(s => s.t === 'alert' && !s.hit && r.l <= s.p[0].v && r.h >= s.p[0].v).forEach(s => { s.hit = true; toast('Alert: price reached ' + s.p[0].v.toFixed(1)); });
       }
       off = 0; build();
-      if (cut >= B.length) { stop(); showReport = false; }
+      if (cut >= B.length) stop();
       render();
     };
 
@@ -3120,23 +3211,21 @@ json.dumps(result)
         byId('tv').append(fly);
         return;
       }
-      if (b.dataset.tab) { showReport = b.dataset.tab === 'report'; panels(); return; }
-      if (b.dataset.set && decodeURIComponent(b.dataset.set) !== name) { use(decodeURIComponent(b.dataset.set)); return; }
     });
 
     byId('tvSymSearch').addEventListener('input', e => renderSymPicker(e.target.value));
     byId('tvInds').onchange = byId('tvType').onchange = draw;
-    on('tvPlay', () => { if (timer) return stop(); timer = setInterval(next, +byId('tvSpeed').value); byId('tvPlay').textContent = '⏸ Pause'; });
+    on('tvPlay', () => { if (timer) return stop(); startPlay(); });
     byId('tvSpeed').onchange = () => { if (timer) { clearInterval(timer); timer = setInterval(next, +byId('tvSpeed').value); } };
     on('tvStep', next);
     on('tvFinish', () => {
       stop();
       if (byId('tvAuto').checked && B[0]?.pos !== undefined) runStrategyRange(cut, B.length);
-      cut = B.length; off = 0; showReport = false; build(); render();
+      cut = B.length; off = 0; build(); render();
       toast(`Finished paper replay — ${fills.length} strategy executions logged.`);
     });
     on('tvBuy', () => manual(true)); on('tvSell', () => manual(false));
-    on('tvKill', () => { stop(); byId('tvAuto').checked = false; if (Math.abs(qty) > 1e-6) order(qty < 0, Math.abs(qty), B[cut - 1].c, cut - 1, true); render(); });
+    on('tvKill', () => { stop(); byId('tvAuto').checked = false; if (Math.abs(qty) > 1e-4) order(qty < 0, Math.abs(qty), B[cut - 1].c, cut - 1, true); render(); });
     on('tvReset', () => use(name, false));
     on('tvUndo', () => { if (shapes.length) redo.push(shapes.pop()); draw(); }); on('tvRedo', () => { if (redo.length) shapes.push(redo.pop()); draw(); });
     on('tvClear', () => { shapes = []; redo = []; draw(); });
@@ -3144,13 +3233,12 @@ json.dumps(result)
     on('tvMag', () => { magnet = !magnet; byId('tvMag').classList.toggle('on', magnet); });
     on('tvLock', () => { locked = !locked; byId('tvLock').classList.toggle('on', locked); });
     on('tvHide', () => { hidden = !hidden; byId('tvHide').classList.toggle('on', hidden); draw(); });
-    on('tvShot', () => { const a = document.createElement('a'); a.href = cv.toDataURL(); a.download = 'chart.png'; a.click(); });
     on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
     on('tvLoad', runBacktest);
     byId('tvFile').onchange = async e => { const files = [...e.target.files], sym = wanted; e.target.value = ''; wanted = null; await addFiles(files, sym); };
     document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
     store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
-    sets['Simulated 1m practice'] = sample(); use('Simulated 1m practice'); pick('cur');
+    sets['Simulated 1m practice'] = sample(); use('Simulated 1m practice', false); pick('cur');
     new ResizeObserver(draw).observe(byId('tvWrap'));
     setInterval(sync, 500);
   }
