@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- SECURITY: Content-Security-Policy. 'unsafe-inline' stays only because the page uses inline onclick handlers. Also set real HTTP headers on your host (see SECURITY-NOTES.md). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://s3.tradingview.com https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https: data:; img-src 'self' data: https:; connect-src http://localhost:8000 https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://*.tradingview.com https://*.workers.dev https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://apis.google.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com https://api.rss2json.com; frame-src https://www.google.com https://www.recaptcha.net https://*.tradingview.com https://*.firebaseapp.com https://apis.google.com https://accounts.google.com https://appleid.apple.com; worker-src blob: https:; child-src blob: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Quark — The Institutional Trading Terminal</title>
+  
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 fill=%22none%22><circle cx=%2250%22 cy=%2250%22 r=%2244%22 stroke=%22%23d4af37%22 stroke-width=%223%22 stroke-opacity=%220.5%22 stroke-dasharray=%224 4%22/><circle cx=%2250%22 cy=%2246%22 r=%2232%22 stroke=%22%23d4af37%22 stroke-width=%228%22/><path d=%22M56 52 L78 78%22 stroke=%22%23d4af37%22 stroke-width=%229%22 stroke-linecap=%22round%22/><circle cx=%2250%22 cy=%2246%22 r=%229%22 fill=%22%23d4af37%22/><circle cx=%2250%22 cy=%2246%22 r=%223.5%22 fill=%22%23ffffff%22/></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/features.css">
+
+</head>
+<body>
+
+  <!-- TERMINAL LOGIN & VAULT GATE -->
+  <div class="auth-gate-overlay" id="nameModalOverlay" onclick="if(event.target===this)closeNameModal()">
+    <div class="auth-card" role="dialog" aria-labelledby="nameModalTitle">
+      <button class="auth-close-btn" type="button" onclick="closeNameModal()" aria-label="Close">&times;</button>
+      <div class="auth-title" id="nameModalTitle">CHANGE USERNAME</div>
+      <p class="auth-sub" id="nameModalSub"></p>
+      <input type="text" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="New username" class="name-input" />
+      <div id="nameMsg" class="name-msg"></div>
+      <button type="button" id="nameSaveBtn" class="name-save-btn" onclick="saveDisplayName()">Save Username →</button>
+    </div>
+  </div>
+  <div class="auth-gate-overlay" id="authGateOverlay">
+    <div class="auth-card">
+      <button class="auth-close-btn" onclick="closeAuthModal()" title="Close Gate">×</button>
+      <svg class="auth-logo" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5"/>
+        <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="50" cy="46" r="8" fill="#d4af37"/>
+        <circle cx="50" cy="46" r="3" fill="#ffffff"/>
+      </svg>
+      <div>
+        <div class="auth-title">QUARK TERMINAL</div>
+        <p class="auth-sub" id="authSubText">Sign in with Google, Apple ID, or your Trader credentials.</p>
+      </div>
+
+      <div class="auth-tabs" id="authTabsContainer">
+        <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Login Terminal</button>
+        <button type="button" class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">Create Account</button>
+      </div>
+
+      <!-- One-Click Google & Apple Sign In -->
+      <div class="social-auth-group" id="socialAuthGroup">
+        <button type="button" class="btn-social" id="btnGoogle" onclick="handleSocialLogin('Google')">
+          <svg viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+            <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z"/>
+            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.9 7.4 24 12 24z"/>
+          </svg>
+          Google
+        </button>
+        <button type="button" class="btn-social" id="btnApple" onclick="handleSocialLogin('Apple')">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+          </svg>
+          Apple ID
+        </button>
+      </div>
+
+      <div class="auth-divider" id="authDivider">or use trader credentials</div>
+
+      <div class="auth-error" id="authErrorBox"></div>
+      <div class="auth-success" id="authSuccessBox"></div>
+
+      <form class="auth-form" id="authForm" autocomplete="on">
+        <input type="text" id="authWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+        <div class="form-group">
+          <label id="usernameLabel">Email</label>
+          <input type="email" id="authUsername" placeholder="e.g. trader@quark.io" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="254" required />
+        </div>
+
+        <!-- Current Password (shown only when changing password) -->
+        <div class="form-group" id="currentPasswordGroup" style="display:none;">
+          <label>Current Password</label>
+          <input type="password" id="authCurrentPassword" placeholder="Enter current password" autocomplete="current-password" />
+        </div>
+
+        <!-- Recovery PIN (shown on Signup & Forgot Password) -->
+        <div class="form-group" id="recoveryPinGroup" style="display:none;">
+          <label id="recoveryPinLabel">4-Digit Recovery PIN (For Password Reset)</label>
+          <input type="password" id="authRecoveryPin" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="4 to 8 digits" />
+        </div>
+
+        <div class="form-group" id="passwordGroup">
+          <label id="passwordLabel">Password</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" required />
+            <button type="button" class="password-eye-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password" aria-label="Show or hide password">👁️</button>
+          </div>
+          <div class="forgot-password-row" id="forgotPassRow">
+            <span></span>
+            <button type="button" class="forgot-password-link" id="forgotPassBtn" onclick="switchAuthTab('forgot')">Forgot Password?</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-save" id="authSubmitBtn" style="margin-top:4px;">Unlock Terminal →</button>
+        <button type="button" class="btn-cancel-edit" id="backToLoginBtn" style="display:none; text-align:center;" onclick="switchAuthTab('login')">← Back to Login</button>
+      </form>
+    </div>
+  </div>
+
+  <section class="hero-section">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="bg-aurora"></div>
+      <div class="bg-beams"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="bg-grid"></div>
+      <svg class="bg-chart" viewBox="0 0 1440 360" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="chartStroke" x1="0" x2="1"><stop offset="0" stop-color="#997c1f" stop-opacity="0"/><stop offset="0.4" stop-color="#d4af37"/><stop offset="1" stop-color="#f7df8b"/></linearGradient>
+          <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4af37" stop-opacity="0.18"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path d="M0 300 L70 280 L130 292 L200 240 L260 255 L330 205 L390 222 L460 170 L520 188 L590 140 L650 160 L720 118 L790 140 L850 92 L920 112 L990 70 L1050 96 L1120 52 L1190 74 L1260 36 L1340 58 L1440 20 L1440 360 L0 360 Z" fill="url(#chartFill)"/>
+        <path class="line" pathLength="1" fill="none" stroke="url(#chartStroke)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+              d="M0 300 L70 280 L130 292 L200 240 L260 255 L330 205 L390 222 L460 170 L520 188 L590 140 L650 160 L720 118 L790 140 L850 92 L920 112 L990 70 L1050 96 L1120 52 L1190 74 L1260 36 L1340 58 L1440 20"/>
+      </svg>
+      <div class="bg-vignette"></div>
+    </div>
+
+    <nav class="site-nav" id="siteNav">
+      <div class="nav-group left">
+        <div class="nav-item"><a class="nav-link" href="Quark_Algo_Studio.html" style="text-decoration:none">Quark Terminal<em style="font-style:normal;font-size:9px;font-weight:700;letter-spacing:1px;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:1px 6px;margin-left:8px">BETA</em></a></div>
+        <div class="nav-item">
+          <button class="nav-link" type="button" onclick="toggleNavItem(this)">Markets <span class="caret">▼</span></button>
+          <div class="nav-menu">
+            <a href="https://www.nseindia.com/market-data/live-equity-market" target="_blank" rel="noopener">Indian Equities<small>Live NSE market data</small></a>
+            <a href="https://www.tradingview.com/markets/cryptocurrencies/" target="_blank" rel="noopener">Crypto<small>Coins &amp; market caps</small></a>
+            <a href="https://www.tradingview.com/markets/currencies/" target="_blank" rel="noopener">Forex<small>Major currency pairs</small></a>
+            <a href="https://www.tradingview.com/markets/futures/" target="_blank" rel="noopener">Futures<small>Index &amp; commodity futures</small></a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <button class="nav-link" type="button" onclick="toggleNavItem(this)">Calendar <span class="caret">▼</span></button>
+          <div class="nav-menu">
+            <button type="button" onclick="navGo('inst')">Economic Calendar<small>RBI, MOSPI and NSE dates</small></button>
+            <button type="button" onclick="navGo('news')">Market News<small>Indices, stocks, results, global cues</small></button>
+            <button type="button" onclick="navGo('perf')">Performance Matrix<small>Full month overview</small></button>
+          </div>
+        </div>
+        <div class="nav-item">
+          <button class="nav-link" type="button" onclick="toggleNavItem(this)">Platforms <span class="caret">▼</span></button>
+          <div class="nav-menu" id="navSitesMenu"></div>
+        </div>
+        <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('tools')">Tools</button></div>
+        <div class="nav-item"><button class="nav-link" type="button" onclick="navGo('learn')">Learning Centre</button></div>
+      </div>
+
+      <a class="nav-logo" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Quark home">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="50" cy="46" r="8" fill="#d4af37"/><circle cx="50" cy="46" r="3" fill="#ffffff"/>
+          </svg>
+      </a>
+
+      <div class="nav-group right">
+                <div class="nav-item nav-extra nav-more">
+          <button class="nav-link" type="button" onclick="toggleNavItem(this)">More <span class="caret">•••</span></button>
+          <div class="nav-menu">
+            <button type="button" onclick="toggleDarkMode()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg> Switch Theme<small>Dark / light mode</small></button>
+            <button type="button" onclick="navGo('perf')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Open Journal<small>Go to your dashboard</small></button>
+            <button type="button" onclick="goAboutUs()">About us<small>What Quark is and who it is for</small></button>
+            <button type="button" onclick="openFaq()">FAQ<small>Answers, filed by topic</small></button>
+          </div>
+        </div>
+        <button class="nav-btn-ghost" type="button" onclick="openLoginModalFromProfile()">Sign In</button>
+        <button class="nav-burger" type="button" aria-label="Menu" onclick="document.getElementById('siteNav').classList.toggle('menu-open')">☰</button>
+      </div>
+    </nav>
+
+    <div class="hero-content">
+      <h1 class="hero-headline">Boost Your Trading<br>Edge with <span class="gold">Quark</span></h1>
+      <p class="hero-subtitle">
+        Focus on execution while Quark tracks your calendar, instruments, psychology leaks and statistical edge, with autonomous AI audits.
+      </p>
+      <div class="hero-actions">
+        <a href="#workspace" class="btn-enter" id="slideDownBtn">Open Dashboard <span class="arrow">→</span></a>
+        <a href="#about" class="btn-outline" onclick="navGo('about');return false;">Explore More</a>
+      </div>
+    </div>
+  </section>
+
+
+  <div class="app-workspace" id="workspace">
+    <aside>
+      <div class="brand-wrap">
+        <div class="brand-left">
+          <div class="brand-mark">
+            <svg viewBox="0 0 100 100" fill="none">
+              <circle cx="50" cy="46" r="32" stroke="#d4af37" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M56 52 L78 78" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="50" cy="46" r="8" fill="#d4af37"/>
+              <circle cx="50" cy="46" r="3" fill="#ffffff"/>
+            </svg>
+          </div>
+          <div class="brand-text">QUARK</div>
+        </div>
+      </div>
+
+      
+      <nav class="qnav" aria-label="Main"><a class="qn-item" data-qn="algo" href="Quark_Algo_Studio.html" style="text-decoration:none;font-size:13.333px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg><span>Quark Terminal<em style="font-style:normal;font-size:9px;font-weight:700;letter-spacing:1px;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:1px 6px;margin-left:8px">BETA</em></span></a>
+<button type="button" class="qn-item" data-qn="perf" onclick="qnGo('perf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Dashboard</span></button>
+<details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Markets</span></summary><div class="qn-sub"><a href="https://www.nseindia.com/market-data/live-equity-market" target="_blank" rel="noopener">Indian Equities</a><a href="https://www.tradingview.com/markets/cryptocurrencies/" target="_blank" rel="noopener">Crypto</a><a href="https://www.tradingview.com/markets/currencies/" target="_blank" rel="noopener">Forex</a><a href="https://www.tradingview.com/markets/futures/" target="_blank" rel="noopener">Futures</a></div></details>
+<details class="qn-group"><summary class="qn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg><span>Portfolio</span></summary><div class="qn-sub"><button type="button" data-qn="bt-portfolio" onclick="qnGo('broker','portfolio')">Positions</button><button type="button" data-qn="bt-funds" onclick="qnGo('broker','funds')">Funds &amp; Margin</button><button type="button" data-qn="bt-trades" onclick="qnGo('broker','trades')">Past Trades</button><button type="button" data-qn="bt-ledger" onclick="qnGo('broker','ledger')">Ledger</button></div></details>
+<button type="button" class="qn-item" data-qn="inst" onclick="qnGo('inst')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Economic Calendar</span></button>
+<button type="button" class="qn-item" data-qn="news" onclick="qnGo('news')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg><span>News</span></button>
+<button type="button" class="qn-item" data-qn="cal" onclick="qnGo('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Calendar</span></button>
+<button type="button" class="qn-item" data-qn="tools" onclick="openPicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a4 4 0 005 5l-9 9-4-4 9-9z"/></svg><span>Tools</span></button>
+<button type="button" class="qn-item" data-qn="audit" onclick="el('openAiReportBtn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg><span>AI Edge Audit</span></button>
+<button type="button" class="qn-item" data-qn="home" onclick="qnGo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span>Quark Insights</span></button>
+<button type="button" class="qn-item" data-qn="learn" onclick="qnGo('learn')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c4 3 8 3 12 0v-5"/></svg><span>Learning Centre</span></button>
+<button type="button" class="qn-item" data-qn="about" onclick="qnGo('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01"/></svg><span>About</span></button>
+      </nav>
+
+      <!-- Clean Profile & Dropdown Section -->
+      <div class="user-profile-wrapper" id="profileWrapper">
+        <div class="user-profile-bar" onclick="toggleProfileMenu()">
+          <div class="user-info">
+            <div class="user-avatar-container">
+              <div class="user-avatar" id="userAvatar">G</div>
+            </div>
+            <div class="user-details">
+              <span class="user-name" id="displayUsername">Guest Visitor</span>
+            </div>
+          </div>
+          <span class="dropdown-arrow">▼</span>
+        </div>
+        
+        <div class="profile-dropdown" id="profileDropdown">
+          <button class="dropdown-btn" onclick="triggerAvatarUpload()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Change Profile Photo</button>
+          <button class="dropdown-btn" onclick="openNameModal()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> Change Username</button>
+          <button class="dropdown-btn" onclick="openChangePasswordModal()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg> Change Password</button>
+          <button class="dropdown-btn" onclick="toggleDarkMode()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg> <span id="themeToggleLabel">Switch to Light Mode</span></button>
+          <button class="dropdown-btn" onclick="openLoginModalFromProfile()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Switch / Sign In Account</button>
+          <button class="dropdown-btn danger" onclick="logoutTerminal()">🔒 Logout Terminal</button>
+        </div>
+        <input type="file" id="avatarFileInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)" />
+      </div>
+
+      <div class="copilot-sidebar-card" hidden>
+        <div class="copilot-badge">✨ AI Edge Audit</div>
+        <p>Autonomous scan of execution leaks, playbook expectancy, and discipline score.</p>
+        <button class="btn-ai-trigger" id="openAiReportBtn">Generate Audit</button>
+      </div>
+
+      <div class="discipline-box" style="display:none;">
+        <h4>Discipline Rate</h4>
+        <div class="discipline-score" id="disciplineScore">100%</div>
+        <div class="discipline-bar-bg"><div class="discipline-bar-fill" id="disciplineBar"></div></div>
+      </div>
+
+      <div class="leak-tracker" style="display:none;">
+        <h4>Identified Leaks (Psychology)</h4>
+        <div class="leak-list" id="leakList"><span style="color: var(--text-muted); font-size: 0.8rem;">No rule violations logged</span></div>
+      </div>
+    
+      <div class="launcher-card" id="platformsCard" style="display:none;">
+        <div class="launch-head"><h4>🚀 My Platforms</h4><button type="button" class="launch-add" onclick="openSiteForm()">+ Add site</button></div>
+        <div class="launcher-grid" id="launcherGrid"></div>
+        <form class="site-form" id="siteForm" style="display:none;" onsubmit="saveSite(event)">
+          <input id="siteName" placeholder="Name (e.g. Groww)" maxlength="24" autocomplete="off" />
+          <input id="siteUrl" placeholder="Website (e.g. groww.in)" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" required />
+          <div class="site-err" id="siteErr"></div>
+          <div class="site-form-row"><button type="submit" class="btn-save">Save site</button><button type="button" class="btn-cancel-edit" style="display:inline-block;" onclick="closeSiteForm()">Cancel</button></div>
+        </form>
+      </div>
+    </aside>
+
+    <main>
+      <div class="view-tabs mobile-tabs">
+        <button type="button" class="view-tab tab-home" onclick="setView('home')">Quark Insights</button>
+        <button type="button" class="view-tab tab-perf" onclick="setView('perf')">Performance</button>
+        <button type="button" class="view-tab tab-inst" onclick="setView('inst')">Economic Calendar</button>
+        <button type="button" class="view-tab tab-news" onclick="setView('news')">News</button>
+        <button type="button" class="view-tab tab-broker" onclick="setView('broker')">Account</button>
+        <button type="button" class="view-tab tab-about" onclick="setView('about')">About</button>
+      </div>
+      <div class="header-bar">
+        <div class="header-title-wrap">
+          <h2 id="viewHeading">Performance Matrix</h2>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <button class="btn-ai-trigger" id="topAuthBtn" onclick="openLoginModalFromProfile()" style="background: rgba(212,175,55,0.15); border:1px solid var(--gold); color:var(--gold);"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg> Sign In / Account</button>
+          <div class="month-selector">
+            <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+            <select id="monthSelect"></select>
+            <select id="yearSelect"></select>
+            <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="nseChartCard" style="margin-bottom:16px;padding:12px;display:none;"><div id="tradingview_nifty" style="height:460px;width:100%;"></div></div>
+      <div class="kpi-grid" id="perfKpis" style="display:none;">
+        <div class="kpi-card"><div class="kpi-label">Month Net P&L</div><div class="kpi-value" id="totalPnl">$0.00</div><div class="kpi-sub" id="pnlSub">0 logged trades</div></div>
+        <div class="kpi-card"><div class="kpi-label">Win Rate</div><div class="kpi-value" id="winRate">0%</div><div class="kpi-sub" id="winLossCount">0W / 0L</div></div>
+        <div class="kpi-card"><div class="kpi-label">Profit Factor</div><div class="kpi-value" id="profitFactor">0.00</div><div class="kpi-sub" id="grossWinsLosses">$0 / $0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg Win / Loss</div><div class="kpi-value" id="avgWinLoss">$0 / $0</div><div class="kpi-sub" id="riskRewardRatio">Ratio: 0.00R</div></div>
+        <div class="kpi-card"><div class="kpi-label">Green / Red Days</div><div class="kpi-value" id="greenRedDays">0 / 0</div><div class="kpi-sub" id="activeDaysCount">0 active sessions</div></div>
+      </div>
+
+      <div class="calendar-container" id="perfCalendar" style="display:none;">
+        <div class="calendar-weekdays">
+          <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+          <div class="weekday-summary-col">Wk P&L</div>
+        </div>
+        <div class="calendar-days" id="calendarDays"></div>
+      </div>
+    
+      <section id="blogsView" style="display:none;">
+        <div class="bl-head"><h2 class="bl-h">Quark Insights</h2><p class="bl-lede">Short reads on journaling, risk and trading psychology, written for traders who want to review honestly.</p></div>
+        <div class="bl-grid" id="blogGrid"></div>
+        <p class="ai-sub" style="margin-top:22px;">Articles are for education only and are not investment advice.</p>
+      </section>
+      <section id="aboutView" style="display:none;">
+      <div class="about-hero reveal"><span class="about-kicker">About Quark</span><h2>A trading journal that tells you the truth.</h2>
+        <p>Quark turns every trade you log into a clear picture of your edge: where you make money, where you leak it, and what to fix first. Built for discretionary traders in Indian and global markets.</p>
+        <div class="about-cta"><button type="button" class="nav-btn-solid" onclick="setView('perf')">Open my calendar <span class="arrow">→</span></button><button type="button" class="nav-btn-ghost" onclick="navGo('audit')">See the AI audit</button></div></div>
+      <div class="about-grid2">
+        <div class="about-card reveal"><div class="ic"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><h3>Institutional Calendar</h3><p>Every session colour-coded by P&amp;L, with weekly totals and one-tap trade logging.</p></div>
+        <div class="about-card reveal"><div class="ic"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><h3>Instrument Tracking</h3><p>See which instruments pay you and which ones leak, each with its own calendar.</p></div>
+        <div class="about-card reveal"><div class="ic">✨</div><h3>AI Edge Audit</h3><p>Execution score, expectancy, drawdown and your costliest mistakes, with one clear fix to work on.</p></div>
+        <div class="about-card reveal"><div class="ic"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h14v16H4z"/><path d="M18 9h2v9a2 2 0 0 1-2 2"/><path d="M8 8h6M8 12h6M8 16h4"/></svg></div><h3>Market News</h3><p>Headlines for the symbols you actually trade, with saved stories and read tracking.</p></div>
+        <div class="about-card reveal"><div class="ic">🚀</div><h3>My Platforms</h3><p>Your broker, charting and research sites one tap away, saved to your account.</p></div>
+        <div class="about-card reveal"><div class="ic">🔒</div><h3>Private by design</h3><p>Sign in with email or Google. Database rules let each account read only its own journal.</p></div>
+      </div>
+      <h3 class="about-h">How it works</h3>
+      <div class="about-steps">
+        <div class="about-step reveal"><b>1</b><div><h4>Log a trade</h4><p>Tap any day, add symbol, P&amp;L, setup, mistake tag and a chart screenshot.</p></div></div>
+        <div class="about-step reveal"><b>2</b><div><h4>Review your edge</h4><p>The calendar and instrument views show patterns across days, weeks and symbols.</p></div></div>
+        <div class="about-step reveal"><b>3</b><div><h4>Fix one leak</h4><p>The audit ranks what is costing you most and gives a rule to follow next session.</p></div></div>
+      </div>
+      <p class="ai-sub" style="text-align:center;margin-top:22px;">Quark is a journaling and analytics tool, not investment advice. Audit figures are calculated on your device.</p>
+    </section>
+    <section id="instView" style="display:none;">
+        <div class="inst-title"><span id="instTitleText">Instruments</span><span class="ticker-chip" id="instTitleChip">—</span></div>
+        <div class="inst-chips" id="instList"></div>
+        <div id="instCalPane">
+        <div class="inst-kpis">
+          <div class="kpi-card"><div class="kpi-label">Net P&L</div><div class="kpi-value" id="iPnl">$0.00</div><div class="kpi-sub" id="iPnlSub">0 trades</div></div>
+          <div class="kpi-card"><div class="kpi-label">Win Rate</div><div class="kpi-value" id="iWin">0%</div><div class="kpi-sub" id="iWinSub">0W / 0L</div></div>
+          <div class="kpi-card"><div class="kpi-label">Profit Factor</div><div class="kpi-value" id="iPf">0.00</div><div class="kpi-sub" id="iPfSub">$0 / $0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Green / Red Days</div><div class="kpi-value" id="iDays">0 / 0</div><div class="kpi-sub">for this instrument</div></div>
+        </div>
+        <div class="calendar-container">
+          <div class="calendar-weekdays">
+            <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+            <div class="weekday-summary-col">Wk P&L</div>
+          </div>
+          <div class="calendar-days" id="instCalendarDays"></div>
+        </div>
+        </div>
+
+        
+<div id="inEcoCard">
+  <p class="eco-note">From RBI, MOSPI and NSE publications, checked 29 December 2026. Dates can change.</p>
+  <div class="eco-next" id="ecoNext"></div>
+  <div class="eco-tabs" id="ecoTabs"><button type="button" class="on" data-f="">All</button><button type="button" data-f="RBI">RBI</button><button type="button" data-f="MOSPI">Economy data</button><button type="button" data-f="NSE">Market holidays</button></div>
+  <div id="inEcoRows"></div>
+</div>
+<script src="js/economic-calendar.js"></script>
+
+        </section>
+
+
+      <section id="learnView" style="display:none;">
+        <div class="learn-intro">
+          <p>New to trading in India? Start here. Read a section, then try the calculators in Tools with sample numbers before risking real money.</p>
+        </div>
+        <div class="nse-live closed" id="nseLiveStatus"><span class="nse-live-dot"></span><span id="nseLiveText">NSE status</span><span class="nse-live-note">IST · Mon–Fri · excludes exchange holidays</span></div>
+
+        <div class="learn-glossary">
+          <div class="tool-card wide" style="width:100%;">
+            <h3>Quick glossary</h3>
+            <dl class="glossary">
+              <div><dt>Stop-loss</dt><dd>A price where you exit to cap a loss.</dd></div>
+              <div><dt>Risk : reward</dt><dd>Potential gain divided by potential loss on a trade.</dd></div>
+              <div><dt>OI (open interest)</dt><dd>Number of open option or futures contracts not yet closed.</dd></div>
+              <div><dt>PCR</dt><dd>Put-call ratio. Total put open interest divided by total call open interest.</dd></div>
+              <div><dt>ATR</dt><dd>Average true range. A measure of how much a price typically moves.</dd></div>
+              <div><dt>F&amp;O</dt><dd>Futures and options, derivatives traded on the exchange.</dd></div>
+              <div><dt>Lot size</dt><dd>Fixed number of units in one derivatives contract.</dd></div>
+              <div><dt>STT</dt><dd>Securities Transaction Tax, charged on trades in India.</dd></div>
+            </dl>
+          </div>
+        </div>
+
+
+        <div class="learn-grid">
+          <div class="tool-card"><h3>1. Read a candle</h3><p class="learn-p">Each candle shows the open, high, low and close for one time period. A green (or hollow) candle means the price closed higher than it opened. A red (or filled) candle means it closed lower. Long wicks show prices that were tested and rejected.</p></div>
+          <div class="tool-card"><h3>2. Stop-loss first</h3><p class="learn-p">Decide where you'll exit if the trade goes against you before you enter. A stop-loss turns an open-ended risk into a fixed amount. Most beginners lose money by moving or dropping stops, not by picking the wrong stock.</p></div>
+          <div class="tool-card"><h3>3. Size the position</h3><p class="learn-p">Choose a risk you can absorb, such as 1% of your capital per trade, then work backwards to quantity using the position size calculator in Tools. Size comes from your stop distance, not from how confident you feel.</p></div>
+          <div class="tool-card"><h3>4. Think in risk : reward</h3><p class="learn-p">A trade that risks ₹1 to make ₹2 needs to win less often to break even. Check the ratio before entering, and remember that charges reduce the real reward. Use the risk : reward calculator to see the net figure.</p></div>
+          <div class="tool-card"><h3>5. Options carry more risk</h3><p class="learn-p">Option buyers can lose the full premium paid, and options lose value as expiry approaches. Option sellers can face losses much larger than the premium received. Use the breakeven calculator, and understand a strategy fully before trading it.</p></div>
+          <div class="tool-card"><h3>6. Charges add up</h3><p class="learn-p">Brokerage, exchange fees, STT, stamp duty, GST and other taxes are charged on each trade. Frequent trading can cost more than the gains. Estimate them with your broker's current fee schedule.</p></div>
+          <div class="tool-card"><h3>7. Keep a journal</h3><p class="learn-p">Log every trade with the reason, the plan and the result. The trade journal in this app calculates win rate and average outcome, so you can see what is actually working.</p></div>
+          <div class="tool-card"><h3>8. Learn more</h3><p class="learn-p">For free, in-depth courses on the Indian markets, see Zerodha Varsity. Read the SEBI investor education material on sebi.gov.in before you invest.</p><a class="nav-btn-ghost" href="https://zerodha.com/varsity/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;margin-top:8px;">Zerodha Varsity ↗</a></div>
+        </div>
+        <p class="tools-disclaimer">Quark's learning material and calculators are for education and information only. They are not investment advice or a recommendation to buy or sell any security. Calculations are estimates. Check your own figures before trading.</p>
+      </section>
+
+      <section id="toolsView" style="display:none;">
+        <div class="tools-bar">
+          <select id="tvExchange" aria-label="Exchange"><option>NSE</option><option>BSE</option><option>NASDAQ</option><option>NYSE</option><option>MCX</option><option>BINANCE</option></select>
+          <input id="tvSymbol" type="text" placeholder="Any symbol, e.g. RELIANCE, AAPL, BTCUSD" aria-label="Symbol" onkeydown="if(event.key==='Enter')tvSetFromInput()" />
+          <button type="button" class="nav-btn-solid" onclick="tvSetFromInput()">Show chart</button>
+          <button type="button" class="nav-btn-ghost" onclick="tvOpenFull()">Full screen ⤢</button>
+          <a class="nav-btn-ghost" id="tvOpenSite" href="https://www.tradingview.com/chart/?symbol=NSE%3ANIFTY" target="_blank" rel="noopener" style="text-decoration:none;">Open on TradingView ↗</a>
+          <select id="tvInterval" aria-label="Interval" onchange="tvSetInterval(this.value)"><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option><option value="60">1h</option><option value="D" selected>1D</option><option value="W">1W</option><option value="M">1M</option></select>
+        </div>
+        <div class="tools-chips">
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NSE:NIFTY')">Nifty 50</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NSE:BANKNIFTY')">Bank Nifty</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('BSE:SENSEX')">Sensex</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NSE:RELIANCE')">Reliance</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NSE:TCS')">TCS</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NSE:HDFCBANK')">HDFC Bank</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NSE:INFY')">Infosys</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('TVC:GOLD')">Gold</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('BITSTAMP:BTCUSD')">Bitcoin</button>
+          <button type="button" class="tools-chip" onclick="tvSetSymbol('NASDAQ:AAPL')">Apple</button>
+        </div>
+        <div class="tools-grid">
+          <div class="tool-card wide"><h3>Ticker tape</h3><div class="tool-body" id="tv-ticker"></div></div>
+          <div class="tool-card wide"><h3>Advanced chart · <span class="tools-current" id="tvCurrentLabel">NSE:NIFTY</span></h3><div class="tool-body" id="tv-chart" style="height:560px"></div></div>
+          <div class="tool-card"><h3>Technical analysis</h3><div class="tool-body" id="tv-ta" style="height:450px"></div></div>
+          <div class="tool-card"><h3>Company profile</h3><div class="tool-body" id="tv-profile" style="height:450px"></div></div>
+          <div class="tool-card"><h3>Financials</h3><div class="tool-body" id="tv-fin" style="height:500px"></div></div>
+          <div class="tool-card"><h3>Economic calendar</h3><div class="tool-body" id="tv-events" style="height:500px"></div></div>
+          <div class="tool-card wide"><h3>Market overview</h3><div class="tool-body" id="tv-overview" style="height:500px"></div></div>
+          <div class="tool-card wide"><h3>Stock screener (India)</h3><div class="tool-body" id="tv-screener" style="height:600px"></div></div>
+          <div class="tool-card"><h3>Forex cross rates</h3><div class="tool-body" id="tv-forex" style="height:400px"></div></div>
+        </div>
+        <p class="tools-disclaimer">Quark tools are for education and information only. Nothing here is investment advice or a recommendation to buy or sell. Calculations are estimates. Check your own figures before trading.</p>
+      </section>
+
+      <section id="newsView" style="display:none;">
+        <div class="news-page-heading">
+          <button type="button" class="news-back" onclick="qnGo('home')" aria-label="Back to dashboard">‹</button>
+          <h1>Market News</h1>
+        </div>
+        <div class="news-top">
+          <span class="mkt-pill" id="mktStatus"></span>
+          <span class="ai-sub" id="mktTimeline">Pre-open 9:00 · Open 9:15 · Close 15:30 IST</span>
+          <span class="news-updated" id="newsUpdated"></span>
+          <button type="button" class="nav-btn-ghost" id="newsRefreshBtn" onclick="loadNews(true)">⟳ Refresh</button>
+        </div>
+        <div class="news-cats" id="newsCats"></div>
+        <div class="news-controls">
+          <input type="search" id="newsSearch" class="news-search" placeholder="Search headlines…" oninput="renderNewsList()">
+          <div class="news-filters">
+            <select id="newsAge" aria-label="Filter by time" onchange="renderNewsList()"><option value="0">Any time</option><option value="6">Last 6 hours</option><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select>
+            <select id="newsSort" aria-label="Sort headlines" onchange="renderNewsList()"><option value="latest">Latest first</option><option value="relevant">Most relevant</option></select>
+            <label class="news-chk"><input type="checkbox" id="newsMineOnly" onchange="renderNewsList()"> Only my symbols</label>
+            <label class="news-chk"><input type="checkbox" id="newsNewOnly" onchange="renderNewsList()"> New only</label>
+          </div>
+        </div>
+        <div id="newsNote" class="news-note" style="display:none;"></div>
+        <p class="ai-sub" style="margin-bottom:12px;">Headlines are for information only, not investment advice. Check the publisher before you trade.</p>
+        <div class="news-tools">
+          <div class="tool-card"><div class="tool-title">Pre-market checklist <span id="pmCount"></span></div><div id="pmList"></div></div>
+          <div class="tool-card"><div class="tool-title">Watchlist</div><div class="wl-row"><input id="wlInput" placeholder="e.g. RELIANCE" maxlength="20" onkeydown="if(event.key===&quot;Enter&quot;)wlAddFromInput()"><button type="button" class="nav-btn-ghost" onclick="wlAddFromInput()">Add</button></div><div id="wlList"></div></div>
+          <div class="tool-card"><div class="tool-title">Saved searches <button type="button" class="nav-btn-ghost" onclick="saveCurrentSearch()">★ Save search</button></div><div id="ssList"></div></div>
+        </div>
+        <div class="news-list" id="newsList"></div>
+        <p class="news-foot">Headlines come from Google News (India edition) and open on the publisher's site. Similar stories are merged. Headlines refresh every 10 minutes. Market status ignores exchange holidays. For information only, not investment advice.</p>
+      </section>
+      <section id="brokerView" style="display:none;">
+        <div class="news-top">
+          <span class="ai-sub">Read-only view of your broker account. Your broker token stays on the server and never reaches this page.</span>
+          <button type="button" class="nav-btn-ghost" onclick="brokerRefresh()">⟳ Refresh</button>
+        </div>
+        <div class="inst-subtabs">
+          <button type="button" class="sub-tab active" data-bt="portfolio" onclick="setBrokerTab('portfolio')">Portfolio &amp; Positions</button>
+          <button type="button" class="sub-tab" data-bt="funds" onclick="setBrokerTab('funds')">Funds &amp; Margin</button>
+          <button type="button" class="sub-tab" data-bt="trades" onclick="setBrokerTab('trades')">Past Trades</button>
+          <button type="button" class="sub-tab" data-bt="ledger" onclick="setBrokerTab('ledger')">Ledger</button>
+        </div>
+        <div class="pf-head" id="pfHead"><h2>Portfolio &amp; Positions</h2><p>Track your holdings, positions and overall portfolio performance.</p></div>
+        <div class="brk-pane" id="bp-portfolio"><div class="brk-body"></div></div>
+        <div class="brk-pane" id="bp-funds" style="display:none;"><div class="brk-body"></div></div>
+        <div class="brk-pane" id="bp-trades" style="display:none;">
+          <div class="brk-filter">
+            <label>From<input type="date" id="trFrom"></label>
+            <label>To<input type="date" id="trTo"></label>
+            <button type="button" class="nav-btn-ghost" onclick="loadBrokerTab('trades')">Load trades</button>
+          </div>
+          <div class="brk-body"></div>
+        </div>
+        <div class="brk-pane" id="bp-ledger" style="display:none;">
+          <div class="brk-filter">
+            <label>From<input type="date" id="lgFrom"></label>
+            <label>To<input type="date" id="lgTo"></label>
+            <button type="button" class="nav-btn-ghost" onclick="loadBrokerTab('ledger')">Load ledger</button>
+          </div>
+          <div class="brk-body"></div>
+        </div>
+        <p class="news-foot">Figures come from your broker and may lag live prices. For information only, not investment advice.</p>
+      </section>
+    </main>
+  </div>
+
+  <section class="hs" id="homeFaq" aria-labelledby="homeFaqT">
+    <div class="hs-in">
+      <div>
+        <h2 class="faq-h" id="homeFaqT">Questions,<br>filed by topic.</h2>
+        <p class="faq-lede">Pick a topic to see its answers. Each answer has its own link you can share.</p>
+        <nav class="faq-topics" id="hfTopics" aria-label="FAQ topics"></nav>
+        <div class="hs-cta"><button type="button" class="nav-btn-ghost" onclick="openFaq()">See every question</button></div>
+      </div>
+      <div id="hfList" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="hs" id="aboutUs" aria-labelledby="aboutUsT">
+    <div class="hs-in">
+      <div>
+        <h2 class="faq-h" id="aboutUsT">About us</h2>
+        <p class="faq-lede">Quark is a trading journal that tells you the truth about your edge. It is built for discretionary traders in Indian and global markets.</p>
+        <div class="hs-cta"><button type="button" class="nav-btn-solid" onclick="navGo('perf')">Open my journal <span class="arrow">→</span></button><button type="button" class="nav-btn-ghost" onclick="openFaq()">Read the FAQ</button></div>
+      </div>
+      <div>
+        <dl class="ab-list">
+          <div><dt>Log every trade</dt><dd>Record the setup, the result, your mistake tag and a chart screenshot. Each session shows up colour-coded on the calendar.</dd></div>
+          <div><dt>See what pays you</dt><dd>Each instrument gets its own calendar, so you can tell which symbols earn money and which ones leak it.</dd></div>
+          <div><dt>Fix one leak</dt><dd>The AI Edge Audit ranks your costliest mistakes and gives you one rule to follow next session.</dd></div>
+          <div><dt>Keep it private</dt><dd>Sign in with email or Google. Your journal is linked to your account, and the audit is calculated on your device.</dd></div>
+        </dl>
+        <p class="ab-note">Quark is a journaling and analytics tool. It is not investment advice.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal-overlay" id="aiModalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="aiModalTitle">✨ Quark AI Execution Audit</h3>
+        <button class="close-btn" id="closeAiModal">&times;</button>
+      </div>
+      <div class="inst-subtabs" style="align-self:flex-start;"><button type="button" class="sub-tab active" id="scopeMonth" onclick="setAuditScope('month')">Selected month</button><button type="button" class="sub-tab" id="scopeAll" onclick="setAuditScope('all')">All time</button></div>
+      <div class="ai-report-body" id="aiReportContent"></div>
+      <button type="button" class="nav-btn-ghost" id="auditCopy" onclick="copyAudit()" style="align-self:flex-end;margin-top:6px;">Copy summary</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="tradeModalOverlay">
+    <div class="modal" id="tradeModalBox">
+      <div class="modal-header">
+        <h3 id="modalDateTitle">Log Execution</h3>
+        <button class="close-btn" id="closeTradeModal">&times;</button>
+      </div>
+      <button type="button" class="btn-toggle-form" id="btnShowForm" onclick="showTradeForm()">+ Log Another Execution for This Session</button>
+      <form id="tradeForm">
+        <input type="hidden" id="editTradeId" value="" />
+        <div class="form-grid">
+          <div class="form-group"><label>Ticker / Pair</label><input type="text" id="symbol" placeholder="e.g. NIFTY 50, NQ, BTC, NVDA" required /></div>
+          <div class="form-group"><label>Direction</label><select id="direction"><option value="Long">Long ↗</option><option value="Short">Short ↘</option></select></div>
+          <div class="form-group"><label>Net P&L ($)</label><input type="number" step="0.01" id="pnl" placeholder="e.g. 450 or -200" required /></div>
+          <div class="form-group"><label>Planned Risk 1R ($ optional)</label><input type="number" step="0.01" id="riskR" placeholder="e.g. 150" /></div>
+          <div class="form-group">
+            <label>Playbook Setup</label>
+            <select id="setup">
+              <option value="Liquidity Sweep">Liquidity Sweep</option>
+              <option value="Fair Value Gap">Fair Value Gap</option>
+              <option value="Break & Retest">Break & Retest</option>
+              <option value="Opening Range Breakout">Opening Range Breakout</option>
+              <option value="Trend Continuation">Trend Continuation</option>
+              <option value="Break of Structure (BOS)">Break of Structure (BOS)</option>
+              <option value="Supply/Demand Flip">Supply/Demand Flip</option>
+              <option value="VWAP Reversal">VWAP Reversal</option>
+              <option value="Order Block">Order Block</option>
+              <option value="Change of Character (CHoCH)">Change of Character (CHoCH)</option>
+              <option value="Failed Breakout (Fakeout)">Failed Breakout (Fakeout)</option>
+              <option value="Pullback to EMA">Pullback to EMA</option>
+              <option value="Support / Resistance Bounce">Support / Resistance Bounce</option>
+              <option value="Mean Reversion">Mean Reversion</option>
+              <option value="Other / Custom">Other / Custom</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Execution Mistake (Psychology)</label>
+            <select id="mistake">
+              <option value="None">None (Followed Plan)</option>
+              <option value="FOMO / Chased">FOMO / Chased</option>
+              <option value="Moved Stop Loss">Moved Stop Loss</option>
+              <option value="Oversized Position">Oversized Position</option>
+              <option value="Revenge Trading">Revenge Trading</option>
+              <option value="Early Exit (Cut Winner)">Early Exit (Cut Winner)</option>
+              <option value="No Stop Loss / Wide Stop">No Stop Loss / Wide Stop</option>
+              <option value="Late Entry">Late Entry</option>
+              <option value="Traded News / High Vol">Traded News / High Vol</option>
+              <option value="Overtrading (Boredom)">Overtrading (Boredom)</option>
+              <option value="Hesitation / Missed Entry">Hesitation / Missed Entry</option>
+              <option value="Premature Entry">Premature Entry (Jumped Trigger)</option>
+            </select>
+          </div>
+          <div class="form-group full"><label>Trade / Chart Screenshot (Auto-Compressed)</label><input type="file" id="tradeImage" accept="image/*" /></div>
+          <div class="form-group full"><label>Psychology & Session Context Notes</label><textarea id="notes" rows="4" placeholder="Impatience? Distraction? Execution mindset checklist?"></textarea></div>
+        </div>
+        <div class="form-buttons-row">
+          <button type="submit" class="btn-save" id="btnSubmitForm">Record Execution</button>
+          <button type="button" class="btn-cancel-edit" id="btnCancelEdit" onclick="cancelEditOrCollapse()">Cancel</button>
+        </div>
+      </form>
+      <div class="trade-list-header" id="tradeListHeader">Recorded Session Executions</div>
+      <div class="trade-list-container" id="modalTradeList"></div>
+    </div>
+  </div>
+
+    <footer class="qf"><div class="qf-in"><div><b>Quark</b><p>A trading journal that tells you the truth.</p></div><nav aria-label="Footer"><button type="button" onclick="navGo('perf')">Calendar</button><button type="button" onclick="navGo('inst')">Economic Calendar</button><button type="button" onclick="navGo('news')">News</button><button type="button" onclick="navGo('tools')">Tools</button><button type="button" onclick="navGo('learn')">Learning Centre</button><button type="button" onclick="goAboutUs()">About us</button><button type="button" onclick="openFaq()">FAQ</button></nav></div><div class="qf-end"><span>© 2026 Quark. All rights reserved.</span><span>Quark is a journaling and analytics tool. It is not investment advice.</span></div></footer>
+    <div class="faq-ov" id="blogOverlay" role="dialog" aria-modal="true" aria-labelledby="blTitle" aria-hidden="true">
+    <div class="bl-sheet">
+      <button type="button" class="faq-x bl-x" id="blogClose" aria-label="Close article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <article class="bl-scroll" id="blogBody"></article>
+    </div>
+  </div>
+
+  <div class="faq-ov" id="faqOverlay" role="dialog" aria-modal="true" aria-labelledby="faqTitle" aria-hidden="true">
+    <div class="faq-panel" id="faqPanel">
+      <button type="button" class="faq-x" id="faqClose" aria-label="Close FAQ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <div class="faq-side">
+        <h2 class="faq-h" id="faqTitle">Answers,<br>filed by topic.</h2>
+        <p class="faq-lede">Each answer has its own link, so you can send it straight to a friend.</p>
+        <nav class="faq-topics" id="faqTopics" aria-label="FAQ topics"></nav>
+        <p class="faq-foot">Still stuck? Try the <button type="button" onclick="closeFaq();navGo('learn')">Learning Centre</button></p>
+      </div>
+      <div class="faq-main" id="faqMain"></div>
+    </div>
+  </div>
+
+  <div class="lightbox-overlay" id="lightboxOverlay"><img class="lightbox-content" id="lightboxImg" alt="Trade Chart Full View" /></div>
+
+  <script src="js/core.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/market-news.js"></script>
+<script src="js/tools-picker.js"></script>
+<script src="js/tradingview.js"></script>
+<script src="js/trader-tools.js"></script>
+<script src="js/broker.js"></script>
+<script src="js/sidebar-nav.js"></script>
+<div id="fullOverlay">
+  <div class="full-bar">
+    <b id="fullTitle" style="color:var(--gold);">NSE:NIFTY</b>
+    <span id="fullNote" style="color:var(--text-muted);font-size:0.8rem;"></span>
+    <input id="fullSymbol" type="text" placeholder="Change symbol, e.g. RELIANCE" style="max-width:260px;margin-left:auto;" onkeydown="if(event.key==='Enter')fullGo()" />
+    <button type="button" onclick="fullGo()">Show</button>
+    <select id="fullInterval" onchange="tvSetInterval(this.value);fullDraw()"><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option><option value="60">1h</option><option value="D">1D</option><option value="W">1W</option><option value="M">1M</option></select>
+    <button type="button" onclick="tvCloseFull()">Close ✕</button>
+  </div>
+  <div id="fullChart"></div>
+</div>
+<div id="toolsPicker" class="picker-backdrop" onclick="if(event.target===this)closePicker()">
+  <div class="picker-card">
+    <div class="slider-head"><h2>Trading tools</h2><button type="button" class="picker-cancel" onclick="closePicker()">Close ✕</button></div>
+    <div class="slider-wrap">
+      <button type="button" class="slider-arrow" onclick="slideBy(-1)" aria-label="Previous">‹</button>
+      <div class="slider-track" id="sliderTrack"></div>
+      <button type="button" class="slider-arrow" onclick="slideBy(1)" aria-label="Next">›</button>
+    </div>
+    <p class="slider-hint">Swipe or use the arrows. Tap a tool to open it full screen.</p>
+  </div>
+</div>
+
+<div id="toolOverlay">
+  <div class="full-bar">
+    <b id="toolTitle" style="color:var(--gold);"></b>
+    <span id="toolNote" style="color:var(--text-muted);font-size:0.8rem;"></span>
+    <a id="toolOpenSite" class="nav-btn-ghost" href="https://www.tradingview.com/" target="_blank" rel="noopener" style="text-decoration:none;margin-left:auto;">Open on TradingView ↗</a>
+    <button type="button" onclick="closeToolFull()">Close ✕</button>
+  </div>
+  <div id="toolSlot" style="flex:1;min-height:0;"></div>
+</div>
+
+<div id="calcOverlay">
+  <div class="full-bar">
+    <b style="color:var(--gold);">Calculators</b>
+    <span style="color:var(--text-muted);font-size:0.8rem;">Charges included</span>
+    <button type="button" onclick="closeCalcFull()" style="margin-left:auto;">Close ✕</button>
+  </div>
+  <div style="flex:1;min-height:0;overflow:auto;padding:16px;">
+        <div class="calc-grid">
+          <div class="calc-card">
+            <h3>Position size</h3>
+            <div class="calc-field"><label for="psCap">Capital (₹)</label><input id="psCap" type="number" min="0" value="100000" oninput="calcPosition()"></div>
+            <div class="calc-field"><label for="psRisk">Risk per trade (%)</label><input id="psRisk" type="number" min="0" step="0.1" value="1" oninput="calcPosition()"></div>
+            <div class="calc-field"><label for="psEntry">Entry price (₹)</label><input id="psEntry" type="number" min="0" step="0.05" value="" oninput="calcPosition()"></div>
+            <div class="calc-field"><label for="psStop">Stop-loss (₹)</label><input id="psStop" type="number" min="0" step="0.05" value="" oninput="calcPosition()"></div>
+            <div class="calc-field"><label for="psSeg">Trade type</label><select id="psSeg" onchange="calcPosition()"><option value="intraday">Intraday equity</option><option value="delivery">Delivery equity</option></select></div>
+            <div class="calc-field"><label for="psFee">Broker fee per order (₹)</label><input id="psFee" type="number" min="0" step="1" value="20" oninput="calcPosition()"></div>
+            <div class="calc-out" id="psOut">Enter entry and stop-loss to see quantity.</div>
+            <div class="calc-hint">Quantity is reduced until the loss at stop, including charges, fits within your risk limit.</div>
+          </div>
+
+          <div class="calc-card">
+            <h3>Risk : reward</h3>
+            <div class="calc-field"><label for="rrEntry">Entry (₹)</label><input id="rrEntry" type="number" min="0" step="0.05" oninput="calcRR()"></div>
+            <div class="calc-field"><label for="rrStop">Stop-loss (₹)</label><input id="rrStop" type="number" min="0" step="0.05" oninput="calcRR()"></div>
+            <div class="calc-field"><label for="rrTarget">Target (₹)</label><input id="rrTarget" type="number" min="0" step="0.05" oninput="calcRR()"></div>
+            <div class="calc-field"><label for="rrQty">Quantity</label><input id="rrQty" type="number" min="0" value="1" oninput="calcRR()"></div>
+            <div class="calc-field"><label for="rrSeg">Trade type</label><select id="rrSeg" onchange="calcRR()"><option value="intraday">Intraday equity</option><option value="delivery">Delivery equity</option><option value="options">Options</option></select></div>
+            <div class="calc-field"><label for="rrFee">Broker fee per order (₹)</label><input id="rrFee" type="number" min="0" step="1" value="20" oninput="calcRR()"></div>
+            <div class="calc-out" id="rrOut">Enter prices to see reward per risk.</div>
+            <div class="calc-hint">Charges are estimated from standard NSE rates. Check your broker's and the exchange's current fee schedule.</div>
+          </div>
+
+          <div class="calc-card">
+            <h3>Options breakeven</h3>
+            <div class="calc-field"><label for="opType">Type</label><select id="opType" onchange="calcOptions()"><option value="call">Call (CE)</option><option value="put">Put (PE)</option></select></div>
+            <div class="calc-field"><label for="opStrike">Strike (₹)</label><input id="opStrike" type="number" min="0" step="1" oninput="calcOptions()"></div>
+            <div class="calc-field"><label for="opPremium">Premium paid per unit (₹)</label><input id="opPremium" type="number" min="0" step="0.05" oninput="calcOptions()"></div>
+            <div class="calc-field"><label for="opLot">Lot size (units)</label><input id="opLot" type="number" min="1" step="1" value="1" oninput="calcOptions()"></div>
+            <div class="calc-field"><label for="opLots">Number of lots</label><input id="opLots" type="number" min="1" step="1" value="1" oninput="calcOptions()"></div>
+            <div class="calc-field"><label for="opFee">Broker fee per order (₹)</label><input id="opFee" type="number" min="0" step="1" value="20" oninput="calcOptions()"></div>
+            <div class="calc-out" id="opOut">Enter strike and premium to see breakeven.</div>
+            <div class="calc-hint">Lot sizes change over time. Confirm the current lot size on the exchange. For option buyers, maximum loss is the premium paid plus charges.</div>
+          </div>
+        </div>
+  </div>
+</div>
+<div id="calOverlay">
+  <div class="full-bar">
+    <b style="color:var(--gold);">Trading calendar</b>
+    <button type="button" onclick="changeMonth(-1)">‹ Prev</button>
+    <button type="button" onclick="jumpToToday()">Today</button>
+    <button type="button" onclick="changeMonth(1)">Next ›</button>
+    <button type="button" onclick="closeCalFull()" style="margin-left:auto;">Close ✕</button>
+  </div>
+  <div id="calFullSlot"></div>
+</div>
+<!-- Glass order timer, lens menu, skeleton reveal -->
+
+<script src="js/floating-actions.js"></script>
+<!-- Tool tray navigation, smoked glass, account pass -->
+
+<script src="js/nav-tools.js"></script>
+<!-- Contact column, shown inside About -->
+
+<script src="js/content-pages.js"></script>
+
+<!-- Quark navigation: preserve the original full navigation and switch Sign In/Profile by auth state -->
+
+<script src="js/account-menu.js"></script>
+
+<!-- Persistent Quark brand/profile header: matches the supplied reference -->
+
+<script src="js/nav-slider.js"></script><script type="module" id="quark-firebase-ai-logic">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+  import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
+  import { getAI, getGenerativeModel, GoogleAIBackend } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-ai.js';
+
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (isLocal) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+
+  window.QuarkAIReady = (async () => {
+    if (!isLocal) throw new Error('Quark AI Coach is in local-development mode. Configure a production App Check provider before enabling AI for public visitors.');
+    const config = window.__QUARK_FIREBASE_CONFIG;
+    if (!config || !config.apiKey || !config.appId) throw new Error('Quark Firebase configuration is missing.');
+
+    // Use a named modular app so the existing compat Authentication code remains untouched.
+    const app = initializeApp(config, 'quark-ai-logic');
+    if (isLocal) {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider('debug-only-placeholder'),
+        isTokenAutoRefreshEnabled: true
+      });
+    }
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    const model = getGenerativeModel(ai, {
+      model: 'gemini-4-hydrogen',
+      // Leave enough room for the model's reasoning and the actual coaching report.
+      generationConfig: { temperature: 0.25, maxOutputTokens: 4096 }
+    });
+    window.QuarkAI = {
+      async analyzeTrades(trades) {
+        if (!Array.isArray(trades) || !trades.length) throw new Error('There are no trades in this audit period to analyze.');
+        const prompt = `You are Quark's trading-journal performance coach. Analyze ONLY the supplied journal records. Do not invent missing facts, market context, chart signals, or trades. Do not predict prices or recommend specific securities or trades. Do not tell the user to buy, sell, or execute. Give practical process coaching, not investment advice.
+
+Return: (1) a short evidence-based summary, (2) up to three recurring strengths/leaks with counts and dates where supported, (3) one highest-priority process improvement, (4) a measurable 5-trade experiment, and (5) limitations/uncertainty. Cite evidence inline using the supplied dates and symbols. If the sample is small or data is missing, say so clearly. Use ₹ for P&L amounts.
+
+Journal records (JSON):
+${JSON.stringify(trades)}`;
+        const result = await model.generateContent(prompt);
+        const response = result?.response;
+        let coachingText = '';
+        try {
+          coachingText = response?.text?.() || '';
+        } catch (readError) {
+          // Some blocked or incomplete responses do not expose readable text.
+          coachingText = '';
+        }
+
+        if (!coachingText.trim()) {
+          const candidate = response?.candidates?.[0];
+          const finishReason = candidate?.finishReason || 'UNKNOWN';
+          if (finishReason === 'MAX_TOKENS') {
+            throw new Error('Gemini reached its response limit before producing the coaching report. Please try again; the output limit has been increased.');
+          }
+          if (finishReason === 'SAFETY') {
+            throw new Error('Gemini could not provide this report because the response was blocked by its safety filters.');
+          }
+          throw new Error(`Gemini returned no coaching text (finish reason: ${finishReason}). Please try again.`);
+        }
+        return coachingText.trim();
+      }
+    };
+    return true;
+  })();
+  window.QuarkAIReady.catch(err => console.error('Quark Firebase AI Logic initialization failed:', err));
+</script>
+
+</body>
+</html>
