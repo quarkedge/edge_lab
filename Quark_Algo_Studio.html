@@ -2523,6 +2523,9 @@ json.dumps(result)
     const rail = [tool1('cur', 'Crosshair'), group('lines', 'Lines and zones'), tool1('fib', 'Fib retracement'), tool1('pattern', 'XABCD pattern (click 5 points)'), group('position', 'Long or short position'), tool1('brush', 'Brush'), tool1('text', 'Text'), tool1('emoji', 'Emoji'), '<hr>',
       tool1('range', 'Date range'), tool1('ruler', 'Measure'), `<button id="tvIn" title="Zoom in">${icon(ICONS.zoom)}</button>`, '<hr>', flag('tvMag', 'Magnet'), flag('tvKeep', 'Stay in drawing mode'), flag('tvLock', 'Lock drawings'), flag('tvHide', 'Hide drawings'), '<hr>', flag('tvClear', 'Delete all drawings')].join('');
     paperSec.innerHTML = `<style>
+    #tv{position:relative}#tvPick{position:absolute;z-index:20;top:44px;left:6px;width:260px;background:#1e1e1e;border:1px solid #333;border-radius:8px;padding:8px}#tvPick[hidden]{display:none}
+    #tv #tvFind{width:100%;box-sizing:border-box;background:#0f0f0f;border:1px solid #444;border-radius:6px;color:#fff;padding:7px}
+    #tvHits{max-height:340px;overflow:auto;margin-top:6px}#tvHits small{display:block;color:#868b98;padding:6px 9px}#tv #tvHits button{display:flex;justify-content:space-between;width:100%}
     #tv #tvTools hr{width:30px;border:0;border-top:1px solid #333;margin:4px 0;flex:none}#tvTools svg{display:block}
     #tvFly{position:fixed;z-index:30;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:4px;display:grid}
     #tvReport dl{display:flex;flex-wrap:wrap;gap:18px}#tvReport dd{margin:0;font-size:16px}
@@ -2542,13 +2545,14 @@ json.dumps(result)
     #tvText{position:absolute;z-index:4;background:#1e1e1e;color:#fff;border:1px solid #4c8dff}
     @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 480px 'side side' auto 'bot bot' 180px/44px minmax(0,1fr)}}
     </style><div id="tv">
-    <div id="tvTop"><select id="tvSym" aria-label="Symbol"></select>${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
+    <div id="tvTop"><button id="tvSym" title="Search symbols"></button>${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
       <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="b">Bars</option><option value="l">Line</option><option value="a">Area</option></select>
       <details><summary>Indicators</summary><div id="tvInds">${[['vwap','VWAP session',1],['vol','Volume',1],['sma','SMA 20'],['ema','EMA 50'],['bb','Bollinger 20, 2']].map(i => `<label><input type="checkbox" data-ind="${i[0]}" ${i[2] ? 'checked' : ''}> ${i[1]}</label>`).join('')}</div></details>
       <button data-tool="alert">⏰ Alert</button><button id="tvPlay">⏵ Replay</button><button id="tvStep" title="Next candle">⏭</button>
       <select id="tvSpeed" aria-label="Replay speed"><option value="600">1x</option><option value="200">3x</option><option value="60">10x</option></select>
       <button id="tvUndo" title="Undo drawing">↶</button><button id="tvRedo" title="Redo drawing">↷</button>
       <span style="flex:1"></span><label class="f">Import CSV or ZIP<input id="tvFile" type="file" accept=".csv,.zip" multiple hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
+    <div id="tvPick" hidden><input id="tvFind" type="search" placeholder="Search symbol" autocomplete="off"><div id="tvHits"></div></div>
     <div id="tvTools">${rail}</div>
     <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button id="tvBuy"></button></p><div id="tvVals"></div></div></div>
     <aside id="tvSide"><b>Watchlist</b><div id="tvList"></div><dl id="tvAcc"></dl>
@@ -2557,7 +2561,7 @@ json.dumps(result)
 
     const cv = byId('tvCv'), ctx = cv.getContext('2d'), SLIP = 0.0005, FEE = 0.0005, sets = {};
     let name, B, base, tf, cut, A = [], map = [], timer, cash, qty, cost, fills, shapes = [], redo = [], tool = 'cur', span = 160, off = 0, mouse, drag, temp, view, src;
-    let magnet = false, locked = false, hidden = false, keep = false, fly, pending, report = null, showReport = false, lastCode = byId('pyCode').value;
+    let magnet = false, locked = false, hidden = false, keep = false, fly, pending, lastCode = byId('pyCode').value;
     const money = v => '₹' + Math.round(v).toLocaleString('en-IN'), on = (id, f) => byId(id).onclick = f;
     const inds = () => Object.fromEntries([...paperSec.querySelectorAll('[data-ind]')].map(e => [e.dataset.ind, e.checked]));
     const key = t => { const day = Math.floor(t / 864e5); return tf >= 10080 ? Math.floor((day + 3) / 7) : tf >= 1440 ? day : Math.floor(t / (tf * 6e4)); };
@@ -2583,7 +2587,7 @@ json.dumps(result)
     const stop = () => { clearInterval(timer); timer = null; byId('tvPlay').textContent = '⏵ Replay'; };
     const account = () => { stop(); cash = 1000000; qty = cost = 0; fills = []; };
     const use = n => {
-      if (name !== n) report = null;
+      if (!n.startsWith('Sim')) remember(n);
       name = n; B = sets[n]; base = Infinity;
       for (let i = 1; i < Math.min(B.length, 300); i++) base = Math.min(base, (B[i].t - B[i - 1].t) / 6e4 || Infinity);
       base = Number.isFinite(base) ? base : 1440;
@@ -2606,10 +2610,23 @@ json.dumps(result)
       Commodities: 'GOLD SILVER PLATINUM PALLADIUM COPPER ALUMINIUM CRUDEOIL BRENT NATURALGAS GASOLINE HEATINGOIL CORN WHEAT SOYBEAN SOYMEAL SOYOIL OATS RICE COFFEE SUGAR COCOA COTTON ORANGEJUICE LIVECATTLE LEANHOGS FEEDERCATTLE'
     };
     let wanted = null;
+    let recent = [];
+    try { recent = JSON.parse(localStorage.getItem('quarkRecent')) || []; } catch (e) { }
+    const remember = n => { recent = [n, ...recent.filter(x => x !== n)].slice(0, 6); try { localStorage.setItem('quarkRecent', JSON.stringify(recent)); } catch (e) { } };
+    const clean = n => n.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';');
+    // Empty search shows recent symbols; typing searches everything
+    const hits = () => {
+      const q = byId('tvFind').value.trim().toUpperCase();
+      const groups = Object.entries(SYMBOLS).map(([g, l]) => [g, l.split(' ')]), known = groups.flatMap(g => g[1]);
+      const item = (n, g) => `<button data-sym="${encodeURIComponent(n)}"><span>${clean(n)}${sets[n] ? ' ✓' : ''}</span><span style="color:#868b98">${g}</span></button>`;
+      const kind = n => groups.find(g => g[1].includes(n))?.[0] || 'Imported';
+      if (!q) return '<small>Recent</small>' + (recent.map(n => item(n, kind(n))).join('') || '<small>Nothing yet. Type a name to search.</small>');
+      const all = [...known, ...Object.keys(sets).filter(n => !known.includes(n))].filter(n => (n + ' ' + kind(n)).toUpperCase().includes(q));
+      return all.slice(0, 30).map(n => item(n, kind(n))).join('') || '<small>No match. Use Import CSV or ZIP to add it.</small>';
+    };
     const symbolMenu = () => {
-      const known = Object.values(SYMBOLS).join(' ').split(' '), others = Object.keys(sets).filter(n => !known.includes(n));
-      const opt = n => `<option value="${encodeURIComponent(n)}" ${n === name ? 'selected' : ''}>${n.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';')}${sets[n] ? ' ✓' : ''}</option>`;
-      byId('tvSym').innerHTML = `<optgroup label="Loaded data">${others.map(opt).join('')}</optgroup>` + Object.entries(SYMBOLS).map(([g, l]) => `<optgroup label="${g}">${l.split(' ').map(opt).join('')}</optgroup>`).join('');
+      byId('tvSym').textContent = `🔍 ${name.startsWith('Sim') ? 'SIMULATED' : name.slice(0, 20)}`;
+      if (!byId('tvPick').hidden) byId('tvHits').innerHTML = hits();
     };
     // Imported files are kept in this browser so they only need loading once
     const store = (mode, fn) => { try { const o = indexedDB.open('quarkCandles', 1); o.onupgradeneeded = () => o.result.createObjectStore('csv'); o.onsuccess = () => fn(o.result.transaction('csv', mode).objectStore('csv')); o.onerror = () => toast('This browser could not save the data.'); } catch (e) { } };
@@ -2658,8 +2675,7 @@ json.dumps(result)
       if (pending && d.c.length === pending.rows) {
         const job = pending; pending = null;
         sets[job.name].forEach((r, i) => r.pos = d.pos[job.groups[i]]);
-        report = { m: res.metrics, eq: res.charts.eq, note: `${job.name.replace(/[<>&]/g, '')}, ${job.label} candles, costs from the Backtesting page` };
-        use(job.name); tf = job.tf; cut = B.length; build(); byId('tvAuto').checked = true; simulate(cut); showReport = true; render(); return;
+        use(job.name); tf = job.tf; cut = B.length; build(); byId('tvAuto').checked = true; simulate(cut); render(); return;
       }
       pending = null; const n = 'Backtest: ' + (res.metrics?.source || 'data');
       sets[n] = d.c.map((c, i) => ({ t: Date.parse(d.d[i].replace(' ', 'T') + (d.d[i].length > 10 ? 'Z' : '')), o: d.o[i], h: d.h[i], l: d.l[i], c, v: d.v[i], pos: d.pos[i] }));
@@ -2667,13 +2683,6 @@ json.dumps(result)
     };
 
     const stamp = t => new Date(t).toISOString().slice(base < 1440 ? 5 : 0, base < 1440 ? 16 : 10).replace('T', ' ');
-    const reportHtml = () => {
-      if (pending) return '<p>Running backtest…</p>';
-      if (!report) return '<p>Press Backtest to test your Python strategy on this chart.</p>';
-      const m = report.m, eq = report.eq, lo = Math.min(0, ...eq), hi = Math.max(0, ...eq), span = hi - lo || 1;
-      const pts = eq.map((v, i) => `${i / Math.max(1, eq.length - 1) * 600},${45 - (v - lo) / span * 40}`).join(' ');
-      return `<div id="tvReport"><p>${report.note}</p><dl>${[['Net return', m.net_ret], ['Buy and hold', m.bench_ret], ['Win rate', m.win_rate], ['Trades', m.round_trips], ['Profit factor', m.pf], ['Max drawdown', m.max_dd], ['Sharpe', m.sharpe]].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl><svg viewBox="0 0 600 50" width="100%" height="50" preserveAspectRatio="none" aria-label="Equity curve"><polyline fill="none" stroke="#2962ff" points="${pts}"/></svg></div>`;
-    };
     // Runs the Python editor on the chart's candles at the selected timeframe
     const runBacktest = () => {
       const run = byId('btRunBtn'); if (run.disabled) return;
@@ -2683,7 +2692,7 @@ json.dumps(result)
       const rows = A.map(a => `${new Date(B[a.i].t).toISOString().slice(0, tf < 1440 ? 16 : 10).replace('T', ' ')},${a.o},${a.h},${a.l},${a.c},${a.v}`);
       const groups = [...map]; cut = keepCut; build();
       pending = { name, groups, tf, rows: rows.length, keepCut, label: byId('tv').querySelector(`[data-tf="${tf}"]`)?.textContent || '' };
-      showReport = true; window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
+      window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
       panels(); run.click();
     };
     const panels = () => {
@@ -2693,7 +2702,7 @@ json.dumps(result)
       paperSec.querySelectorAll('[data-tf]').forEach(b => { b.disabled = +b.dataset.tf < base; b.classList.toggle('on', +b.dataset.tf === tf); });
       byId('tvList').innerHTML = Object.entries(sets).map(([n, r]) => { const c = (n === name ? r[cut - 1] : r.at(-1)).c; return `<button data-set="${encodeURIComponent(n)}" class="${n === name ? 'on' : ''}"><span>${n.replace(/[<>&]/g, '').slice(0, 18)}</span><span>${c.toFixed(1)}</span></button>`; }).join('');
       byId('tvAcc').innerHTML = [['Equity', money(eq)], ['Cash', money(cash)], ['Position', qty || 'Flat'], ['Avg price', qty ? (cost / qty).toFixed(2) : '-'], ['Open P&L', money(qty * p - cost)]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-      byId('tvBot').innerHTML = `<button data-tab="trades" class="${showReport ? '' : 'on'}">Trade history</button><button data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>` + (showReport ? reportHtml() + (report && !pending ? tradeTable() : '') : tradeTable());
+      byId('tvBot').innerHTML = '<b>Trade history</b>' + (pending ? '<p>Running backtest…</p>' : tradeTable());
     };
 
     const draw = () => {
@@ -2854,6 +2863,8 @@ json.dumps(result)
       const row = e.target.closest('[data-go]');
       if (row) { off = A.length - 1 - map[+row.dataset.go] - Math.floor(span / 2); draw(); return; }
       const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'tvSym') { const box = byId('tvPick'); box.hidden = !box.hidden; if (!box.hidden) { byId('tvFind').value = ''; byId('tvHits').innerHTML = hits(); byId('tvFind').focus(); } }
+      if (b.dataset.sym) choose(decodeURIComponent(b.dataset.sym));
       if (b.dataset.tf) { tf = +b.dataset.tf; off = 0; build(); render(); }
       if (b.dataset.tool) pick(b.dataset.tool);
       if (b.dataset.group) {
@@ -2861,9 +2872,11 @@ json.dumps(result)
         fly = document.createElement('div'); fly.id = 'tvFly'; fly.style.cssText = `left:${r.right + 4}px;top:${r.top}px`;
         fly.innerHTML = GROUPS[b.dataset.group].map(g => `<button data-tool="${g[0]}">${g[1]}</button>`).join(''); byId('tv').append(fly);
       }
-      if (b.dataset.tab) { showReport = b.dataset.tab === 'report'; panels(); }
       if (b.dataset.set && decodeURIComponent(b.dataset.set) !== name) use(decodeURIComponent(b.dataset.set));
     });
+    byId('tvFind').oninput = () => byId('tvHits').innerHTML = hits();
+    byId('tvFind').onkeydown = e => { if (e.key === 'Escape') byId('tvPick').hidden = true; if (e.key === 'Enter') byId('tvHits').querySelector('[data-sym]')?.click(); };
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('#tvPick, #tvSym')) byId('tvPick').hidden = true; });
     byId('tvInds').onchange = byId('tvType').onchange = draw;
     on('tvPlay', () => { if (timer) return stop(); if (cut >= B.length) { cut = Math.max(2, Math.floor(B.length * 0.7)); off = 0; simulate(byId('tvAuto').checked ? cut : 1); build(); render(); } timer = setInterval(next, +byId('tvSpeed').value); byId('tvPlay').textContent = '⏸ Pause'; });
     byId('tvSpeed').onchange = () => { if (timer) { clearInterval(timer); timer = setInterval(next, +byId('tvSpeed').value); } };
@@ -2880,8 +2893,8 @@ json.dumps(result)
     on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
     on('tvLoad', runBacktest);
     byId('tvFile').onchange = async e => { const files = [...e.target.files], sym = wanted; e.target.value = ''; wanted = null; await addFiles(files, sym); };
-    byId('tvSym').onchange = async e => {
-      const n = decodeURIComponent(e.target.value);
+    const choose = async n => {
+      byId('tvPick').hidden = true;
       if (sets[n]) return use(n);
       // First look for the file on the website itself
       try {
