@@ -1956,7 +1956,7 @@ def _build_dataframe(csv_text):
         return df, "uploaded CSV"
     else:
         rng = np.random.default_rng(42)
-        n = 500
+        n = 5000
         returns = rng.normal(0.0004, 0.008, n)
         close = 24000 * np.exp(np.cumsum(returns))
         open_ = np.roll(close, 1); open_[0] = close[0]
@@ -2291,6 +2291,15 @@ try:
                 "periods": {"title": per_title, "labels": per_labels, "vals": per_vals},
                 "hist": hist_obj,
                 "mae_mfe": mae_mfe_pts[-200:],
+                "pp": {
+                    "d": list(dates_full_all),
+                    "o": [round(float(x), 2) for x in out["Open"].to_list()],
+                    "h": [round(float(x), 2) for x in out["High"].to_list()],
+                    "l": [round(float(x), 2) for x in out["Low"].to_list()],
+                    "c": [round(float(x), 2) for x in close_s.to_list()],
+                    "v": [int(x) if x == x else 0 for x in out["Volume"].to_list()] if "Volume" in out.columns else [0] * n_tot,
+                    "pos": [int(x > 0) for x in pos.to_list()]
+                },
                 "sig_view": {
                     "dates_short": dates_short_all[offset:], "dates_full": dates_full_all[offset:],
                     "close": [round(float(x), 2) for x in close_s.iloc[offset:].to_list()],
@@ -2482,144 +2491,188 @@ json.dumps(result)
     obs.observe(target, { childList: true, characterData: true, subtree: true });
   }
 
-  // Wire Paper Trading tab as a zero-backend Bar-by-Bar Replay Simulator
+  // Paper Trading: TradingView-style bar replay
   const paperSec = byId('paper');
   if (paperSec) {
     paperSec.innerHTML = `
-      <div class="intro"><div><h2>Paper Trading Replay</h2></div></div>
-      <div class="q-help-note"><b>How Replay works:</b> Paper trading with simulated money. Orders fill at the next candle’s open with 0.05% slippage and 0.05% charges per side (assumed values). No broker orders are sent.</div>
-      <div class="q-bt-bar">
-        <div class="q-bt-fields">
-          <button type="button" class="q-ibtn run" id="rpPlay">▶ Play / Pause</button>
-          <button type="button" class="q-ibtn" id="rpStep">Step +1 Bar</button>
-          <button type="button" class="q-ibtn danger" id="rpKill">Kill Switch (Flatten)</button>
-          <button type="button" class="q-ibtn" id="rpReset">Reset ₹1L</button>
-          <label class="q-bt-f">Speed
-            <select id="rpSpeed">
-              <option value="180">Fast</option>
-              <option value="420" selected>Normal</option>
-              <option value="900">Slow</option>
-            </select>
-          </label>
-        </div>
-        <span style="font-size:12px;color:#9a9aa1;font-family:ui-monospace,monospace" id="rpBarInfo">Bar 0 / 0</span>
-      </div>
-      <div class="q-replay-grid">
-        <div class="q-adv-box">
-          <h4>Price <span>▲ buy, ▼ sell, last 80 candles</span></h4>
-          <div class="q-chart-box"><canvas id="rpPriceCv" height="320"></canvas></div>
-          <h4>Replay equity <span>Simulated ₹1,00,000 account</span></h4>
-          <div class="q-chart-box"><canvas id="rpCanvas" height="140"></canvas></div>
-        </div>
-        <div>
-          <div class="q-replay-kpis">
-            <div class="q-kpi"><small>Virtual Equity</small><strong id="rpEq">₹1,00,000</strong><span id="rpPnl">+0.00%</span></div>
-            <div class="q-kpi"><small>Position</small><strong id="rpPos">FLAT</strong><span id="rpPrice">Price —</span></div>
-          </div>
-          <div class="q-adv-box">
-            <h4>Simulated Fill Log <span>Latest fills</span></h4>
-            <div class="q-replay-log" id="rpLog"><div>Run a backtest first, then replay bars here.</div></div>
-          </div>
-        </div>
-      </div>
-    `;
+    <style>
+    #tv{--bg:#131722;--ln:#2a2e39;--tx:#d1d4dc;--mu:#868b98;display:grid;grid-template:'top top top' auto 'tools chart side' 560px 'bot bot bot' 170px/44px minmax(0,1fr) 250px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);font-size:12px}
+    :root[data-theme=light] #tv{--bg:#fff;--ln:#e0e3eb;--tx:#131722;--mu:#6a6d78}
+    #tv button,#tv select,#tv input{background:none;border:0;color:var(--tx);font:inherit;padding:6px 9px;border-radius:4px;cursor:pointer}
+    #tv select,#tv input{background:var(--bg);border:1px solid var(--ln)}
+    #tv button:hover{background:var(--ln)}#tv button.on{color:#2962ff;background:rgba(41,98,255,.14)}
+    #tvTop{grid-area:top;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--ln)}
+    #tvTools{grid-area:tools;display:flex;flex-direction:column;gap:4px;padding:4px;border-right:1px solid var(--ln)}
+    #tvWrap{grid-area:chart;position:relative;min-width:0}#tvCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+    #tvLeg{position:absolute;left:8px;top:6px;pointer-events:none;color:var(--mu)}
+    #tvSide{grid-area:side;border-left:1px solid var(--ln);padding:10px;overflow:auto}
+    #tvSide dl{display:grid;grid-template-columns:auto auto;gap:8px;margin:12px 0}#tvSide dd{margin:0;text-align:right}
+    #tv .ord{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tv #tvBuy{background:#2962ff;color:#fff}#tv #tvSell{background:#f23645;color:#fff}
+    #tvBot{grid-area:bot;border-top:1px solid var(--ln);overflow:auto;padding:8px 10px}#tvBot table{width:100%;border-collapse:collapse}#tvBot td,#tvBot th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--ln)}
+    #tv:fullscreen{grid-template-rows:auto 1fr 170px}
+    @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 440px 'side side' auto 'bot bot' 200px/40px minmax(0,1fr)}}
+    </style>
+    <div id="tv">
+      <div id="tvTop"><b id="tvSym">No data</b><span>1D</span>
+        <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="l">Line</option></select>
+        <button id="tvSma" class="on">SMA 20</button><button id="tvEma">EMA 50</button><button id="tvVol" class="on">Volume</button>
+        <button id="tvPlay">▶ Replay</button><button id="tvStep">Step</button>
+        <select id="tvSpeed" aria-label="Speed"><option value="60">10x</option><option value="200">3x</option><option value="600" selected>1x</option></select>
+        <button id="tvEnd">Show all bars</button><button id="tvReset">Reset</button><button id="tvLoad">Load candles</button><button id="tvFull">Fullscreen</button></div>
+      <div id="tvTools">
+        <button id="tvCur" class="on" title="Cursor">✛</button><button id="tvHline" title="Horizontal line">―</button><button id="tvTrend" title="Trend line (click two points)">╱</button><button id="tvClear" title="Remove drawings">⌫</button>
+        <button id="tvIn" title="Zoom in">＋</button><button id="tvOut" title="Zoom out">－</button></div>
+      <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvLeg"></div></div>
+      <aside id="tvSide">
+        <div class="ord"><button id="tvSell">Sell</button><button id="tvBuy">Buy</button></div>
+        <p><label>Quantity <input id="tvQty" type="number" min="1" step="1" value="1" style="width:80px"></label></p>
+        <p><label><input id="tvAuto" type="checkbox" checked> Trade my strategy</label></p>
+        <dl id="tvAcc"></dl><button id="tvKill">Close all and stop</button>
+        <p style="color:var(--mu)">Simulated ₹1,00,000, long only. 0.05% slippage and 0.05% charges per side (assumed). No broker orders.</p></aside>
+      <div id="tvBot"></div>
+    </div>`;
 
-    let rpTimer = null, rpIdx = 1, rpCash = 100000, rpShares = 0, rpKilled = false, rpCurve = [100000], rpMarks = [];
-    const getSeries = () => window.__quarkLastBt?.charts?.sig_view || null;
-
-    const drawReplay = () => {
-      const cv = byId('rpCanvas'); if (!cv) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = cv.parentElement.clientWidth || 600, h = 140;
-      cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
-      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
-      const minV = Math.min(...rpCurve, 100000) * 0.995, maxV = Math.max(...rpCurve, 100000) * 1.005;
-      const xOf = i => 10 + (i / Math.max(1, rpCurve.length - 1)) * (w - 20);
-      const yOf = v => 14 + (1 - (v - minV) / Math.max(1, maxV - minV)) * (h - 28);
-      ctx.strokeStyle = rpCurve.at(-1) >= 100000 ? '#4ade80' : '#f87171'; ctx.lineWidth = 2;
-      ctx.beginPath(); rpCurve.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v))); ctx.stroke();
+    const cv = byId('tvCv'), SLIP = 0.0005, FEE = 0.0005;
+    let d = null, src = null, idx = 0, timer = null, cash, qty, cost, fills, lines, pending = null, tool = 'cur', span = 150, off = 0, mouse = null, drag = null, view = null;
+    let sma = [], ema = [];
+    const show = { sma: true, ema: false, vol: true };
+    const money = v => '₹' + Math.round(v).toLocaleString('en-IN');
+    const stop = () => { clearInterval(timer); timer = null; byId('tvPlay').textContent = '▶ Replay'; };
+    const reset = () => {
+      stop(); cash = 100000; qty = 0; cost = 0; fills = []; lines = []; pending = null; off = 0;
+      idx = d ? Math.min(d.c.length, Math.max(2, Math.min(500, Math.floor(d.c.length / 2)))) : 0;
+      render();
+    };
+    const load = () => {
+      const res = window.__quarkLastBt;
+      if (res === src || !res?.charts?.pp) return;
+      src = res; d = res.charts.pp;
+      let sum = 0, e = d.c[0];
+      sma = d.c.map((v, i) => { sum += v - (i >= 20 ? d.c[i - 20] : 0); return i >= 19 ? sum / 20 : null; });
+      ema = d.c.map(v => (e += (v - e) * 2 / 51));
+      byId('tvSym').textContent = res.metrics?.source || 'Data';
+      reset();
     };
 
-    const SLIP = 0.0005, FEE = 0.0005;
-
-    const drawPrice = () => {
-      const cv = byId('rpPriceCv'), d = getSeries(); if (!cv) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.parentElement.clientWidth || 600, h = 320;
-      cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
-      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.fillStyle = '#09090b'; c.fillRect(0, 0, w, h);
-      if (!d?.open || rpIdx < 2) return;
-      const from = Math.max(0, rpIdx - 80);
-      const hi = Math.max(...d.high.slice(from, rpIdx)), lo = Math.min(...d.low.slice(from, rpIdx)), r = hi - lo || 1;
-      const step = (w - 60) / 80, x = i => (i - from + 0.5) * step, y = v => 20 + (hi - v) / r * (h - 40);
-      for (let i = from; i < rpIdx; i++) {
-        c.fillStyle = c.strokeStyle = d.close[i] >= d.open[i] ? '#4ade80' : '#f87171';
-        c.beginPath(); c.moveTo(x(i), y(d.high[i])); c.lineTo(x(i), y(d.low[i])); c.stroke();
-        c.fillRect(x(i) - step * 0.35, y(Math.max(d.open[i], d.close[i])), step * 0.7, Math.max(1, Math.abs(y(d.open[i]) - y(d.close[i]))));
-      }
-      c.fillStyle = '#d6b84f'; c.font = '13px sans-serif'; c.textAlign = 'center';
-      rpMarks.filter(m => m.i >= from).forEach(m => c.fillText(m.buy ? '▲' : '▼', x(m.i), m.buy ? y(d.low[m.i]) + 14 : y(d.high[m.i]) - 5));
-      c.textAlign = 'right'; c.fillStyle = '#9a9aa1'; c.font = '11px sans-serif';
-      c.fillText(hi.toFixed(2), w - 4, 20); c.fillText(lo.toFixed(2), w - 4, h - 16);
-      c.fillText(d.close[rpIdx - 1].toFixed(2), w - 4, y(d.close[rpIdx - 1]));
-    };
-
-    const order = (d, i, buy, base) => {
+    const order = (buy, n, base, i) => {
       const price = base * (buy ? 1 + SLIP : 1 - SLIP);
-      const qty = buy ? Math.floor(rpCash / (price * (1 + FEE))) : rpShares;
-      if (qty <= 0) return;
-      const fee = qty * price * FEE;
-      rpCash += buy ? -(qty * price + fee) : qty * price - fee;
-      rpShares = buy ? qty : 0;
-      rpMarks.push({ i, buy });
-      byId('rpLog').insertAdjacentHTML('afterbegin', `<div>${buy ? 'BUY' : 'SELL'} ${qty} @ ${price.toFixed(2)}, charges ₹${fee.toFixed(0)} (${d.dates_full[i]})</div>`);
+      n = Math.min(Math.floor(n), buy ? Math.floor(cash / (price * (1 + FEE))) : qty);
+      if (!(n > 0)) return false;
+      const fee = n * price * FEE;
+      let pnl = null;
+      if (buy) { cash -= n * price + fee; cost += n * price + fee; qty += n; }
+      else { const part = cost * n / qty; pnl = n * price - fee - part; cash += n * price - fee; cost -= part; qty -= n; }
+      fills.push({ i, buy, n, price, pnl });
+      return true;
     };
 
-    const show = (d, i) => {
-      const p = d.close[i], eq = rpCash + rpShares * p, pct = (eq - 100000) / 1000;
-      byId('rpEq').textContent = '₹' + Math.round(eq).toLocaleString('en-IN');
-      byId('rpPnl').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
-      byId('rpPos').textContent = rpKilled ? 'STOPPED' : (rpShares > 0 ? `LONG ${rpShares}` : 'FLAT');
-      byId('rpPrice').textContent = 'Price ' + p.toFixed(2);
-      byId('rpBarInfo').textContent = `Bar ${i + 1} / ${d.close.length}, ${d.dates_full[i]}`;
-      drawReplay(); drawPrice();
+    const panels = () => {
+      const p = d ? d.c[idx - 1] : 0, eq = cash + qty * p;
+      byId('tvAcc').innerHTML = [['Equity', money(eq)], ['Cash', money(cash)], ['Return', ((eq - 100000) / 1000).toFixed(2) + '%'],
+        ['Position', qty || 'Flat'], ['Avg price', qty ? (cost / qty).toFixed(2) : '-'], ['Open P&L', money(qty * p - cost)],
+        ['Bar', d ? `${idx} of ${d.c.length}` : '0']].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+      byId('tvBot').innerHTML = '<b>Trade history</b>' + (fills.length ? '<table><tr><th>Date</th><th>Side</th><th>Qty</th><th>Price</th><th>P&L</th></tr>' +
+        fills.slice(-100).reverse().map(f => `<tr><td>${d.d[f.i]}</td><td>${f.buy ? 'Buy' : 'Sell'}</td><td>${f.n}</td><td>${f.price.toFixed(2)}</td><td>${f.pnl === null ? '-' : money(f.pnl)}</td></tr>`).join('') + '</table>'
+        : `<p>${d ? 'No trades yet. Press Replay, or Buy to place an order.' : 'Press Load candles to run your strategy and fill this chart.'}</p>`);
     };
 
-    const stepReplay = () => {
-      const d = getSeries();
-      if (!d?.open) { clearInterval(rpTimer); rpTimer = null; toast('Run a backtest first to load candles.'); return; }
-      if (rpIdx >= d.close.length) { clearInterval(rpTimer); rpTimer = null; return; }
-      // pos is already delayed one candle, so a change fills at this candle's open
-      const i = rpIdx++, long = !rpKilled && d.pos[i] > 0;
-      if (long !== rpShares > 0) order(d, i, long, d.open[i]);
-      rpCurve.push(rpCash + rpShares * d.close[i]);
-      show(d, i);
-    };
-
-    const resetReplay = () => {
-      clearInterval(rpTimer); rpTimer = null; rpIdx = 1; rpCash = 100000; rpShares = 0; rpKilled = false; rpCurve = [100000]; rpMarks = [];
-      byId('rpEq').textContent = '₹1,00,000'; byId('rpPnl').textContent = '+0.00%'; byId('rpPos').textContent = 'FLAT';
-      byId('rpLog').innerHTML = '<div>Replay reset to ₹1,00,000.</div>';
-      drawReplay(); drawPrice();
-    };
-
-    byId('rpStep').onclick = stepReplay;
-    byId('rpReset').onclick = resetReplay;
-    byId('rpKill').onclick = () => {
-      const d = getSeries(); rpKilled = true; clearInterval(rpTimer); rpTimer = null;
-      if (d?.open && rpIdx > 1) {
-        const i = rpIdx - 1;
-        if (rpShares > 0) order(d, i, false, d.close[i]);
-        rpCurve[rpCurve.length - 1] = rpCash; show(d, i);
+    const draw = () => {
+      const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+      const dpr = window.devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr;
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const css = getComputedStyle(byId('tv')), grid = css.getPropertyValue('--ln'), mu = css.getPropertyValue('--mu');
+      c.font = '11px sans-serif'; byId('tvLeg').textContent = ''; view = null;
+      if (!d) return;
+      const pw = W - 66, ph = H - 22, step = pw / span;
+      off = Math.max(0, Math.min(off, idx - 2));
+      const end = idx - off, from = Math.max(0, end - span), first = end - span;
+      let hi = -Infinity, lo = Infinity, mv = 1;
+      for (let i = from; i < end; i++) { hi = Math.max(hi, d.h[i]); lo = Math.min(lo, d.l[i]); mv = Math.max(mv, d.v[i]); }
+      const pad = (hi - lo) * 0.08 || 1; hi += pad; lo -= pad;
+      const x = i => (i - first + 0.5) * step, y = v => (hi - v) / (hi - lo) * ph, price = py => hi - py / ph * (hi - lo), bar = px => first + px / step - 0.5;
+      view = { bar, price, step };
+      c.strokeStyle = grid; c.fillStyle = mu; c.lineWidth = 1;
+      for (let k = 1; k < 8; k++) { const gy = ph * k / 8; c.beginPath(); c.moveTo(0, gy); c.lineTo(pw, gy); c.stroke(); c.fillText(price(gy).toFixed(2), pw + 6, gy + 4); }
+      const every = Math.max(1, Math.ceil(100 / step));
+      for (let i = from; i < end; i++) if (i % every === 0) { c.beginPath(); c.moveTo(x(i), 0); c.lineTo(x(i), ph); c.stroke(); c.fillText(d.d[i], x(i) - 28, H - 7); }
+      c.save(); c.beginPath(); c.rect(0, 0, pw, ph); c.clip();
+      const path = (a, color) => { c.strokeStyle = color; c.beginPath(); let on = false; for (let i = from; i < end; i++) if (a[i] !== null) { on ? c.lineTo(x(i), y(a[i])) : c.moveTo(x(i), y(a[i])); on = true; } c.stroke(); };
+      const body = Math.max(1, step * 0.7), line = byId('tvType').value === 'l';
+      for (let i = from; i < end; i++) {
+        const col = d.c[i] >= d.o[i] ? '#089981' : '#f23645';
+        if (show.vol) { c.globalAlpha = 0.3; c.fillStyle = col; c.fillRect(x(i) - body / 2, ph - d.v[i] / mv * ph * 0.18, body, d.v[i] / mv * ph * 0.18); c.globalAlpha = 1; }
+        if (line) continue;
+        c.strokeStyle = c.fillStyle = col; c.beginPath(); c.moveTo(x(i), y(d.h[i])); c.lineTo(x(i), y(d.l[i])); c.stroke();
+        c.fillRect(x(i) - body / 2, y(Math.max(d.o[i], d.c[i])), body, Math.max(1, Math.abs(y(d.o[i]) - y(d.c[i]))));
       }
-      toast('Kill switch on. Replay stopped.');
+      if (line) path(d.c, '#2962ff');
+      if (show.sma) path(sma, '#f7a600');
+      if (show.ema) path(ema, '#ab47bc');
+      c.strokeStyle = '#2962ff';
+      lines.forEach(l => { c.beginPath(); if (l.i2 === undefined) { c.moveTo(0, y(l.p)); c.lineTo(pw, y(l.p)); } else { c.moveTo(x(l.i), y(l.p)); c.lineTo(x(l.i2), y(l.p2)); } c.stroke(); });
+      c.textAlign = 'center';
+      fills.forEach(f => { if (f.i >= from && f.i < end) { c.fillStyle = f.buy ? '#2962ff' : '#f23645'; c.fillText(f.buy ? '▲ B' : '▼ S', x(f.i), f.buy ? y(d.l[f.i]) + 14 : y(d.h[f.i]) - 6); } });
+      c.restore();
+      const tag = (ty, text, bg) => { c.fillStyle = bg; c.fillRect(pw, ty - 9, 66, 18); c.fillStyle = '#fff'; c.fillText(text, pw + 6, ty + 4); };
+      const dash = (x1, y1, x2, y2, col) => { c.setLineDash([3, 3]); c.strokeStyle = col; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]); };
+      const last = end - 1, col = d.c[last] >= d.o[last] ? '#089981' : '#f23645';
+      dash(0, y(d.c[last]), pw, y(d.c[last]), col); tag(y(d.c[last]), d.c[last].toFixed(2), col);
+      let h = last;
+      if (mouse && mouse.x < pw && mouse.y < ph) {
+        h = Math.max(from, Math.min(last, Math.round(bar(mouse.x))));
+        dash(x(h), 0, x(h), ph, mu); dash(0, mouse.y, pw, mouse.y, mu); tag(mouse.y, price(mouse.y).toFixed(2), '#4a4e59');
+      }
+      byId('tvLeg').textContent = `${d.d[h]}  O ${d.o[h]}  H ${d.h[h]}  L ${d.l[h]}  C ${d.c[h]}  Vol ${d.v[h].toLocaleString('en-IN')}`;
     };
-    byId('rpPlay').onclick = () => {
-      if (rpTimer) { clearInterval(rpTimer); rpTimer = null; return; }
-      const ms = Number(byId('rpSpeed').value || 420);
-      rpTimer = setInterval(stepReplay, ms);
+    const render = () => { panels(); draw(); };
+
+    const stepBar = () => {
+      if (!d || idx >= d.c.length) return stop();
+      const i = idx++; off = 0;
+      if (byId('tvAuto').checked) {
+        // pos is already delayed one candle, so a change fills at this candle's open
+        if (d.pos[i] > 0 && !qty) order(true, Infinity, d.o[i], i);
+        else if (!d.pos[i] && qty) order(false, qty, d.o[i], i);
+      }
+      render();
     };
+    const manual = buy => {
+      if (!d) return toast('Press Load candles first.');
+      byId('tvAuto').checked = false;
+      if (!order(buy, Number(byId('tvQty').value), d.c[idx - 1], idx - 1)) toast(buy ? 'Not enough cash or invalid quantity.' : 'No position to sell or invalid quantity.');
+      off = 0; render();
+    };
+    const zoom = f => { span = Math.max(20, Math.min(2000, Math.round(span * f))); draw(); };
+    const on = (id, fn) => byId(id).onclick = fn;
+    on('tvBuy', () => manual(true)); on('tvSell', () => manual(false)); on('tvStep', stepBar); on('tvReset', reset);
+    on('tvPlay', () => { if (timer) return stop(); if (!d) return toast('Press Load candles first.'); timer = setInterval(stepBar, Number(byId('tvSpeed').value)); byId('tvPlay').textContent = '❚❚ Pause'; });
+    byId('tvSpeed').onchange = () => { if (timer) { clearInterval(timer); timer = setInterval(stepBar, Number(byId('tvSpeed').value)); } };
+    // Skips ahead to the last bar without placing strategy trades
+    on('tvEnd', () => { if (!d) return; stop(); idx = d.c.length; off = 0; render(); });
+    on('tvKill', () => { stop(); byId('tvAuto').checked = false; if (qty) order(false, qty, d.c[idx - 1], idx - 1); render(); });
+    on('tvLoad', () => { stop(); byId('btRunBtn').click(); });
+    setInterval(load, 500);
+    on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
+    on('tvIn', () => zoom(0.75)); on('tvOut', () => zoom(1.33));
+    for (const [id, k] of [['tvSma', 'sma'], ['tvEma', 'ema'], ['tvVol', 'vol']]) on(id, () => { show[k] = !show[k]; byId(id).classList.toggle('on', show[k]); draw(); });
+    byId('tvType').onchange = draw;
+    const pick = t => { tool = t; pending = null; for (const [id, k] of [['tvCur', 'cur'], ['tvHline', 'h'], ['tvTrend', 't']]) byId(id).classList.toggle('on', k === t); };
+    on('tvCur', () => pick('cur')); on('tvHline', () => pick('h')); on('tvTrend', () => pick('t')); on('tvClear', () => { lines = []; pick('cur'); draw(); });
+    const at = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.onpointerdown = e => {
+      if (!view) return;
+      const m = at(e), pt = { i: view.bar(m.x), p: view.price(m.y) };
+      if (tool === 'h') { lines.push({ p: pt.p }); pick('cur'); }
+      else if (tool === 't') { if (!pending) pending = pt; else { lines.push({ ...pending, i2: pt.i, p2: pt.p }); pick('cur'); } }
+      else { drag = { x: m.x, off }; cv.setPointerCapture(e.pointerId); }
+      draw();
+    };
+    cv.onpointermove = e => { mouse = at(e); if (drag && view) off = drag.off + Math.round((mouse.x - drag.x) / view.step); draw(); };
+    cv.onpointerup = cv.onpointercancel = () => drag = null;
+    cv.onpointerleave = () => { mouse = null; draw(); };
+    cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
+    new ResizeObserver(() => { load(); draw(); }).observe(byId('tvWrap'));
+    reset();
   }
 })();
 
