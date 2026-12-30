@@ -418,4 +418,112 @@ async function start(){
   new ResizeObserver(home).observe(nav);
 })();
 </script>
+
+<style>
+/* Quark Visual Builder Pro layer */
+.builder-tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.builder-tools .btn{padding:7px 11px;font-size:12px}
+.builder-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}
+.builder-main{min-width:0}.inspector{position:sticky;top:76px;min-height:220px}
+.inspector h3,.bottom-workbench h3{margin:0 0 10px;font-size:14px}
+.inspector .muted,.bottom-workbench .muted{color:var(--muted);font-size:12px}
+.inspector .field{margin:10px 0}.inspector input,.inspector select{width:100%}
+.node-search{width:100%;margin:5px 0 9px}.library-group{margin:10px 0}.library-group strong{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;margin-bottom:5px}
+.library-items{display:flex;flex-wrap:wrap;gap:5px}.library-items button{border:1px solid var(--line);background:var(--raise);color:var(--text);border-radius:6px;padding:5px 8px;font-size:11px}
+.library-items button:hover,.builder-tools button:hover{border-color:var(--gold);color:var(--gold)}
+.nd.selected{outline:2px solid var(--gold);box-shadow:0 0 0 4px #d6b84f20}
+.bottom-workbench{margin-top:14px}.work-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px}.work-tabs button{background:var(--raise);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:12px}.work-tabs button.active{color:var(--gold);border-color:var(--gold)}
+.work-content{padding:13px 2px;min-height:100px}.work-content pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090909;border:1px solid var(--line);padding:12px;border-radius:8px;color:#d7d7d7;font:12px/1.6 ui-monospace,monospace}
+.validation-item{padding:7px 9px;border:1px solid var(--line);border-radius:7px;margin:6px 0;font-size:12px}
+.nd .node-subtitle{font-size:10px;color:#d2d2d2;padding:2px 10px 0}
+@media(max-width:900px){.builder-layout{grid-template-columns:1fr}.inspector{position:static}.builder-tools{position:relative}.view{height:460px}}
+</style>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  // Extend the native node engine; these remain draft logic nodes, not live market feeds.
+  const num=(k,d)=>[k,d],sel=(k,...o)=>[k,o[0],o];
+  Object.assign(T,{
+    SMA:{f:[num('period',20)],t:v=>`SMA(${v.period})`},
+    VWAP:{f:[],t:()=>`VWAP`},
+    Bollinger:{f:[num('period',20),num('deviation',2)],t:v=>`Close relative to Bollinger Bands(${v.period}, ${v.deviation})`},
+    ATR:{f:[num('period',14)],t:v=>`ATR(${v.period})`},
+    ADX:{f:[num('period',14),num('minimum',20)],t:v=>`ADX(${v.period}) above ${v.minimum}`},
+    Supertrend:{f:[num('period',10),num('multiplier',3)],t:v=>`Supertrend(${v.period}, ${v.multiplier}) trend is bullish`},
+    Stochastic:{f:[num('period',14),num('level',20),sel('condition','below','above')],t:v=>`Stochastic(${v.period}) ${v.condition} ${v.level}`},
+    OBV:{f:[sel('direction','rising','falling')],t:v=>`OBV is ${v.direction}`},
+    Close:{f:[],t:()=>`Close price`},Volume:{f:[],t:()=>`Volume`},
+    Greater:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} > ${b}`},
+    Less:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} < ${b}`},
+    CrossAbove:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} crosses above ${b}`},
+    CrossBelow:{c:'logic',i:2,f:[],t:(v,a,b)=>`${a} crosses below ${b}`},
+    NOT:{c:'logic',i:1,f:[],t:(v,a)=>`NOT (${a})`},
+    StopLoss:{c:'sell',i:1,end:1,f:[num('stop %',1)],t:v=>`Stop loss ${v['stop %']}%`},
+    Target:{c:'sell',i:1,end:1,f:[num('target %',2)],t:v=>`Profit target ${v['target %']}%`},
+    TrailingStop:{c:'sell',i:1,end:1,f:[num('trail %',1)],t:v=>`Trailing stop ${v['trail %']}%`},
+    PositionSize:{f:[sel('method','Fixed quantity','Capital %','Risk based'),num('value',1)],t:v=>`Position size: ${v.method} (${v.value})`},
+    MaxTrades:{f:[num('trades',3)],t:v=>`Maximum ${v.trades} trades per day`},
+    Short:{c:'sell',i:1,end:1,f:order('Enter short'),t:v=>`Enter short ${v.percent}%`},
+    Cover:{c:'buy',i:1,end:1,f:order('Exit short'),t:v=>`Exit short ${v.percent}%`}
+  });
+  let selected=null,undoStack=[],redoStack=[],activeTab='preview';
+  const snapshot=()=>JSON.stringify(G);
+  function pushHistory(){undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack=[]}
+  function restore(s){G=JSON.parse(s);selected=null;draw()}
+  const oldLink=link;
+  link=function(to,p){if(from)pushHistory();oldLink(to,p)};
+  const oldDraw=draw;
+  draw=function(){oldDraw();W.querySelectorAll('.nd').forEach(el=>{el.classList.toggle('selected',el.dataset.id===selected);el.onclick=e=>{if(e.target.closest('button,input,select'))return;selected=el.dataset.id;draw()}});renderInspector();renderWorkbench()};
+  const groups={
+    'Indicators':['EMA','SMA','RSI','MACD','VWAP','Bollinger','ATR','ADX','Supertrend','Stochastic','OBV'],
+    'Market data':['Close','Volume'],
+    'Logic':['AND','OR','NOT','Greater','Less','CrossAbove','CrossBelow','Sequence','Wait'],
+    'Risk management':['Risk','StopLoss','Target','TrailingStop','PositionSize','MaxTrades'],
+    'Execution':['Buy','Sell','Short','Cover']
+  };
+  const tools=document.createElement('div');tools.className='builder-tools';
+  tools.innerHTML='<button class="btn" id="qUndo">↶ Undo</button><button class="btn" id="qRedo">↷ Redo</button><button class="btn" id="qDuplicate">Duplicate</button><button class="btn" id="qDelete">Delete selected</button><button class="btn" id="qArrange">Auto arrange</button><button class="btn" id="qFit">Fit to screen</button><button class="btn" id="qClear">Clear canvas</button>';
+  const builder=$('builder'),wrap=builder.querySelector('.wrapc');
+  builder.querySelector('.tb').after(tools);
+  const layout=document.createElement('div');layout.className='builder-layout';
+  const main=document.createElement('div');main.className='builder-main';
+  const inspector=document.createElement('aside');inspector.className='panel inspector';inspector.innerHTML='<h3>Node library</h3><input class="node-search" id="nodeSearch" placeholder="Search nodes…"><div id="nodeLibrary"></div><hr style="border-color:var(--line);margin:14px 0"><div id="nodeInspector"><div class="muted">Select a node to inspect its settings.</div></div>';
+  // Keep original canvas and its controls in the main column.
+  wrap.parentNode.insertBefore(layout,wrap);main.appendChild(wrap);layout.append(main,inspector);
+  const work=document.createElement('section');work.className='panel bottom-workbench';work.innerHTML='<h3>Strategy workbench</h3><div class="work-tabs"><button data-tab="preview" class="active">Strategy preview</button><button data-tab="validation">Validation</button><button data-tab="python">Generated Python</button><button data-tab="logs">Logs</button></div><div class="work-content" id="workContent"></div>';
+  layout.after(work);
+  function addNode(type){pushHistory();const v=wrap.querySelector('.view'),off=G.nodes.length%7*25;G.nodes.push(node(type,v.scrollLeft/zoom+240+off,v.scrollTop/zoom+80+off));selected=G.nodes[G.nodes.length-1].id;menu.hidden=true;draw()}
+  function renderLibrary(filter=''){const root=$('nodeLibrary');root.innerHTML='';Object.entries(groups).forEach(([name,items])=>{const matches=items.filter(k=>k.toLowerCase().includes(filter.toLowerCase()));if(!matches.length)return;const g=document.createElement('div');g.className='library-group';g.innerHTML='<strong>'+name+'</strong><div class="library-items"></div>';matches.forEach(k=>{const b=document.createElement('button');b.textContent='+ '+k;b.onclick=()=>addNode(k);g.lastChild.append(b)});root.append(g)})}
+  $('nodeSearch').oninput=e=>renderLibrary(e.target.value);renderLibrary();
+  function renderInspector(){const root=$('nodeInspector'),n=G.nodes.find(x=>x.id===selected);if(!n){root.innerHTML='<div class="muted">Select a node on the canvas to inspect its settings.</div>';return}const def=T[n.type];root.innerHTML='<h3>'+n.type+' settings</h3><div class="muted">Configure this node. Changes are saved with the strategy draft.</div>';def.f.forEach(([k,,opts])=>{const box=document.createElement('div');box.className='field';const lab=document.createElement('label');lab.textContent=k;const c=document.createElement(opts?'select':'input');if(opts)opts.forEach(o=>c.add(new Option(o)));else c.type='number';c.value=n.v[k];c.onfocus=()=>pushHistory();c.onchange=()=>{n.v[k]=c.value;draw()};lab.append(c);box.append(lab);root.append(box)});const del=document.createElement('button');del.className='btn';del.textContent='Delete node';del.onclick=()=>deleteSelected();root.append(del)}
+  function deleteSelected(){if(!selected)return;pushHistory();G.nodes=G.nodes.filter(n=>n.id!==selected);G.wires=G.wires.filter(w=>w.a!==selected&&w.b!==selected);selected=null;draw()}
+  function renderWorkbench(){const out=$('workContent');if(!out)return;const acts=G.nodes.filter(n=>['Buy','Sell','Short','Cover','StopLoss','Target','TrailingStop'].includes(n.type));let lines=[];try{acts.forEach(a=>{const w=G.wires.find(x=>x.b===a.id);if(!w)throw a.type+' node has no connected condition.';lines.push(`${a.type}: ${expr(w.a)}`)});if(!acts.length)lines.push('Add execution nodes and connect their input conditions to preview the strategy.');}catch(e){lines.push('Needs attention: '+e)}
+    if(activeTab==='preview')out.innerHTML='<div class="muted">Readable strategy logic · draft only</div><pre>'+esc(lines.join('\n'))+'</pre><div class="muted">Symbol: '+esc($('symbol').value||'Not set')+' · Interval: '+esc($('timeframe').value)+'</div>';
+    if(activeTab==='validation'){const issues=[];if(!G.nodes.some(n=>n.type==='Buy'||n.type==='Short'))issues.push('Add at least one Buy or Short execution node.');G.nodes.forEach(n=>{for(let p=0;p<(T[n.type].i||0);p++)if(!G.wires.some(w=>w.b===n.id&&w.p===p))issues.push(n.type+' is missing input '+(p+1)+'.')});if(!G.nodes.some(n=>['Sell','Cover','StopLoss','Target','TrailingStop'].includes(n.type)))issues.push('Consider adding an exit or risk-control node.');out.innerHTML=issues.length?issues.map(x=>'<div class="validation-item">⚠ '+esc(x)+'</div>').join(''):'<div class="validation-item">✓ Structural checks passed. This is not a profitability check or a backtest.</div>'}
+    if(activeTab==='python'){let code='# Quark Algo Studio — generated strategy outline\\n# Draft conversion only. Requires a server-side engine and market data.\\n\\ndef generate_signals(data):\\n    signals = []\\n';acts.forEach(a=>{const w=G.wires.find(x=>x.b===a.id);if(w){try{code+='    # '+a.type+' when '+expr(w.a)+'\\n'}catch(e){}}});code+='    return signals\\n';out.innerHTML='<pre>'+esc(code)+'</pre><button class="btn" id="copyGenerated">Copy Python</button>';setTimeout(()=>{const b=$('copyGenerated');if(b)b.onclick=()=>{navigator.clipboard?.writeText(code);say('Generated Python outline copied when clipboard permission is available.')}},0)}
+    if(activeTab==='logs')out.innerHTML='<div class="muted">Workspace events</div><div class="validation-item">Canvas nodes: '+G.nodes.length+'</div><div class="validation-item">Connections: '+G.wires.length+'</div><div class="validation-item">Execution: disabled in this front-end preview</div>';
+  }
+  work.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;work.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderWorkbench()});
+  $('qUndo').onclick=()=>{if(!undoStack.length)return say('Nothing to undo.');redoStack.push(snapshot());restore(undoStack.pop())};
+  $('qRedo').onclick=()=>{if(!redoStack.length)return say('Nothing to redo.');undoStack.push(snapshot());restore(redoStack.pop())};
+  $('qDuplicate').onclick=()=>{const n=G.nodes.find(x=>x.id===selected);if(!n)return;pushHistory();const c=JSON.parse(JSON.stringify(n));c.id=Math.random().toString(36).slice(2,9);c.x+=35;c.y+=35;G.nodes.push(c);selected=c.id;draw()};
+  $('qDelete').onclick=deleteSelected;
+  $('qClear').onclick=()=>{if(!G.nodes.length)return;if(!confirm('Clear all nodes and connections?'))return;pushHistory();G={nodes:[],wires:[]};selected=null;draw()};
+  $('qArrange').onclick=()=>{if(!G.nodes.length)return;pushHistory();const incoming=id=>G.wires.filter(w=>w.b===id).length;const levels={};G.nodes.forEach(n=>levels[n.id]=incoming(n.id));G.nodes.sort((a,b)=>levels[a.id]-levels[b.id]);G.nodes.forEach((n,i)=>{n.x=40+(levels[n.id]%4)*310;n.y=65+i*125});draw();say('Nodes arranged by connection depth. Fine-tune positions as needed.')};
+  $('qFit').onclick=()=>{zoom=.7;W.style.transform='scale(.7)';sizer.style.cssText='width:1050px;height:504px;overflow:hidden';wrap.querySelector('.view').scrollTo(0,0)};
+  // Snapshot before canvas changes and edits.
+  W.addEventListener('pointerdown',e=>{if(e.target.closest('.nd header'))pushHistory()});
+  W.addEventListener('click',e=>{const nd=e.target.closest('.nd');if(nd&&!e.target.closest('button,input,select')){selected=nd.dataset.id;draw()}});
+  W.addEventListener('change',e=>{if(e.target.matches('.nd input,.nd select')){const nd=e.target.closest('.nd');if(nd){const n=G.nodes.find(x=>x.id===nd.dataset.id),idx=[...nd.querySelectorAll('label')].indexOf(e.target.parentElement);if(n&&idx>=0)n.v[T[n.type].f[idx][0]]=e.target.value;renderWorkbench()}}});
+  // Add history to legacy add menu and wire deletion.
+  const legacyAdd=$('addn').onclick;$('addn').onclick=()=>{legacyAdd();menu.querySelectorAll('button').forEach(b=>{if(!b.dataset.hist){b.dataset.hist='1';b.onclick=()=>addNode(b.textContent)}})};
+  // Keep workbench current as market inputs change.
+  ['symbol','timeframe','bench','years'].forEach(id=>$(id).addEventListener('input',renderWorkbench));
+  const oldCheck=$('check').onclick;$('check').onclick=()=>{oldCheck();activeTab='validation';work.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='validation'));renderWorkbench()};
+  // Existing draft sample remains intact; refresh enhanced panels after it is created.
+  const oldSet=setRules;setRules=function(r){oldSet(r);selected=null;renderInspector();renderWorkbench()};
+  renderInspector();renderWorkbench();
+})();
+</script>
+
 </body></html>
