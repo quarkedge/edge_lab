@@ -1878,7 +1878,7 @@ def _test(code):
     report.hidden = true; report.setAttribute('role', 'status');
     report.style.cssText = 'white-space:pre-wrap;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px';
     testRun.before(btn);
-    pyTextarea.closest('.field').after(report);
+    pyTextarea.closest('.q-ide').after(report);
     pyTextarea.addEventListener('input', () => { report.hidden = true; });
     btn.onclick = async () => {
       btn.disabled = true; report.hidden = false; report.textContent = 'Testing…';
@@ -2645,7 +2645,7 @@ json.dumps(result)
   const box = document.createElement('section');
   box.id = 't2c';
   box.innerHTML = '<label for="t2cIn">Describe your strategy</label><textarea id="t2cIn" placeholder="buy when ema 9 crosses above ema 21 and rsi 14 above 50, sell when price below sma 50"></textarea><div><button type="button" class="btn primary" id="t2cGo">Create code</button><span id="t2cMsg" role="status">Understands price, SMA, EMA, RSI and numbers with: above, below, crosses above, crosses below, and, or.</span></div>';
-  editor.closest('.field').before(box);
+  editor.closest('.q-ide').before(box);
 
   function term(t) {
     t = t.trim();
