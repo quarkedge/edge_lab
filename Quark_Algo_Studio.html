@@ -568,7 +568,7 @@ renderStrategies=function(){
  el.innerHTML='<table class="table"><thead><tr><th>Strategy</th><th>Market</th><th>Timeframe</th><th>Created</th><th></th></tr></thead><tbody>'+list.map((d,i)=>'<tr data-draft-index="'+i+'"><td><strong>'+escape1(d.name)+'</strong></td><td>'+escape1(d.market)+'</td><td>'+escape1(d.timeframe)+'</td><td>'+escape1(d.created)+'</td><td><button class="dots" aria-label="Options for '+escape1(d.name)+'">⋯</button></td></tr>').join('')+'</tbody></table>';
 };
 document.addEventListener('click',e=>{const dot=e.target.closest('.dots');if(!dot)return;e.stopImmediatePropagation();const row=dot.closest('[data-draft-index]');if(!row)return;const index=Number(row.dataset.draftIndex);const list=getDrafts(),draft=list[index];if(!draft)return;const menuEl=document.createElement('div');menuEl.className='dm';menuEl.innerHTML='<button data-do="open">Open in builder</button><button data-do="duplicate">Duplicate</button><button data-do="delete">Delete</button>';const r=dot.getBoundingClientRect();menuEl.style.cssText='position:fixed;z-index:1000;top:'+Math.min(r.bottom,innerHeight-120)+'px;left:'+Math.max(8,r.right-170)+'px';document.body.append(menuEl);menuEl.onclick=ev=>{const action=ev.target.dataset.do;if(!action)return;if(action==='open'){menuEl.remove();loadDraft(draft)}if(action==='duplicate'){list.splice(index,0,{...draft,id:'qk_'+Date.now().toString(36),name:draft.name+' copy',created:new Date().toLocaleString()});localStorage.setItem('quarkAlgoDrafts',JSON.stringify(list));menuEl.remove();renderStrategies();renderActivity();toast('Draft duplicated.')}if(action==='delete'){if(!confirm('Delete '+draft.name+'?'))return;list.splice(index,1);localStorage.setItem('quarkAlgoDrafts',JSON.stringify(list));menuEl.remove();renderStrategies();renderActivity();toast('Draft deleted.')}}},true);
-document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.closest('input,textarea,select'))return;if(e.key.toLowerCase()==='z'){e.preventDefault();byId('pUndo').click()}if(e.key.toLowerCase()==='y'){e.preventDefault();byId('pRedo').click()}});
+document.addEventListener('keydown',e=>{if(!byId('builder')?.classList.contains('active'))return;if(!(e.ctrlKey||e.metaKey)||e.target.closest('input,textarea,select'))return;if(e.key.toLowerCase()==='z'){e.preventDefault();byId('pUndo').click()}if(e.key.toLowerCase()==='y'){e.preventDefault();byId('pRedo').click()}});
 const oldSaveDraft=window.saveStrategy;window.quarkEditingDraftId=null;
 renderStrategies();renderActivity();redraw();
 // Capture history before legacy canvas handlers mutate state.
@@ -2512,12 +2512,13 @@ json.dumps(result)
     obs.observe(target, { childList: true, characterData: true, subtree: true });
   }
 
-  // Paper Trading: TradingView-style terminal (v8: Clean UI, Auto-Start Simulation, Real Indian Charges Breakdown)
+  // Paper Trading: TradingView-style terminal (v9: Bottom Date Crosshair Pill, Scrollable Indicators, Fixed Undo/Redo & Sidebar Drawing Tools, Institutional UI)
   const paperSec = byId('paper');
   if (paperSec) {
     const START_CAP = 10000;
     const btn = (a, v, label, title = '') => `<button type="button" data-${a}="${v}" title="${title || label}">${label}</button>`;
-    const icon = d => `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const icon = (d, sz = 22) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const ico16 = d => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
     const dot = (x, y) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0-4 0`;
     const ICONS = {
       cur: 'M14 3v8M14 17v8M3 14h8M17 14h8',
@@ -2563,78 +2564,169 @@ json.dumps(result)
         ['ruler', 'Price / Bar Ruler']
       ]
     };
+    const TOOL_NAMES = {
+      cur: 'Crosshair', trend: 'Trend Line', ray: 'Ray', hline: 'Horizontal Line', hray: 'Horizontal Ray',
+      vline: 'Vertical Line', channel: 'Parallel Channel', zone: 'Price Zone', fib: 'Fib Retracement',
+      fibext: 'Fib Extension', pattern: 'XABCD Pattern', hs: 'Head & Shoulders', triangle: 'Triangle',
+      long: 'Long Position', short: 'Short Position', brush: 'Brush', text: 'Text Note', emoji: 'Marker',
+      range: 'Date Range', ruler: 'Measure'
+    };
     const MULTI_PTS = { pattern: 5, hs: 7, triangle: 4 };
     const SINGLE_CLICK = new Set(['hline', 'hray', 'vline']);
+    const IND_LIST = [
+      ['vwap', 'VWAP (Session / 20D)', '#3b82f6', true],
+      ['vol', 'Volume Bars', '#64748b', true],
+      ['sma20', 'SMA 20 (Simple MA)', '#f59e0b', false],
+      ['sma50', 'SMA 50 (Simple MA)', '#fb923c', false],
+      ['sma200', 'SMA 200 (Long Trend)', '#ef4444', false],
+      ['ema9', 'EMA 9 (Fast)', '#22d3ee', false],
+      ['ema21', 'EMA 21 (Medium)', '#38bdf8', false],
+      ['ema50', 'EMA 50 (Slow)', '#c084fc', false],
+      ['bb', 'Bollinger Bands (20, 2)', '#2dd4bf', false],
+      ['donchian', 'Donchian Channel (20)', '#818cf8', false],
+      ['supertrend', 'Supertrend (10, 3)', '#4ade80', false]
+    ];
+
     const tool1 = (k, title, t = k) => `<button type="button" data-tool="${t}" title="${title}">${icon(ICONS[k])}</button>`;
-    const group = (k, title) => `<button type="button" data-group="${k}" title="${title}">${icon(ICONS[k])}</button>`;
+    const group = (k, title) => `<button type="button" data-group="${k}" title="${title} (click for menu)">${icon(ICONS[k])}<span class="g-caret"></span></button>`;
     const flag = (k, title) => `<button type="button" id="${k}" title="${title}">${icon(ICONS[k])}</button>`;
-    const rail = [tool1('cur', 'Crosshair'), group('lines', 'Lines & Channels'), group('fib', 'Fibonacci Tools'), group('pattern', 'Chart Patterns'), group('position', 'Long / Short & Range'), tool1('brush', 'Brush'), tool1('text', 'Text'), tool1('emoji', 'Emoji'), '<hr>',
-      tool1('range', 'Date range'), tool1('ruler', 'Measure'), `<button type="button" id="tvIn" title="Zoom in">${icon(ICONS.zoom)}</button>`, '<hr>', flag('tvMag', 'Magnet'), flag('tvKeep', 'Stay in drawing mode'), flag('tvLock', 'Lock drawings'), flag('tvHide', 'Hide drawings'), '<hr>', flag('tvClear', 'Delete all drawings')].join('');
+    const rail = [
+      tool1('cur', 'Crosshair'),
+      group('lines', 'Lines & Channels'),
+      group('fib', 'Fibonacci Tools'),
+      group('pattern', 'Chart Patterns'),
+      group('position', 'Long / Short & Range'),
+      tool1('brush', 'Freehand Brush'),
+      tool1('text', 'Text Annotation'),
+      tool1('emoji', 'Marker'),
+      '<hr>',
+      tool1('range', 'Date Range'),
+      tool1('ruler', 'Measure Price / Bars'),
+      `<button type="button" id="tvIn" title="Zoom In">${icon(ICONS.zoom)}</button>`,
+      '<hr>',
+      flag('tvMag', 'Magnet Mode (Snap to OHLC)'),
+      flag('tvKeep', 'Stay in Drawing Mode'),
+      flag('tvLock', 'Lock All Drawings'),
+      flag('tvHide', 'Hide / Show Drawings'),
+      '<hr>',
+      flag('tvClear', 'Clear All Drawings (Undoable)')
+    ].join('');
 
     paperSec.innerHTML = `<style>
-    #tv #tvTools hr{width:30px;border:0;border-top:1px solid #333;margin:4px 0;flex:none}#tvTools svg{display:block}
-    #tvFly{position:fixed;z-index:60;background:#1a1a1f;border:1px solid #3a3a44;border-radius:6px;padding:4px;display:grid;min-width:175px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
-    #tvFly button{text-align:left;padding:6px 10px;border-radius:4px;font-size:12.5px}
-    #tvFly button.on{background:#2d2d38;color:#d6b84f}
-    #tvSymWrap{position:relative;display:inline-flex;align-items:center}
-    #tvSymBtn{background:#18181d!important;border:1px solid #32323b!important;font-weight:600;min-width:130px;text-align:left;display:inline-flex;justify-content:space-between;align-items:center;gap:8px}
-    #tvSymPop{position:absolute;left:0;top:calc(100% + 4px);z-index:65;width:270px;background:#16161b;border:1px solid #34343f;border-radius:8px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.65)}
-    #tvSymSearch{width:100%;background:#0c0c10;border:1px solid #2f2f38;border-radius:5px;color:#f4f4f5;padding:6px 9px;font-size:12.5px;margin-bottom:6px;outline:none}
-    #tvSymSearch:focus{border-color:#d6b84f}
-    #tvSymRes{max-height:240px;overflow:auto;display:grid;gap:2px}
-    #tvSymRes .sym-hdr{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#8a8a94;padding:5px 6px 2px}
-    #tvSymRes button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 8px;font-size:12.5px;border-radius:5px}
-    #tvSymRes button.on{background:#262630;color:#d6b84f}
-    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' 175px/48px minmax(0,1fr) 265px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
-    #tv button,#tv select,#tv summary{background:none;border:0;color:#d1d4dc;font:inherit;padding:6px 9px;border-radius:6px;cursor:pointer}
-    #tv select option{background:#1e1e1e}#tv button:hover,#tv summary:hover{background:#2a2a2a}#tv button.on{background:#333;color:#d6b84f}#tv button:disabled{opacity:.3;cursor:not-allowed}
-    #tvTop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:6px;border-bottom:1px solid #2e2e2e}
-    #tvTools{grid-area:tools;display:flex;flex-direction:column;align-items:center;overflow:auto;border-right:1px solid #2e2e2e}#tv #tvTools button{padding:4px;width:36px;flex:none}
-    #tvWrap{grid-area:chart;position:relative;min-width:0;overflow:hidden}#tvCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
-    #tvHead{position:absolute;left:10px;top:6px;right:75px;pointer-events:none}#tvHead button{pointer-events:auto}
-    #tv #tvSell,#tv #tvBuy{border:1px solid #f23645;color:#f23645;background:#0f0f0f;min-width:96px;line-height:1.2}#tv #tvBuy{border-color:#2962ff;color:#4c8dff}
-    #tvQty{pointer-events:auto;width:54px;background:#0f0f0f;border:1px solid #333;color:inherit;text-align:center;padding:5px}
-    #tvToolHint{position:absolute;left:10px;bottom:28px;background:rgba(18,18,22,.9);border:1px solid #34343f;border-radius:5px;padding:4px 9px;font-size:11.5px;color:#d6b84f;pointer-events:none}
-    #tvSide{grid-area:side;border-left:1px solid #2e2e2e;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
-    .tv-card{padding:9px 11px;border-radius:7px;background:#141418;border:1px solid #282832;font-size:11.5px;line-height:1.45}
-    .tv-card-hdr{color:#8a8a94;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:flex;justify-content:space-between}
-    .tv-chg-row{display:flex;justify-content:space-between;padding:2px 0;color:#b4b4bc;font-family:ui-monospace,monospace;font-size:11px}
-    .tv-chg-row.tot{border-top:1px solid #282832;margin-top:4px;padding-top:5px;color:#f59e0b;font-weight:700}
-    #tvBot{grid-area:bot;border-top:1px solid #2e2e2e;overflow:auto;padding:8px}#tvBot table{width:100%;border-collapse:collapse}#tvBot td{padding:3px 6px;border-bottom:1px solid #1d1d22}
-    #tvEndBanner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;margin:6px 0;background:#16161c;border:1px solid #2e2e3a;border-left:3px solid #d6b84f;border-radius:5px;font-size:12px}
-    #tvInds{position:absolute;z-index:5;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:8px;display:grid;gap:6px;white-space:nowrap}
-    #tvText{position:absolute;z-index:4;background:#1e1e1e;color:#fff;border:1px solid #d6b84f;padding:3px 6px;border-radius:4px}
-    @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 480px 'side side' auto 'bot bot' 190px/44px minmax(0,1fr)}}
+    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(540px,calc(100vh - 205px)) 'bot bot bot' 175px/46px minmax(0,1fr) 268px;background:#0b0c10;color:#e4e4e7;border:1px solid #242630;border-radius:10px;overflow:hidden;font:12.5px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+    #tv button,#tv select{background:none;border:1px solid transparent;color:#cbd5e1;font:500 12px/1 Inter,-apple-system,sans-serif;padding:5px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .12s,color .12s,border-color .12s}
+    #tv select{background:#14161d;border-color:#262936;height:29px;padding:0 8px}
+    #tv select option{background:#14161d;color:#f4f4f5}
+    #tv button:hover{background:#1c1f29;color:#fff}
+    #tv button.on{background:#232634;border-color:#d6b84f55;color:#d6b84f}
+    #tv button:disabled{opacity:.28;cursor:not-allowed;background:none!important;border-color:transparent!important}
+    #tvTop{grid-area:top;display:flex;flex-wrap:nowrap;align-items:center;gap:3px;padding:6px 10px;background:#111319;border-bottom:1px solid #232632;overflow-x:auto;scrollbar-width:none}
+    #tvTop::-webkit-scrollbar{display:none}
+    #tvTop .sep{width:1px;height:18px;background:#262936;margin:0 4px;flex:none}
+    #tvTop button,#tvTop select{height:29px;flex:none;white-space:nowrap}
+    #tvLoad{background:#d6b84f!important;border-color:#d6b84f!important;color:#11100a!important;font-weight:700!important;padding:0 12px!important}
+    #tvLoad:hover{filter:brightness(1.08)}
+    #tvSymWrap,#tvIndWrap{position:relative;display:inline-flex;align-items:center;flex:none}
+    #tvSymBtn,#tvIndBtn{background:#171922!important;border:1px solid #2a2e3d!important;color:#f4f4f5!important;font-weight:600!important;padding:0 10px!important}
+    #tvSymBtn{min-width:128px;justify-content:space-between}
+    #tvSymPop,#tvIndPop{position:fixed;z-index:80;width:270px;background:#13151c;border:1px solid #2e3242;border-radius:8px;padding:8px;box-shadow:0 18px 44px rgba(0,0,0,.72)}
+    #tvSymSearch,#tvIndSearch{width:100%;background:#0b0c10;border:1px solid #282c3a;border-radius:6px;color:#f4f4f5;padding:6px 9px;font-size:12px;margin-bottom:6px;outline:none}
+    #tvSymSearch:focus,#tvIndSearch:focus{border-color:#d6b84f}
+    #tvSymRes,#tvIndList{max-height:225px;overflow-y:auto;display:grid;gap:2px;padding-right:2px}
+    #tvSymRes::-webkit-scrollbar,#tvIndList::-webkit-scrollbar{width:5px}
+    #tvSymRes::-webkit-scrollbar-thumb,#tvIndList::-webkit-scrollbar-thumb{background:#2d3142;border-radius:4px}
+    #tvSymRes .sym-hdr{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#71717a;padding:5px 6px 2px}
+    #tvSymRes button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 8px;font-size:12px;border-radius:5px;height:auto}
+    .tv-ind-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12px;color:#d4d4d8;user-select:none}
+    .tv-ind-row:hover{background:#1c1f2b}
+    .tv-ind-row input{accent-color:#d6b84f;margin:0;cursor:pointer}
+    .tv-ind-dot{width:8px;height:8px;border-radius:50%;flex:none}
+    #tvTools{grid-area:tools;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;overflow-y:auto;background:#101218;border-right:1px solid #232632;scrollbar-width:none}
+    #tvTools::-webkit-scrollbar{display:none}
+    #tvTools hr{width:26px;border:0;border-top:1px solid #252834;margin:4px 0;flex:none}
+    #tvTools button{position:relative;padding:0;width:34px;height:34px;justify-content:center;flex:none;border-radius:6px;color:#94a3b8}
+    #tvTools button:hover{color:#f8fafc;background:#1c1f2b}
+    #tvTools button.on{color:#d6b84f;background:#232634;border-color:#d6b84f55}
+    #tvTools .g-caret{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:4px solid transparent;border-bottom:4px solid #64748b}
+    #tvTools button.on .g-caret{border-bottom-color:#d6b84f}
+    #tvFly{position:fixed;z-index:85;background:#13151c;border:1px solid #2e3242;border-radius:8px;padding:5px;display:grid;gap:2px;min-width:190px;box-shadow:0 16px 40px rgba(0,0,0,.72)}
+    #tvFly button{text-align:left;padding:7px 10px;border-radius:5px;font-size:12px;width:100%;justify-content:flex-start}
+    #tvFly button.on{background:#232634;color:#d6b84f;border-color:#d6b84f44}
+    #tvWrap{grid-area:chart;position:relative;min-width:0;overflow:hidden;background:#0b0c10}
+    #tvCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+    #tvHead{position:absolute;left:10px;top:8px;right:78px;pointer-events:none;display:flex;flex-direction:column;gap:5px}
+    #tvHead button{pointer-events:auto}
+    #tvLeg{font:500 12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e2e8f0;background:rgba(11,12,16,.72);padding:3px 7px;border-radius:5px;width:fit-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #tvOrdRow{display:flex;align-items:center;gap:5px}
+    #tv #tvSell,#tv #tvBuy{border:1px solid #ef4444;color:#f87171;background:rgba(15,16,22,.88);min-width:86px;padding:4px 8px;flex-direction:column;gap:1px;font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace}
+    #tv #tvSell:hover{background:rgba(239,68,68,.16)}
+    #tv #tvBuy{border-color:#3b82f6;color:#60a5fa}
+    #tv #tvBuy:hover{background:rgba(59,130,246,.16)}
+    #tvQty{pointer-events:auto;width:50px;height:32px;background:rgba(15,16,22,.9);border:1px solid #2b2f3d;border-radius:6px;color:#f4f4f5;text-align:center;font:600 12px ui-monospace,monospace}
+    #tvVals{font:500 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8;display:flex;flex-wrap:wrap;gap:10px;background:rgba(11,12,16,.65);padding:2px 7px;border-radius:4px;width:fit-content}
+    #tvToolHint{position:absolute;left:10px;bottom:28px;background:rgba(17,19,25,.94);border:1px solid #d6b84f55;border-radius:6px;padding:5px 10px;font-size:11.5px;color:#d6b84f;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+    #tvSide{grid-area:side;background:#101218;border-left:1px solid #232632;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+    .tv-card{padding:10px 12px;border-radius:8px;background:#151821;border:1px solid #252936;font-size:12px;line-height:1.45}
+    .tv-card-hdr{color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+    .tv-chg-row{display:flex;justify-content:space-between;padding:2.5px 0;color:#cbd5e1;font:500 11.5px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
+    .tv-chg-row.tot{border-top:1px solid #282c3a;margin-top:4px;padding-top:5px;color:#f59e0b;font-weight:700}
+    #tvBot{grid-area:bot;background:#101218;border-top:1px solid #232632;overflow:auto;padding:8px 12px}
+    #tvBot table{width:100%;border-collapse:collapse;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+    #tvBot th{text-align:left;color:#94a3b8;font:600 10.5px/1.3 Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:4px 8px;border-bottom:1px solid #242733}
+    #tvBot td{padding:4px 8px;border-bottom:1px solid #1a1d26;color:#e2e8f0}
+    #tvBot tr:hover td{background:#161922}
+    #tvEndBanner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;margin:6px 0;background:#161923;border:1px solid #2d3142;border-left:3px solid #d6b84f;border-radius:6px;font-size:12px}
+    #tvText{position:absolute;z-index:20;background:#14161d;color:#f8fafc;border:1px solid #d6b84f;padding:4px 8px;border-radius:5px;font:12px Inter,sans-serif;outline:none}
+    @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 460px 'side side' auto 'bot bot' 190px/44px minmax(0,1fr)}}
     </style><div id="tv">
     <div id="tvTop">
       <div id="tvSymWrap">
-        <button type="button" id="tvSymBtn"><span id="tvSymLbl">Symbol</span><span>▾</span></button>
+        <button type="button" id="tvSymBtn"><span id="tvSymLbl">Symbol</span><span style="opacity:.6">▾</span></button>
         <div id="tvSymPop" hidden>
           <input type="text" id="tvSymSearch" placeholder="Search stocks, indices, commodities…" autocomplete="off">
           <div id="tvSymRes"></div>
         </div>
       </div>
+      <span class="sep"></span>
       ${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
+      <span class="sep"></span>
       <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="b">Bars</option><option value="l">Line</option><option value="a">Area</option></select>
-      <details><summary>Indicators</summary><div id="tvInds">${[['vwap','VWAP session',1],['vol','Volume',1],['sma','SMA 20'],['ema','EMA 50'],['bb','Bollinger 20, 2']].map(i => `<label><input type="checkbox" data-ind="${i[0]}" ${i[2] ? 'checked' : ''}> ${i[1]}</label>`).join('')}</div></details>
-      <button type="button" id="tvPlay">⏵ Replay</button>
-      <button type="button" id="tvStep" title="Next candle">⏭</button>
-      <button type="button" id="tvFinish" title="Jump to end & execute all strategy trades">⏭ Finish</button>
+      <div id="tvIndWrap">
+        <button type="button" id="tvIndBtn">${ico16('M3 17l6-6 4 4 8-8')}<span>Indicators</span><span id="tvIndCnt" style="font-size:10px;color:#d6b84f">(2)</span></button>
+        <div id="tvIndPop" hidden>
+          <input type="text" id="tvIndSearch" placeholder="Search SMA, EMA, VWAP, BB…" autocomplete="off">
+          <div id="tvIndList">${IND_LIST.map(([k, lbl, col, chk]) => `<label class="tv-ind-row" data-ind-lbl="${lbl.toLowerCase()}"><input type="checkbox" data-ind="${k}" ${chk ? 'checked' : ''}><span class="tv-ind-dot" style="background:${col}"></span><span>${lbl}</span></label>`).join('')}</div>
+        </div>
+      </div>
+      <span class="sep"></span>
+      <button type="button" id="tvPlay" title="Play / Pause Replay">${ico16('M6 4l14 8-14 8z')}<span>Replay</span></button>
+      <button type="button" id="tvStep" title="Step +1 Candle">${ico16('M5 4l10 8-10 8zM19 5v14')}</button>
+      <button type="button" id="tvFinish" title="Finish Replay &amp; Execute All Trades">${ico16('M4 5l8 7-8 7zM13 5l8 7-8 7z')}<span>Finish</span></button>
       <select id="tvSpeed" aria-label="Replay speed"><option value="600">1x</option><option value="200">3x</option><option value="60">10x</option></select>
-      <button type="button" id="tvUndo" title="Undo drawing">↶</button><button type="button" id="tvRedo" title="Redo drawing">↷</button>
+      <span class="sep"></span>
+      <button type="button" id="tvUndo" title="Undo Drawing (Ctrl+Z)" disabled>${ico16('M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>
+      <button type="button" id="tvRedo" title="Redo Drawing (Ctrl+Y)" disabled>${ico16('M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13')}</button>
       <span style="flex:1"></span>
       <input id="tvFile" type="file" accept=".csv,.zip" multiple hidden>
-      <button type="button" id="tvLoad" class="on">▷ Backtest &amp; Simulate</button>
-      <button type="button" id="tvFull" title="Fullscreen">⛶</button>
+      <button type="button" id="tvLoad">${ico16('M6 4l14 8-14 8z')}<span>Backtest &amp; Simulate</span></button>
+      <button type="button" id="tvFull" title="Fullscreen">${ico16('M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3')}</button>
     </div>
     <div id="tvTools">${rail}</div>
-    <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button type="button" id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button type="button" id="tvBuy"></button></p><div id="tvVals"></div></div><div id="tvToolHint" hidden></div></div>
+    <div id="tvWrap">
+      <canvas id="tvCv"></canvas>
+      <div id="tvHead">
+        <div id="tvLeg"></div>
+        <div id="tvOrdRow"><button type="button" id="tvSell"></button><input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"><button type="button" id="tvBuy"></button></div>
+        <div id="tvVals"></div>
+      </div>
+      <div id="tvToolHint" hidden></div>
+    </div>
     <aside id="tvSide">
       <div class="tv-card" id="tvGainBox">
         <div class="tv-card-hdr"><span>Capital Growth (Paper)</span><span id="tvSegTag" style="color:#d6b84f">MIS</span></div>
-        <div id="tvGainText" style="color:#4ade80;font-family:ui-monospace,monospace;font-size:14px;font-weight:700">₹10,000 → ₹10,000</div>
-        <div id="tvGainSub" style="color:#9a9aa1;font-size:11px;margin-top:2px">Net Gain ₹0 (+0.00%) · 0 fills</div>
-        <div style="margin-top:8px;padding-top:7px;border-top:1px solid #24242e">
+        <div id="tvGainText" style="color:#4ade80;font:700 15px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace">₹10,000 → ₹10,000</div>
+        <div id="tvGainSub" style="color:#94a3b8;font-size:11px;margin-top:2px">Net Gain ₹0 (+0.00%) · 0 fills</div>
+        <div style="margin-top:8px;padding-top:7px;border-top:1px solid #242836">
           <div class="tv-card-hdr" style="margin-bottom:3px"><span>Actual Market Charges</span><span>Deducted</span></div>
           <div class="tv-chg-row"><span>Brokerage</span><span id="chgBrok">₹0.00</span></div>
           <div class="tv-chg-row"><span>STT (2026 rates)</span><span id="chgStt">₹0.00</span></div>
@@ -2642,31 +2734,33 @@ json.dumps(result)
           <div class="tv-chg-row"><span>GST (18%)</span><span id="chgGst">₹0.00</span></div>
           <div class="tv-chg-row tot"><span>Total Charges</span><span id="chgTot">₹0.00</span></div>
         </div>
-        <div style="font-size:10px;color:#71717a;margin-top:5px">Past data only, not a forecast. Charges match Indian market rules.</div>
+        <div style="font-size:10px;color:#64748b;margin-top:5px">Past data only, not a forecast. Charges follow Indian market rules.</div>
       </div>
 
       <div class="tv-card" id="tvPosBox">
-        <div class="tv-card-hdr"><span>Live Position</span><span id="tvPosState" style="color:#8a8a94">FLAT</span></div>
+        <div class="tv-card-hdr"><span>Live Position</span><span id="tvPosState" style="color:#94a3b8">FLAT</span></div>
         <div class="tv-chg-row"><span>Quantity</span><span id="tvPosQty">0</span></div>
         <div class="tv-chg-row"><span>Avg Entry</span><span id="tvPosAvg">—</span></div>
         <div class="tv-chg-row"><span>Open P&amp;L</span><span id="tvPosPnl">₹0</span></div>
       </div>
 
       <div class="tv-card">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-bottom:8px"><input id="tvAuto" type="checkbox"> Trade my strategy</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin-bottom:8px;font-size:12px"><input id="tvAuto" type="checkbox" style="accent-color:#d6b84f"> Trade my strategy</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" id="tvKill" style="border:1px solid #3a2424;color:#f87171;flex:1">Close &amp; Stop</button>
-          <button type="button" id="tvReset" style="border:1px solid #2e2e38">Reset</button>
+          <button type="button" id="tvKill" style="border:1px solid #452428;color:#f87171;flex:1;justify-content:center">Close &amp; Stop</button>
+          <button type="button" id="tvReset" style="border:1px solid #2b2f3d;justify-content:center">Reset</button>
         </div>
       </div>
     </aside>
     <div id="tvBot"></div></div>`;
 
     const cv = byId('tvCv'), ctx = cv.getContext('2d'), SLIP = 0.0005, sets = {};
-    let name, B, base, tf, cut, A = [], map = [], timer, cash, qty, cost, fills, shapes = [], redo = [], tool = 'cur', span = 160, off = 0, mouse, drag, temp, view, src;
+    let name, B, base, tf, cut, A = [], map = [], timer, cash, qty, cost, fills, shapes = [], tool = 'cur', span = 160, off = 0, mouse, drag, temp, view, src;
+    let drawHist = [[]], histIdx = 0, downPt = null, clickPlacing = false;
     let charges = { brok: 0, stt: 0, stat: 0, gst: 0, total: 0 };
     let magnet = false, locked = false, hidden = false, keep = false, fly, pending, lastCode = byId('pyCode').value;
     let recentSyms = [];
+
     const money = v => '₹' + Math.round(v).toLocaleString('en-IN');
     const money2 = v => '₹' + v.toFixed(2);
     const on = (id, f) => { const el = byId(id); if (el) el.onclick = f; };
@@ -2674,36 +2768,49 @@ json.dumps(result)
     const inds = () => Object.fromEntries([...paperSec.querySelectorAll('[data-ind]')].map(e => [e.dataset.ind, e.checked]));
     const key = t => { const day = Math.floor(t / 864e5); return tf >= 10080 ? Math.floor((day + 3) / 7) : tf >= 1440 ? day : Math.floor(t / (tf * 6e4)); };
 
-    // Actual Indian market charge calculator (Zerodha / NSE / Finance Act 2026 rates)
+    // Snapshot-based Undo / Redo for all drawings (including Clear All)
+    const cloneShapes = arr => JSON.parse(JSON.stringify(arr));
+    const syncUndoBtns = () => {
+      const u = byId('tvUndo'), r = byId('tvRedo');
+      if (u) u.disabled = histIdx <= 0;
+      if (r) r.disabled = histIdx >= drawHist.length - 1;
+    };
+    const commitShapes = nextShapes => {
+      shapes = nextShapes;
+      drawHist = drawHist.slice(0, histIdx + 1);
+      drawHist.push(cloneShapes(shapes));
+      if (drawHist.length > 60) drawHist.shift();
+      histIdx = drawHist.length - 1;
+      syncUndoBtns();
+    };
+    const resetHistory = () => { shapes = []; drawHist = [[]]; histIdx = 0; syncUndoBtns(); };
+    const doUndo = () => {
+      if (temp) { temp = null; clickPlacing = false; updateHint(); draw(); return; }
+      if (histIdx <= 0) return;
+      histIdx--;
+      shapes = cloneShapes(drawHist[histIdx]);
+      syncUndoBtns(); draw();
+    };
+    const doRedo = () => {
+      if (histIdx >= drawHist.length - 1) return;
+      histIdx++;
+      shapes = cloneShapes(drawHist[histIdx]);
+      syncUndoBtns(); draw();
+    };
+
     const calcRealCharges = (buy, turnover) => {
       const seg = byId('btSegment')?.value || 'eq_intra';
       if (seg === 'zero') return { brok: 0, stt: 0, stat: 0, gst: 0, total: 0, label: 'Zero Cost' };
       let brok = 0, stt = 0, exch = 0, stamp = 0, label = 'MIS';
-      const sebi = turnover * 0.000001; // ₹10 per crore
+      const sebi = turnover * 0.000001;
       if (seg === 'eq_del') {
-        label = 'CNC Delivery';
-        brok = 0; // ₹0 equity delivery brokerage
-        stt = turnover * 0.001; // 0.1% both sides
-        exch = turnover * 0.0000307;
-        stamp = buy ? turnover * 0.00015 : 0;
+        label = 'CNC Delivery'; brok = 0; stt = turnover * 0.001; exch = turnover * 0.0000307; stamp = buy ? turnover * 0.00015 : 0;
       } else if (seg === 'fut') {
-        label = 'Futures';
-        brok = Math.min(20, turnover * 0.0003);
-        stt = buy ? 0 : turnover * 0.0005; // 0.05% sell side (Apr 2026)
-        exch = turnover * 0.0000183;
-        stamp = buy ? turnover * 0.00002 : 0;
+        label = 'Futures'; brok = Math.min(20, turnover * 0.0003); stt = buy ? 0 : turnover * 0.0005; exch = turnover * 0.0000183; stamp = buy ? turnover * 0.00002 : 0;
       } else if (seg === 'opt') {
-        label = 'Options';
-        brok = 20;
-        stt = buy ? 0 : turnover * 0.0015; // 0.15% sell premium (Apr 2026)
-        exch = turnover * 0.0003553;
-        stamp = buy ? turnover * 0.00003 : 0;
+        label = 'Options'; brok = 20; stt = buy ? 0 : turnover * 0.0015; exch = turnover * 0.0003553; stamp = buy ? turnover * 0.00003 : 0;
       } else {
-        label = 'MIS Intraday';
-        brok = Math.min(20, turnover * 0.0003);
-        stt = buy ? 0 : turnover * 0.00025; // 0.025% sell side
-        exch = turnover * 0.0000307;
-        stamp = buy ? turnover * 0.00003 : 0;
+        label = 'MIS Intraday'; brok = Math.min(20, turnover * 0.0003); stt = buy ? 0 : turnover * 0.00025; exch = turnover * 0.0000307; stamp = buy ? turnover * 0.00003 : 0;
       }
       const gst = 0.18 * (brok + exch + sebi);
       const stat = exch + sebi + stamp;
@@ -2717,18 +2824,67 @@ json.dumps(result)
         if (key(r.t) !== k) { k = key(r.t); A.push({ ...r, i, v: 0 }); }
         const a = A.at(-1); a.h = Math.max(a.h, r.h); a.l = Math.min(a.l, r.l); a.c = r.c; a.v += r.v; map[i] = A.length - 1;
         const d = Math.floor(r.t / 864e5); if (d !== day) { day = d; pv = vv = 0; a.newDay = true; }
-        pv += (r.h + r.l + r.c) / 3 * r.v; vv += r.v; a.vwap = tf < 1440 && base < 1440 && vv ? pv / vv : null;
+        const tp = (r.h + r.l + r.c) / 3;
+        pv += tp * (r.v || 1); vv += (r.v || 1);
+        a.vwapIntra = (tf < 1440 && base < 1440 && vv) ? pv / vv : null;
       }
-      let e = A[0]?.c;
-      A.forEach((a, i) => {
-        a.ema = e += (a.c - e) * 2 / 51;
-        if (i < 19) return;
-        const w = A.slice(i - 19, i + 1).map(x => x.c), m = w.reduce((s, x) => s + x) / 20, sd = Math.sqrt(w.reduce((s, x) => s + (x - m) ** 2, 0) / 20);
-        a.sma = m; a.up = m + 2 * sd; a.dn = m - 2 * sd;
-      });
+      // Compute SMA 20/50/200, EMA 9/21/50, Bollinger 20/2, Donchian 20, Rolling 20D VWAP, Supertrend (10,3)
+      let e9 = A[0]?.c, e21 = A[0]?.c, e50 = A[0]?.c;
+      let s20 = 0, s50 = 0, s200 = 0, rPv = 0, rVv = 0;
+      let stBand = null, stDir = 1;
+      for (let i = 0; i < A.length; i++) {
+        const a = A[i];
+        e9 += (a.c - e9) * (2 / 10); a.ema9 = e9;
+        e21 += (a.c - e21) * (2 / 22); a.ema21 = e21;
+        e50 += (a.c - e50) * (2 / 51); a.ema50 = e50;
+
+        s20 += a.c; if (i >= 20) s20 -= A[i - 20].c;
+        s50 += a.c; if (i >= 50) s50 -= A[i - 50].c;
+        s200 += a.c; if (i >= 200) s200 -= A[i - 200].c;
+        if (i >= 19) {
+          const m = s20 / 20; a.sma20 = m;
+          let sq = 0, dHi = -Infinity, dLo = Infinity;
+          for (let j = i - 19; j <= i; j++) {
+            sq += (A[j].c - m) ** 2;
+            if (A[j].h > dHi) dHi = A[j].h;
+            if (A[j].l < dLo) dLo = A[j].l;
+          }
+          const sd = Math.sqrt(sq / 20);
+          a.bbUp = m + 2 * sd; a.bbDn = m - 2 * sd;
+          a.donHi = dHi; a.donLo = dLo;
+        }
+        if (i >= 49) a.sma50 = s50 / 50;
+        if (i >= 199) a.sma200 = s200 / 200;
+
+        // VWAP: session VWAP on intraday, rolling 20-bar VWAP on daily/weekly
+        const wv = a.v || 1, tp = (a.h + a.l + a.c) / 3;
+        rPv += tp * wv; rVv += wv;
+        if (i >= 20) {
+          const old = A[i - 20], ow = old.v || 1;
+          rPv -= ((old.h + old.l + old.c) / 3) * ow; rVv -= ow;
+        }
+        a.vwap = a.vwapIntra != null ? a.vwapIntra : (rVv > 0 ? rPv / rVv : a.c);
+
+        // Supertrend (10, 3)
+        const tr = i === 0 ? (a.h - a.l) : Math.max(a.h - a.l, Math.abs(a.h - A[i - 1].c), Math.abs(a.l - A[i - 1].c));
+        a._tr = tr;
+        if (i >= 9) {
+          let atr = 0; for (let j = i - 9; j <= i; j++) atr += A[j]._tr;
+          atr /= 10;
+          const hl2 = (a.h + a.l) / 2, upB = hl2 + 3 * atr, dnB = hl2 - 3 * atr;
+          if (stBand === null) { stBand = dnB; stDir = 1; }
+          else if (stDir === 1) { stBand = Math.max(stBand, dnB); if (a.c < stBand) { stDir = -1; stBand = upB; } }
+          else { stBand = Math.min(stBand, upB); if (a.c > stBand) { stDir = 1; stBand = dnB; } }
+          a.st = stBand; a.stDir = stDir;
+        }
+      }
     };
 
-    const stop = () => { clearInterval(timer); timer = null; byId('tvPlay').textContent = '⏵ Replay'; };
+    const stop = () => {
+      clearInterval(timer); timer = null;
+      const pb = byId('tvPlay');
+      if (pb) pb.innerHTML = `${ico16('M6 4l14 8-14 8z')}<span>Replay</span>`;
+    };
     const startPlay = () => {
       if (cut >= B.length) {
         account();
@@ -2738,7 +2894,8 @@ json.dumps(result)
       }
       stop();
       timer = setInterval(next, +byId('tvSpeed').value);
-      byId('tvPlay').textContent = '⏸ Pause';
+      const pb = byId('tvPlay');
+      if (pb) pb.innerHTML = `${ico16('M6 4h4v16H6zM14 4h4v16h-4z')}<span>Pause</span>`;
     };
     const account = () => {
       stop(); cash = START_CAP; qty = cost = 0; fills = [];
@@ -2788,13 +2945,12 @@ json.dumps(result)
       tf = base < 5 ? 5 : base;
       const hasSig = B[0]?.pos !== undefined;
       if (startSim && hasSig) {
-        // Start simulation slightly before the first strategy signal so user immediately watches trades execute
         const firstSig = B.findIndex(r => r.pos && r.pos !== 0);
         cut = firstSig > 10 ? Math.max(10, firstSig - 8) : Math.max(10, Math.min(B.length - 1, Math.floor(B.length * 0.15)));
       } else {
         cut = Math.max(2, Math.floor(B.length * 0.7));
       }
-      off = 0; shapes = []; redo = [];
+      off = 0; resetHistory();
       byId('tvAuto').checked = hasSig;
       byId('tvAuto').disabled = !hasSig;
       account();
@@ -2849,7 +3005,7 @@ json.dumps(result)
 
     const symbolMenu = () => {
       const lbl = byId('tvSymLbl');
-      if (lbl) lbl.textContent = (name || 'Symbol').slice(0, 18) + (sets[name] ? ' ✓' : '');
+      if (lbl) lbl.textContent = (name || 'Symbol').slice(0, 16) + (sets[name] ? ' ✓' : '');
       const pop = byId('tvSymPop');
       if (pop && !pop.hidden) renderSymPicker(byId('tvSymSearch')?.value || '');
     };
@@ -2919,6 +3075,7 @@ json.dumps(result)
     };
 
     const stamp = t => new Date(t).toISOString().slice(base < 1440 ? 5 : 0, base < 1440 ? 16 : 10).replace('T', ' ');
+    const stampFull = t => new Date(t).toISOString().slice(0, base < 1440 ? 16 : 10).replace('T', ' ');
 
     const runBacktest = () => {
       const run = byId('btRunBtn'); if (run.disabled) return;
@@ -2933,14 +3090,19 @@ json.dumps(result)
       run.click();
     };
 
+    const updateIndCount = () => {
+      const cnt = [...paperSec.querySelectorAll('[data-ind]')].filter(e => e.checked).length;
+      const el = byId('tvIndCnt'); if (el) el.textContent = `(${cnt})`;
+    };
+
     const panels = () => {
       const p = B[cut - 1].c, eq = cash + qty * p;
       const gainVal = eq - START_CAP, gainPct = (gainVal / START_CAP) * 100;
       const isAtEnd = cut >= B.length;
       const segInfo = calcRealCharges(true, 10000);
-      symbolMenu();
-      byId('tvSell').innerHTML = `${(p * (1 - SLIP)).toFixed(1)}<br>SELL`;
-      byId('tvBuy').innerHTML = `${(p * (1 + SLIP)).toFixed(1)}<br>BUY`;
+      symbolMenu(); updateIndCount(); syncUndoBtns();
+      byId('tvSell').innerHTML = `<span>${(p * (1 - SLIP)).toFixed(1)}</span><span style="font-size:9.5px;opacity:.85">SELL</span>`;
+      byId('tvBuy').innerHTML = `<span>${(p * (1 + SLIP)).toFixed(1)}</span><span style="font-size:9.5px;opacity:.85">BUY</span>`;
       paperSec.querySelectorAll('[data-tf]').forEach(b => {
         const dis = +b.dataset.tf < base;
         b.disabled = dis;
@@ -2966,20 +3128,20 @@ json.dumps(result)
       const hasPos = Math.abs(qty) > 1e-4;
       const openPnl = hasPos ? qty * p - cost : 0;
       byId('tvPosState').textContent = hasPos ? (qty > 0 ? 'LONG' : 'SHORT') : 'FLAT';
-      byId('tvPosState').style.color = hasPos ? (qty > 0 ? '#4ade80' : '#f87171') : '#8a8a94';
+      byId('tvPosState').style.color = hasPos ? (qty > 0 ? '#4ade80' : '#f87171') : '#94a3b8';
       byId('tvPosQty').textContent = hasPos ? fmtQty(Math.abs(qty)) : '0';
       byId('tvPosAvg').textContent = hasPos ? (cost / qty).toFixed(2) : '—';
       byId('tvPosPnl').textContent = hasPos ? money(openPnl) : '₹0';
-      byId('tvPosPnl').style.color = openPnl > 0 ? '#4ade80' : (openPnl < 0 ? '#f87171' : '#b4b4bc');
+      byId('tvPosPnl').style.color = openPnl > 0 ? '#4ade80' : (openPnl < 0 ? '#f87171' : '#cbd5e1');
 
       const endBanner = isAtEnd
-        ? `<div id="tvEndBanner"><span><b>Paper Trading Complete (${stamp(B[0].t).slice(0, 10)} → ${stamp(B[cut - 1].t).slice(0, 10)}):</b> ${fills.length} executions · Charges <b>${money2(charges.total)}</b> · Final Capital <b style="color:${gainVal >= 0 ? '#4ade80' : '#f87171'}">${money(eq)} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%)</b></span></div>`
+        ? `<div id="tvEndBanner"><span><b>Paper Trading Complete (${stampFull(B[0].t).slice(0, 10)} → ${stampFull(B[cut - 1].t).slice(0, 10)}):</b> ${fills.length} executions · Charges <b>${money2(charges.total)}</b> · Final Capital <b style="color:${gainVal >= 0 ? '#4ade80' : '#f87171'}">${money(eq)} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%)</b></span></div>`
         : '';
 
       const tradeTbl = fills.length
-        ? '<table><thead><tr><th style="text-align:left;color:#8a8a94;padding:3px 6px">#</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Date / Time</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Action</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Qty</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Price</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Charges</th><th style="text-align:left;color:#8a8a94;padding:3px 6px">Net P&L</th></tr></thead><tbody>' +
-          fills.slice(-120).reverse().map((f, idx) => `<tr><td style="color:#71717a">${fills.length - idx}</td><td>${stamp(B[f.i].t)}</td><td style="color:${f.buy ? '#4ade80' : '#f87171'};font-weight:700">${f.buy ? 'BUY' : 'SELL'}</td><td>${fmtQty(f.n)}</td><td>${f.price.toFixed(2)}</td><td style="color:#f59e0b">${money2(f.fee || 0)}</td><td style="color:${f.pnl === null ? '#8a8a94' : (f.pnl >= 0 ? '#4ade80' : '#f87171')}">${f.pnl === null ? '—' : money(f.pnl)}</td></tr>`).join('') + '</tbody></table>'
-        : '<p style="color:#8a8a94;margin:6px 0">No trades executed yet. Click <b>▷ Backtest &amp; Simulate</b> to start live strategy simulation.</p>';
+        ? '<table><thead><tr><th>#</th><th>Date / Time</th><th>Action</th><th>Qty</th><th>Price</th><th>Charges</th><th>Net P&amp;L</th></tr></thead><tbody>' +
+          fills.slice(-120).reverse().map((f, idx) => `<tr><td style="color:#64748b">${fills.length - idx}</td><td>${stampFull(B[f.i].t)}</td><td style="color:${f.buy ? '#4ade80' : '#f87171'};font-weight:700">${f.buy ? 'BUY' : 'SELL'}</td><td>${fmtQty(f.n)}</td><td>${f.price.toFixed(2)}</td><td style="color:#f59e0b">${money2(f.fee || 0)}</td><td style="color:${f.pnl === null ? '#64748b' : (f.pnl >= 0 ? '#4ade80' : '#f87171')}">${f.pnl === null ? '—' : money(f.pnl)}</td></tr>`).join('') + '</tbody></table>'
+        : '<p style="color:#94a3b8;margin:6px 0;font-size:12px">No trades executed yet. Click <b>Backtest &amp; Simulate</b> to start live strategy simulation.</p>';
 
       byId('tvBot').innerHTML = `<div style="font-size:12px;font-weight:700;color:#d6b84f;margin-bottom:4px">Trade History (${fills.length})</div>${endBanner}${tradeTbl}`;
     };
@@ -2987,8 +3149,9 @@ json.dumps(result)
     const draw = () => {
       const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
       const r = window.devicePixelRatio || 1; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
-      const c = ctx, pw = W - 70, ph = H - 22, step = pw / span, I = inds();
-      c.fillStyle = '#0f0f0f'; c.fillRect(0, 0, W, H); c.font = '12px sans-serif';
+      const c = ctx, pw = W - 72, ph = H - 24, step = pw / span, I = inds();
+      c.fillStyle = '#0b0c10'; c.fillRect(0, 0, W, H);
+      c.font = '500 11px ui-monospace,SFMono-Regular,Menlo,monospace';
       off = Math.max(-Math.floor(span / 2), Math.min(off, A.length - 2));
       const first = A.length - off - span + Math.floor(span * 0.08), from = Math.max(0, first), end = Math.max(from + 1, Math.min(A.length, first + span));
       let hi = -Infinity, lo = Infinity, mv = 1;
@@ -2997,71 +3160,105 @@ json.dumps(result)
       const x = i => (i - first + 0.5) * step, y = v => (hi - v) / (hi - lo) * ph, price = q => hi - q / ph * (hi - lo);
       const bx = i => x(map[Math.min(cut - 1, Math.max(0, Math.floor(i)))] + Math.max(0, i - cut + 1));
       view = { step, price, index: px => { const k = Math.round(first + px / step - 0.5); return k >= A.length ? cut - 1 + k - A.length + 1 : A[Math.max(0, k)].i; }, bar: px => A[Math.max(0, Math.min(A.length - 1, Math.round(first + px / step - 0.5)))] };
-      const line = (x1, y1, x2, y2, col, dash = []) => { c.setLineDash(dash); c.strokeStyle = col; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]); };
+      const line = (x1, y1, x2, y2, col, dash = [], lw = 1) => { c.save(); c.lineWidth = lw; c.setLineDash(dash); c.strokeStyle = col; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.restore(); };
       const box = (x1, y1, x2, y2, col) => { c.fillStyle = col; c.fillRect(x1, y1, x2 - x1, y2 - y1); };
-      const tags = [], text = (t, tx, ty, col = '#d1d4dc') => { c.fillStyle = col; c.fillText(t, tx, ty); };
-      for (let k = 1; k < 9; k++) { const gy = ph * k / 9; line(0, gy, pw, gy, '#2a2a2a', [1, 4]); text(price(gy).toFixed(1), pw + 8, gy + 4); }
-      const every = Math.ceil(110 / step);
-      for (let i = from; i < end; i++) { if (i % every === 0) { line(x(i), 0, x(i), ph, '#2a2a2a', [1, 4]); text(stamp(A[i].t), x(i) - 30, H - 7); } if (A[i].newDay && tf < 1440 && base < 1440) line(x(i), 0, x(i), ph, '#2f4f8f', [5, 5]); }
-      c.save(); c.beginPath(); c.rect(0, 0, pw, ph); c.clip();
-      const type = byId('tvType').value, w = Math.max(1, step * 0.7);
+      const tags = [], text = (t, tx, ty, col = '#94a3b8') => { c.fillStyle = col; c.fillText(t, tx, ty); };
+
+      // Grid & axes
+      for (let k = 1; k < 9; k++) { const gy = ph * k / 9; line(0, gy, pw, gy, '#191c24', [2, 4]); text(price(gy).toFixed(1), pw + 8, gy + 4, '#64748b'); }
+      const every = Math.max(1, Math.ceil(115 / step));
       for (let i = from; i < end; i++) {
-        const a = A[i], col = a.c >= a.o ? '#479a85' : '#e5484d';
-        if (I.vol) { const vh = a.v / mv * ph * 0.18; box(x(i) - w / 2, ph - vh, x(i) + w / 2, ph, col + '77'); }
+        if (i % every === 0) { line(x(i), 0, x(i), ph, '#191c24', [2, 4]); text(stamp(A[i].t), Math.max(4, x(i) - 34), H - 7, '#64748b'); }
+        if (A[i].newDay && tf < 1440 && base < 1440) line(x(i), 0, x(i), ph, '#1e3a5f', [4, 4]);
+      }
+      // Axis divider lines
+      line(pw, 0, pw, H, '#222531'); line(0, ph, W, ph, '#222531');
+
+      c.save(); c.beginPath(); c.rect(0, 0, pw, ph); c.clip();
+      const type = byId('tvType').value, w = Math.max(1.2, step * 0.68);
+      for (let i = from; i < end; i++) {
+        const a = A[i], col = a.c >= a.o ? '#26a69a' : '#ef5350';
+        if (I.vol) { const vh = a.v / mv * ph * 0.16; box(x(i) - w / 2, ph - vh, x(i) + w / 2, ph, col + '55'); }
         if (type === 'c' || type === 'b') {
-          line(x(i), y(a.h), x(i), y(a.l), col);
-          if (type === 'c') box(x(i) - w / 2, y(Math.max(a.o, a.c)), x(i) + w / 2, y(Math.min(a.o, a.c)) + 1, col);
+          line(x(i), y(a.h), x(i), y(a.l), col, [], 1.1);
+          if (type === 'c') box(x(i) - w / 2, y(Math.max(a.o, a.c)), x(i) + w / 2, Math.max(y(Math.min(a.o, a.c)), y(Math.max(a.o, a.c)) + 1.2), col);
           else { line(x(i) - w / 2, y(a.o), x(i), y(a.o), col); line(x(i), y(a.c), x(i) + w / 2, y(a.c), col); }
         }
       }
-      const series = (k, col) => { c.strokeStyle = col; c.beginPath(); let go = false; for (let i = from; i < end; i++) { const v = A[i][k]; if (v == null || (k === 'vwap' && A[i].newDay)) go = false; if (v == null) continue; go ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v)); go = true; } c.stroke(); };
-      if (type === 'l' || type === 'a') { series('c', '#2962ff'); if (type === 'a') { c.lineTo(x(end - 1), ph); c.lineTo(x(from), ph); c.fillStyle = '#2962ff33'; c.fill(); } }
-      if (I.vwap) series('vwap', '#3b6fe0'); if (I.sma) series('sma', '#f7a600'); if (I.ema) series('ema', '#ab47bc'); if (I.bb) { series('up', '#26a69a'); series('dn', '#26a69a'); }
 
+      const series = (k, col, lw = 1.4, breakDay = false) => {
+        c.save(); c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); let go = false;
+        for (let i = from; i < end; i++) {
+          const v = A[i][k];
+          if (v == null || (breakDay && A[i].newDay && tf < 1440 && base < 1440)) go = false;
+          if (v == null) continue;
+          go ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v)); go = true;
+        }
+        c.stroke(); c.restore();
+      };
+      if (type === 'l' || type === 'a') { series('c', '#3b82f6', 1.8); if (type === 'a') { c.lineTo(x(end - 1), ph); c.lineTo(x(from), ph); c.fillStyle = 'rgba(59,130,246,.18)'; c.fill(); } }
+      if (I.vwap) series('vwap', '#3b82f6', 1.5, true);
+      if (I.sma20) series('sma20', '#f59e0b', 1.4);
+      if (I.sma50) series('sma50', '#fb923c', 1.4);
+      if (I.sma200) series('sma200', '#ef4444', 1.6);
+      if (I.ema9) series('ema9', '#22d3ee', 1.3);
+      if (I.ema21) series('ema21', '#38bdf8', 1.3);
+      if (I.ema50) series('ema50', '#c084fc', 1.4);
+      if (I.bb) { series('bbUp', '#2dd4bf', 1.1); series('bbDn', '#2dd4bf', 1.1); }
+      if (I.donchian) { series('donHi', '#818cf8', 1.1); series('donLo', '#818cf8', 1.1); }
+      if (I.supertrend) {
+        for (let i = from + 1; i < end; i++) {
+          if (A[i].st == null || A[i - 1].st == null) continue;
+          if (A[i].stDir === A[i - 1].stDir) line(x(i - 1), y(A[i - 1].st), x(i), y(A[i].st), A[i].stDir > 0 ? '#4ade80' : '#f87171', [], 1.6);
+        }
+      }
+
+      // Drawings
       (hidden ? [] : temp ? [...shapes, temp] : shapes).forEach(s => {
         const p = s.p, a = p[0], b = p.at(-1); if (!a || a.i >= cut) return;
         const x1 = bx(a.i), y1 = y(a.v), x2 = bx(b.i), y2 = y(b.v);
-        if (s.t === 'trend') line(x1, y1, x2, y2, '#2962ff');
+        if (s.t === 'trend') { line(x1, y1, x2, y2, '#3b82f6', [], 1.8); c.fillStyle = '#3b82f6'; [ [x1,y1], [x2,y2] ].forEach(([px,py]) => { c.beginPath(); c.arc(px, py, 3, 0, Math.PI*2); c.fill(); }); }
         if (s.t === 'ray') {
           const dx = x2 - x1, dy = y2 - y1;
-          if (Math.abs(dx) < 0.5) line(x1, y1, x1, dy >= 0 ? ph : 0, '#2962ff');
-          else { const tx = dx > 0 ? pw : 0, ty = y1 + dy * ((tx - x1) / dx); line(x1, y1, tx, ty, '#2962ff'); }
+          if (Math.abs(dx) < 0.5) line(x1, y1, x1, dy >= 0 ? ph : 0, '#3b82f6', [], 1.8);
+          else { const tx = dx > 0 ? pw : 0, ty = y1 + dy * ((tx - x1) / dx); line(x1, y1, tx, ty, '#3b82f6', [], 1.8); }
         }
-        if (s.t === 'hray') { line(x1, y1, pw, y1, '#d6b84f'); tags.push([a.v, '#d6b84f']); }
-        if (s.t === 'vline') { line(x1, 0, x1, ph, '#8a8a94', [4, 4]); }
+        if (s.t === 'hray') { line(x1, y1, pw, y1, '#d6b84f', [], 1.6); tags.push([a.v, '#d6b84f']); }
+        if (s.t === 'vline') { line(x1, 0, x1, ph, '#94a3b8', [4, 4], 1.2); }
         if (s.t === 'channel') {
           const offY = 40;
-          c.fillStyle = '#2962ff1a';
+          c.fillStyle = 'rgba(59,130,246,.12)';
           c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x2, y2 - offY); c.lineTo(x1, y1 - offY); c.closePath(); c.fill();
-          line(x1, y1, x2, y2, '#2962ff'); line(x1, y1 - offY, x2, y2 - offY, '#2962ff');
-          line(x1, y1 - offY / 2, x2, y2 - offY / 2, '#2962ff88', [4, 4]);
+          line(x1, y1, x2, y2, '#3b82f6', [], 1.5); line(x1, y1 - offY, x2, y2 - offY, '#3b82f6', [], 1.5);
+          line(x1, y1 - offY / 2, x2, y2 - offY / 2, '#60a5fa88', [4, 4]);
         }
-        if (s.t === 'fibext') [0, 0.618, 1.0, 1.272, 1.618, 2.0].forEach(f => { const v = a.v + (b.v - a.v) * f; line(x1, y(v), pw, y(v), '#d6b84f', [3, 3]); text(`${f}  ${v.toFixed(1)}`, Math.max(x1, x2) + 6, y(v)); });
-        if (s.t === 'hline') { line(0, y1, pw, y1, '#ddd'); tags.push([a.v, '#ddd']); }
-        if (s.t === 'zone') box(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2), b.v > a.v ? '#e5484d44' : '#5b8c5144');
-        if (s.t === 'fib') [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const v = b.v + (a.v - b.v) * f; line(x1, y(v), x2, y(v), '#888'); text(`${f}  ${v.toFixed(1)}`, x2 + 4, y(v)); });
+        if (s.t === 'fibext') [0, 0.618, 1.0, 1.272, 1.618, 2.0].forEach(f => { const v = a.v + (b.v - a.v) * f; line(x1, y(v), pw, y(v), '#d6b84f', [3, 3]); text(`${f}  ${v.toFixed(1)}`, Math.max(x1, x2) + 6, y(v) - 2, '#d6b84f'); });
+        if (s.t === 'hline') { line(0, y1, pw, y1, '#e2e8f0', [], 1.4); tags.push([a.v, '#e2e8f0']); }
+        if (s.t === 'zone') box(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2), b.v > a.v ? 'rgba(239,68,68,.22)' : 'rgba(38,166,154,.22)');
+        if (s.t === 'fib') [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const v = b.v + (a.v - b.v) * f; line(x1, y(v), x2, y(v), '#94a3b8'); text(`${f}  ${v.toFixed(1)}`, Math.max(x1, x2) + 5, y(v) + 3, '#cbd5e1'); });
         if (s.t === 'long' || s.t === 'short') {
-          const risk = Math.abs(b.v - a.v), dir = s.t === 'long' ? 1 : -1, x3 = Math.max(x2, x1 + 60);
-          box(x1, y1, x3, y(a.v + dir * 2 * risk), '#26a69a44'); box(x1, y1, x3, y(a.v - dir * risk), '#f2364544'); line(x1, y1, x3, y1, '#ddd'); text(`Entry ${a.v.toFixed(1)}, R:R 2:1`, x1 + 4, y1 - 4);
+          const risk = Math.max(0.1, Math.abs(b.v - a.v)), dir = s.t === 'long' ? 1 : -1, x3 = Math.max(x2, x1 + 70);
+          box(x1, y1, x3, y(a.v + dir * 2 * risk), 'rgba(38,166,154,.26)'); box(x1, y1, x3, y(a.v - dir * risk), 'rgba(239,68,68,.26)'); line(x1, y1, x3, y1, '#e2e8f0', [], 1.3); text(`Entry ${a.v.toFixed(1)} · R:R 2:1`, x1 + 5, y1 - 5, '#f8fafc');
         }
-        if (s.t === 'brush') { c.strokeStyle = '#f7a600'; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(bx(q.i), y(q.v)) : c.moveTo(bx(q.i), y(q.v))); c.stroke(); }
+        if (s.t === 'brush') { c.save(); c.strokeStyle = '#f59e0b'; c.lineWidth = 2; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(bx(q.i), y(q.v)) : c.moveTo(bx(q.i), y(q.v))); c.stroke(); c.restore(); }
         if (s.t === 'pattern' || s.t === 'hs' || s.t === 'triangle') {
-          const col = s.t === 'hs' ? '#f59e0b' : (s.t === 'triangle' ? '#38bdf8' : '#26a69a');
+          const col = s.t === 'hs' ? '#f59e0b' : (s.t === 'triangle' ? '#38bdf8' : '#2dd4bf');
           const lbls = s.t === 'hs' ? ['1', 'LS', 'N1', 'HEAD', 'N2', 'RS', '7'] : (s.t === 'triangle' ? ['A', 'B', 'C', 'D'] : ['X', 'A', 'B', 'C', 'D']);
-          c.strokeStyle = col; c.lineWidth = 1.6;
+          c.save(); c.strokeStyle = col; c.lineWidth = 1.7;
           c.beginPath(); p.forEach((q, i) => i ? c.lineTo(bx(q.i), y(q.v)) : c.moveTo(bx(q.i), y(q.v)));
           if (s.t === 'triangle' && p.length >= 3) c.closePath();
-          c.stroke(); c.lineWidth = 1;
+          c.stroke(); c.restore();
           p.forEach((q, i) => {
-            c.fillStyle = col; c.beginPath(); c.arc(bx(q.i), y(q.v), 3, 0, Math.PI * 2); c.fill();
-            text(lbls[i] || String(i + 1), bx(q.i) + 4, y(q.v) - 6, col);
+            c.fillStyle = col; c.beginPath(); c.arc(bx(q.i), y(q.v), 3.2, 0, Math.PI * 2); c.fill();
+            text(lbls[i] || String(i + 1), bx(q.i) + 5, y(q.v) - 6, col);
           });
         }
-        if (s.t === 'range') { box(x1, 0, x2, ph, '#2962ff22'); text(`${Math.abs(map[Math.min(cut - 1, b.i)] - map[a.i])} bars`, Math.min(x1, x2) + 4, y2); }
-        if (s.t === 'text' || s.t === 'emoji') text(s.s, x1, y1);
-        if (s.t === 'ruler') { box(x1, y1, x2, y2, '#2962ff33'); text(`${(b.v - a.v).toFixed(1)} (${((b.v / a.v - 1) * 100).toFixed(2)}%), ${Math.round(b.i - a.i)} bars`, x2 + 4, y2); }
+        if (s.t === 'range') { box(x1, 0, x2, ph, 'rgba(59,130,246,.14)'); text(`${Math.abs(map[Math.min(cut - 1, b.i)] - map[a.i])} bars`, Math.min(x1, x2) + 6, Math.max(20, y2), '#93c5fd'); }
+        if (s.t === 'text' || s.t === 'emoji') text(s.s, x1, y1, '#f8fafc');
+        if (s.t === 'ruler') { box(x1, y1, x2, y2, 'rgba(59,130,246,.2)'); text(`${(b.v - a.v).toFixed(1)} (${((b.v / a.v - 1) * 100).toFixed(2)}%), ${Math.round(Math.abs(b.i - a.i))} bars`, Math.max(x1, x2) + 6, y2, '#93c5fd'); }
       });
 
+      // Strategy BUY / SELL markers
       c.textAlign = 'center';
       fills.forEach(f => {
         const k = map[f.i];
@@ -3071,13 +3268,49 @@ json.dumps(result)
         }
       });
       c.textAlign = 'left'; c.restore();
-      const tag = (v, col, q = y(v)) => { box(pw, q - 10, W, q + 10, col); text(v.toFixed(1), pw + 8, q + 4, col === '#ddd' ? '#000' : '#fff'); };
-      const last = A.at(-1); tags.forEach(t => tag(...t)); if (I.vwap && last.vwap) tag(last.vwap, '#2962ff');
-      const lc = last.c >= last.o ? '#479a85' : '#e5484d'; line(0, y(last.c), pw, y(last.c), lc, [1, 3]); tag(last.c, lc);
+
+      const tag = (v, col, q = y(v)) => { box(pw + 1, q - 9, W, q + 10, col); text(v.toFixed(1), pw + 7, q + 4, col === '#e2e8f0' || col === '#d6b84f' ? '#0b0c10' : '#fff'); };
+      const last = A.at(-1); tags.forEach(t => tag(...t));
+      if (I.vwap && last.vwap != null) tag(last.vwap, '#3b82f6');
+      const lc = last.c >= last.o ? '#26a69a' : '#ef5350'; line(0, y(last.c), pw, y(last.c), lc, [2, 3]); tag(last.c, lc);
+
+      // Crosshair + Right Price Pill + Bottom Date Pill for hovered candle
       let h = last;
-      if (mouse && mouse.x < pw && mouse.y < ph) { h = view.bar(mouse.x); line(mouse.x, 0, mouse.x, ph, '#999', [5, 5]); line(0, mouse.y, pw, mouse.y, '#999', [5, 5]); tag(price(mouse.y), '#444', mouse.y); }
-      byId('tvLeg').textContent = `${name} · ${stamp(h.t)}  O ${h.o.toFixed(1)}  H ${h.h.toFixed(1)}  L ${h.l.toFixed(1)}  C ${h.c.toFixed(1)}  ${((h.c / h.o - 1) * 100).toFixed(2)}%`;
-      byId('tvVals').textContent = [I.vwap && h.vwap ? 'VWAP ' + h.vwap.toFixed(1) : '', I.vol ? 'Vol ' + h.v : ''].join('   ');
+      if (mouse && mouse.x >= 0 && mouse.x < pw && mouse.y >= 0 && mouse.y < ph) {
+        h = view.bar(mouse.x);
+        const hIdx = A.indexOf(h);
+        const cx = hIdx >= 0 ? x(hIdx) : mouse.x;
+        line(cx, 0, cx, ph, '#64748b', [4, 4]);
+        line(0, mouse.y, pw, mouse.y, '#64748b', [4, 4]);
+        tag(price(mouse.y), '#334155', mouse.y);
+
+        // Bottom X-axis Date Pill directly under cursor/candle
+        const dTxt = stampFull(h.t);
+        const tw = Math.max(76, c.measureText(dTxt).width + 16);
+        const dx = Math.max(2, Math.min(pw - tw - 2, cx - tw / 2));
+        c.fillStyle = '#d6b84f';
+        c.fillRect(dx, ph + 2, tw, 20);
+        c.fillStyle = '#0b0c10';
+        c.textAlign = 'center';
+        c.fillText(dTxt, dx + tw / 2, ph + 16);
+        c.textAlign = 'left';
+      }
+
+      const pct = ((h.c / h.o - 1) * 100);
+      const pCol = pct >= 0 ? '#4ade80' : '#f87171';
+      byId('tvLeg').innerHTML = `<b style="color:#f8fafc">${name.replace(/[<>&]/g, '')}</b> <span style="color:#64748b">·</span> <span style="color:#d6b84f">${stampFull(h.t)}</span> &nbsp;O <span style="color:${pCol}">${h.o.toFixed(1)}</span> &nbsp;H <span style="color:${pCol}">${h.h.toFixed(1)}</span> &nbsp;L <span style="color:${pCol}">${h.l.toFixed(1)}</span> &nbsp;C <span style="color:${pCol}">${h.c.toFixed(1)}</span> &nbsp;<span style="color:${pCol}">(${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span>`;
+
+      const vals = [];
+      if (I.vwap && h.vwap != null) vals.push(`<span style="color:#60a5fa">VWAP ${h.vwap.toFixed(1)}</span>`);
+      if (I.vol) vals.push(`<span>Vol ${h.v.toLocaleString('en-IN')}</span>`);
+      if (I.sma20 && h.sma20 != null) vals.push(`<span style="color:#f59e0b">SMA20 ${h.sma20.toFixed(1)}</span>`);
+      if (I.sma50 && h.sma50 != null) vals.push(`<span style="color:#fb923c">SMA50 ${h.sma50.toFixed(1)}</span>`);
+      if (I.sma200 && h.sma200 != null) vals.push(`<span style="color:#ef4444">SMA200 ${h.sma200.toFixed(1)}</span>`);
+      if (I.ema9 && h.ema9 != null) vals.push(`<span style="color:#22d3ee">EMA9 ${h.ema9.toFixed(1)}</span>`);
+      if (I.ema21 && h.ema21 != null) vals.push(`<span style="color:#38bdf8">EMA21 ${h.ema21.toFixed(1)}</span>`);
+      if (I.ema50 && h.ema50 != null) vals.push(`<span style="color:#c084fc">EMA50 ${h.ema50.toFixed(1)}</span>`);
+      if (I.supertrend && h.st != null) vals.push(`<span style="color:${h.stDir > 0 ? '#4ade80' : '#f87171'}">ST ${h.st.toFixed(1)}</span>`);
+      byId('tvVals').innerHTML = vals.join('');
     };
     const render = () => { panels(); draw(); };
 
@@ -3107,26 +3340,34 @@ json.dumps(result)
     const updateHint = () => {
       const el = byId('tvToolHint'); if (!el) return;
       if (tool === 'cur') { el.hidden = true; return; }
-      const mp = MULTI_PTS[tool];
+      const mp = MULTI_PTS[tool], nm = TOOL_NAMES[tool] || tool.toUpperCase();
       el.hidden = false;
       el.textContent = mp
-        ? `Tool: ${tool.toUpperCase()} — Click ${mp} points on chart (${temp ? temp.p.length - 1 : 0}/${mp}) · Esc to cancel`
-        : (SINGLE_CLICK.has(tool) ? `Tool: ${tool.toUpperCase()} — Click chart to place · Esc to cancel` : `Tool: ${tool.toUpperCase()} — Click & drag on chart · Esc to cancel`);
+        ? `${nm} — Click ${mp} points (${temp ? temp.p.length - 1 : 0}/${mp}) · Esc to cancel`
+        : (SINGLE_CLICK.has(tool)
+          ? `${nm} — Click anywhere on chart to place · Esc to cancel`
+          : (clickPlacing ? `${nm} — Click 2nd point to finish · Esc to cancel` : `${nm} — Click & drag, or click 2 points · Esc to cancel`));
     };
     const pick = t => {
-      tool = t; temp = null; fly?.remove(); fly = null;
+      tool = t; temp = null; clickPlacing = false; downPt = null;
+      fly?.remove(); fly = null;
       paperSec.querySelectorAll('[data-group]').forEach(b => b.classList.toggle('on', GROUPS[b.dataset.group].some(g => g[0] === t)));
       paperSec.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
       updateHint();
     };
-    const add = s => { shapes.push(s); redo = []; if (!keep) pick('cur'); else updateHint(); };
+    const add = s => {
+      commitShapes([...shapes, s]);
+      if (!keep) pick('cur'); else { temp = null; clickPlacing = false; updateHint(); }
+    };
     const zoom = f => { span = Math.max(20, Math.min(1500, Math.round(span * f))); draw(); };
     const at = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const point = m => { let v = view.price(m.y); if (magnet) { const a = view.bar(m.x); v = [a.o, a.h, a.l, a.c].reduce((p, q) => Math.abs(q - v) < Math.abs(p - v) ? q : p); } return { i: view.index(m.x), v }; };
 
+    // Supports BOTH click-and-drag AND TradingView 2-click placement for all line/fib/box/position tools!
     cv.onpointerdown = e => {
       if (fly) { fly.remove(); fly = null; }
       byId('tvSymPop').hidden = true;
+      byId('tvIndPop').hidden = true;
       const m = at(e); cv.setPointerCapture(e.pointerId);
       if (tool === 'cur' || locked) { drag = { x: m.x, off }; return; }
       const p = point(m);
@@ -3140,10 +3381,19 @@ json.dumps(result)
       } else if (tool === 'emoji') {
         add({ t: tool, p: [p], s: '🚀' });
       } else if (tool === 'text') {
-        e.preventDefault(); const f = document.createElement('input'); f.id = 'tvText'; f.style.cssText = `left:${m.x}px;top:${m.y}px`; byId('tvWrap').append(f); f.focus();
-        f.onkeydown = k => { if (k.key === 'Enter') { if (f.value) add({ t: 'text', p: [p], s: f.value }); f.remove(); draw(); } if (k.key === 'Escape') f.remove(); };
+        e.preventDefault(); const f = document.createElement('input'); f.id = 'tvText'; f.placeholder = 'Type note & Enter…'; f.style.cssText = `left:${m.x}px;top:${m.y}px`; byId('tvWrap').append(f); f.focus();
+        f.onkeydown = k => { if (k.key === 'Enter') { if (f.value.trim()) add({ t: 'text', p: [p], s: f.value.trim() }); f.remove(); draw(); } if (k.key === 'Escape') f.remove(); };
+      } else if (tool === 'brush') {
+        temp = { t: 'brush', p: [p] };
+        downPt = m;
+      } else if (clickPlacing && temp) {
+        // 2nd click completes the 2-point drawing
+        temp.p = [temp.p[0], p];
+        add(temp); temp = null; clickPlacing = false; downPt = null;
       } else {
         temp = { t: tool, p: [p, p] };
+        downPt = m;
+        clickPlacing = false;
       }
       draw();
     };
@@ -3157,11 +3407,21 @@ json.dumps(result)
       }
       draw();
     };
-    cv.onpointerup = cv.onpointercancel = () => {
+    cv.onpointerup = cv.onpointercancel = e => {
       drag = null;
-      if (temp && !MULTI_PTS[temp.t]) {
+      if (!temp || MULTI_PTS[temp.t]) { draw(); return; }
+      if (temp.t === 'brush') {
         if (temp.p.length > 1) add(temp);
-        temp = null;
+        temp = null; downPt = null; draw(); return;
+      }
+      const m = at(e);
+      const moved = downPt ? Math.hypot(m.x - downPt.x, m.y - downPt.y) : 99;
+      if (moved >= 6) {
+        // User dragged -> finish immediately
+        add(temp); temp = null; clickPlacing = false; downPt = null;
+      } else {
+        // User clicked point 1 -> keep live rubber-band active until 2nd click
+        clickPlacing = true; updateHint();
       }
       draw();
     };
@@ -3181,21 +3441,40 @@ json.dumps(result)
     }, { passive: false });
 
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && paperSec.classList.contains('active')) {
+      if (!paperSec.classList.contains('active')) return;
+      if (e.key === 'Escape') {
         if (fly) { fly.remove(); fly = null; }
-        byId('tvSymPop').hidden = true;
-        if (temp || tool !== 'cur') { temp = null; pick('cur'); draw(); }
+        byId('tvSymPop').hidden = true; byId('tvIndPop').hidden = true;
+        if (temp || tool !== 'cur') { temp = null; clickPlacing = false; pick('cur'); draw(); }
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.target.closest('input,textarea,select')) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+        else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); }
       }
     });
+
+    const openAnchoredPop = (btnEl, popEl) => {
+      const r = btnEl.getBoundingClientRect();
+      popEl.style.left = Math.min(r.left, innerWidth - 280) + 'px';
+      popEl.style.top = (r.bottom + 5) + 'px';
+    };
 
     paperSec.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!e.target.closest('#tvSymWrap')) byId('tvSymPop').hidden = true;
+      if (!e.target.closest('#tvIndWrap')) byId('tvIndPop').hidden = true;
       if (!b) { if (fly) { fly.remove(); fly = null; } return; }
       if (b.id === 'tvSymBtn') {
         const pop = byId('tvSymPop');
         pop.hidden = !pop.hidden;
-        if (!pop.hidden) { byId('tvSymSearch').value = ''; renderSymPicker(''); byId('tvSymSearch').focus(); }
+        if (!pop.hidden) { openAnchoredPop(b, pop); byId('tvSymSearch').value = ''; renderSymPicker(''); byId('tvSymSearch').focus(); }
+        return;
+      }
+      if (b.id === 'tvIndBtn') {
+        const pop = byId('tvIndPop');
+        pop.hidden = !pop.hidden;
+        if (!pop.hidden) { openAnchoredPop(b, pop); byId('tvIndSearch').value = ''; byId('tvIndSearch').dispatchEvent(new Event('input')); byId('tvIndSearch').focus(); }
         return;
       }
       if (b.dataset.pickSym) { selectSymbol(decodeURIComponent(b.dataset.pickSym)); return; }
@@ -3206,7 +3485,7 @@ json.dumps(result)
         if (fly && fly.dataset.g === gKey) { fly.remove(); fly = null; return; }
         fly?.remove(); const r = b.getBoundingClientRect();
         fly = document.createElement('div'); fly.id = 'tvFly'; fly.dataset.g = gKey;
-        fly.style.cssText = `left:${r.right + 4}px;top:${Math.min(r.top, innerHeight - 240)}px`;
+        fly.style.cssText = `left:${r.right + 5}px;top:${Math.min(r.top, innerHeight - 250)}px`;
         fly.innerHTML = GROUPS[gKey].map(g => `<button type="button" data-tool="${g[0]}" class="${tool === g[0] ? 'on' : ''}">${g[1]}</button>`).join('');
         byId('tv').append(fly);
         return;
@@ -3214,7 +3493,15 @@ json.dumps(result)
     });
 
     byId('tvSymSearch').addEventListener('input', e => renderSymPicker(e.target.value));
-    byId('tvInds').onchange = byId('tvType').onchange = draw;
+    byId('tvIndSearch').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      paperSec.querySelectorAll('#tvIndList .tv-ind-row').forEach(row => {
+        row.hidden = q && !row.dataset.indLbl.includes(q);
+      });
+    });
+    byId('tvIndList').addEventListener('change', () => { updateIndCount(); draw(); });
+    byId('tvType').onchange = draw;
+
     on('tvPlay', () => { if (timer) return stop(); startPlay(); });
     byId('tvSpeed').onchange = () => { if (timer) { clearInterval(timer); timer = setInterval(next, +byId('tvSpeed').value); } };
     on('tvStep', next);
@@ -3227,8 +3514,9 @@ json.dumps(result)
     on('tvBuy', () => manual(true)); on('tvSell', () => manual(false));
     on('tvKill', () => { stop(); byId('tvAuto').checked = false; if (Math.abs(qty) > 1e-4) order(qty < 0, Math.abs(qty), B[cut - 1].c, cut - 1, true); render(); });
     on('tvReset', () => use(name, false));
-    on('tvUndo', () => { if (shapes.length) redo.push(shapes.pop()); draw(); }); on('tvRedo', () => { if (redo.length) shapes.push(redo.pop()); draw(); });
-    on('tvClear', () => { shapes = []; redo = []; draw(); });
+    on('tvUndo', doUndo);
+    on('tvRedo', doRedo);
+    on('tvClear', () => { if (shapes.length) { commitShapes([]); draw(); toast('Drawings cleared (press Undo to restore).'); } });
     on('tvIn', () => zoom(0.75)); on('tvKeep', () => { keep = !keep; byId('tvKeep').classList.toggle('on', keep); });
     on('tvMag', () => { magnet = !magnet; byId('tvMag').classList.toggle('on', magnet); });
     on('tvLock', () => { locked = !locked; byId('tvLock').classList.toggle('on', locked); });
