@@ -742,10 +742,6 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
           <span class="q-sync-pill synced" id="pySyncBadge">● Synced with Visual</span>
         </div>
         <div class="q-ide-right">
-          <label class="q-ibtn" style="cursor:pointer;margin:0">
-            Upload CSV
-            <input type="file" id="pyCsvInput" accept=".csv,text/csv" hidden>
-          </label>
           <button type="button" class="q-ibtn" id="pySyncBtn">Sync Visual</button>
           <button type="button" class="q-ibtn danger" id="pyClearCode">Clear</button>
           <button type="button" class="q-ibtn" id="pyCopyBtn">Copy</button>
@@ -803,10 +799,6 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
         </label>
       </div>
       <div class="q-ide-right">
-        <label class="q-ibtn" style="cursor:pointer;margin:0">
-          <span id="btCsvLabel">Upload CSV</span>
-          <input type="file" id="btCsvInput" accept=".csv,text/csv" hidden>
-        </label>
         <button type="button" class="q-ibtn" id="btEditCode">Edit Python</button>
         <button type="button" class="q-ibtn run" id="btRunBtn">▶ Run Backtest</button>
       </div>
@@ -1032,8 +1024,6 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
   const bannerEl = byId('qBanner');
 
   let isManualOverride = false;
-  let uploadedCsvText = '';
-  let uploadedCsvName = '';
   let pyodidePromise = null;
   let lastResult = null;
   let activeVTab = 'equity';
@@ -1087,20 +1077,6 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
     }
   }
 
-  function handleCsvFile(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      uploadedCsvText = String(reader.result || '');
-      uploadedCsvName = file.name;
-      byId('btCsvLabel').textContent = file.name.length > 18 ? file.name.slice(0, 15) + '…' : file.name;
-      setStatus(`CSV attached: ${file.name}`, 'ok');
-      toast(`Attached ${file.name}`);
-    };
-    reader.readAsText(file);
-  }
-  byId('pyCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
-  byId('btCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
 
   // 3. Visual Builder -> Python Compiler
   function compileVisualToPython() {
@@ -2346,12 +2322,14 @@ json.dumps(result)
   async function executeBacktest(stayOnBt = false) {
     const chartCsv = window.__tvCsv; window.__tvCsv = null;
     if (!pyTextarea.value.trim()) { toast('Python editor is empty. Click Sync Visual or paste a strategy.'); return; }
+    const pick = chartCsv ? { csv: chartCsv, label: 'Paper Trading chart' } : window.__quarkPick();
+    if (pick.error) { toast(pick.error); setStatus(pick.error, 'err'); return; }
     pyRunBtn.disabled = btRunBtn.disabled = true;
     try {
       const py = await getPyodide();
       setStatus('Running institutional backtest…', 'busy');
       py.globals.set('USER_CODE', pyTextarea.value);
-      py.globals.set('CSV_TEXT', chartCsv || uploadedCsvText);
+      py.globals.set('CSV_TEXT', pick.csv);
       py.globals.set('SEG_KEY', byId('btSegment').value);
       py.globals.set('SLIP_BPS', Number(byId('btSlip').value || 0));
       const raw = await py.runPythonAsync(HARNESS_PY);
@@ -2359,6 +2337,7 @@ json.dumps(result)
 
       if (res.error) {
         consoleEl.textContent = (res.stdout ? res.stdout + '\n' : '') + res.error;
+        window.__quarkShowAmount(null);
         byId('pyQuickBar').hidden = true;
         setStatus('Execution error — see Console', 'err');
         if (stayOnBt) { toast('Strategy error — opened Python Console.'); showPage('python'); }
@@ -2410,7 +2389,7 @@ json.dumps(result)
           byId('qVerdict').style.cssText = '';
           byId('qVerdict').textContent = isProfit ? (beatBench ? 'PROFITABLE · OUTPERFORMED' : 'PROFITABLE') : 'DRAWDOWN / NEGATIVE';
           byId('qVerdictText').textContent = `Net ${m.net_ret} (${m.alpha} vs B&H) · ${m.seg_label} (${m.rt_bps}) · OOS: ${oos.verdict}`;
-          byId('qDataMeta').textContent = `${uploadedCsvName || m.source} · ${m.date_range} · ${m.candles} bars`;
+          byId('qDataMeta').textContent = `${pick.label} · ${m.date_range} · ${m.candles} bars`;
 
           kpisEl.hidden = false;
           renderBlotter(res);
@@ -2420,7 +2399,8 @@ json.dumps(result)
             renderAllCharts(res);
           }
         }
-        setStatus(uploadedCsvName ? `Done (${uploadedCsvName})` : 'Done (sample NIFTY 50)', 'ok');
+        window.__quarkShowAmount(res.metrics ? { ret: res.metrics.net_ret_num, label: pick.label } : null);
+        setStatus(`Done (${pick.label})`, 'ok');
       }
     } catch (err) {
       consoleEl.textContent = String(err);
@@ -2523,13 +2503,10 @@ json.dumps(result)
     const rail = [tool1('cur', 'Crosshair'), group('lines', 'Lines and zones'), tool1('fib', 'Fib retracement'), tool1('pattern', 'XABCD pattern (click 5 points)'), group('position', 'Long or short position'), tool1('brush', 'Brush'), tool1('text', 'Text'), tool1('emoji', 'Emoji'), '<hr>',
       tool1('range', 'Date range'), tool1('ruler', 'Measure'), `<button id="tvIn" title="Zoom in">${icon(ICONS.zoom)}</button>`, '<hr>', flag('tvMag', 'Magnet'), flag('tvKeep', 'Stay in drawing mode'), flag('tvLock', 'Lock drawings'), flag('tvHide', 'Hide drawings'), '<hr>', flag('tvClear', 'Delete all drawings')].join('');
     paperSec.innerHTML = `<style>
-    #tv{position:relative}#tvPick{position:absolute;z-index:20;top:44px;left:6px;width:260px;background:#1e1e1e;border:1px solid #333;border-radius:8px;padding:8px}#tvPick[hidden]{display:none}
-    #tv #tvFind{width:100%;box-sizing:border-box;background:#0f0f0f;border:1px solid #444;border-radius:6px;color:#fff;padding:7px}
-    #tvHits{max-height:340px;overflow:auto;margin-top:6px}#tvHits small{display:block;color:#868b98;padding:6px 9px}#tv #tvHits button{display:flex;justify-content:space-between;width:100%}
     #tv #tvTools hr{width:30px;border:0;border-top:1px solid #333;margin:4px 0;flex:none}#tvTools svg{display:block}
     #tvFly{position:fixed;z-index:30;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:4px;display:grid}
     #tvReport dl{display:flex;flex-wrap:wrap;gap:18px}#tvReport dd{margin:0;font-size:16px}
-    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' auto/48px minmax(0,1fr) 250px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
+    #tv{display:grid;grid-template:'top top top' auto 'tools chart side' minmax(560px,calc(100vh - 210px)) 'bot bot bot' 140px/48px minmax(0,1fr) 250px;background:#0f0f0f;color:#d1d4dc;border:1px solid #2e2e2e;font-size:13px}
     #tv button,#tv select,#tv summary,#tv .f{background:none;border:0;color:#d1d4dc;font:inherit;padding:6px 9px;border-radius:6px;cursor:pointer}
     #tv select option{background:#1e1e1e}#tv button:hover,#tv summary:hover{background:#2a2a2a}#tv button.on{background:#333;color:#4c8dff}#tv button:disabled{opacity:.3;cursor:default}
     #tvTop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:5px;border-bottom:1px solid #2e2e2e}
@@ -2540,19 +2517,18 @@ json.dumps(result)
     #tvQty{pointer-events:auto;width:54px;background:#0f0f0f;border:1px solid #333;color:inherit;text-align:center;padding:5px}
     #tvSide{grid-area:side;border-left:1px solid #2e2e2e;overflow:auto;padding:10px}#tv #tvList button{display:flex;justify-content:space-between;width:100%}
     #tvSide dl{display:grid;grid-template-columns:auto auto;gap:6px;margin:12px 0}#tvSide dd{margin:0;text-align:right}
-    #tvBot tr[data-go]{cursor:pointer}#tvBot th{text-align:left;padding:2px 6px}#tvBot{grid-area:bot;max-height:380px;border-top:1px solid #2e2e2e;overflow:auto;padding:8px}#tvBot table{width:100%}#tvBot td{padding:2px 6px}
+    #tvBot{grid-area:bot;border-top:1px solid #2e2e2e;overflow:auto;padding:8px}#tvBot table{width:100%}#tvBot td{padding:2px 6px}
     #tvInds{position:absolute;z-index:5;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:8px;display:grid;gap:6px;white-space:nowrap}
     #tvText{position:absolute;z-index:4;background:#1e1e1e;color:#fff;border:1px solid #4c8dff}
     @media(max-width:760px){#tv{grid-template:'top top' auto 'tools chart' 480px 'side side' auto 'bot bot' 180px/44px minmax(0,1fr)}}
     </style><div id="tv">
-    <div id="tvTop"><button id="tvSym" title="Search symbols"></button>${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
+    <div id="tvTop"><select id="tvSym" aria-label="Symbol"></select>${[['1m',1],['5m',5],['15m',15],['1h',60],['4h',240],['D',1440],['W',10080]].map(t => btn('tf', t[1], t[0])).join('')}
       <select id="tvType" aria-label="Chart type"><option value="c">Candles</option><option value="b">Bars</option><option value="l">Line</option><option value="a">Area</option></select>
       <details><summary>Indicators</summary><div id="tvInds">${[['vwap','VWAP session',1],['vol','Volume',1],['sma','SMA 20'],['ema','EMA 50'],['bb','Bollinger 20, 2']].map(i => `<label><input type="checkbox" data-ind="${i[0]}" ${i[2] ? 'checked' : ''}> ${i[1]}</label>`).join('')}</div></details>
       <button data-tool="alert">⏰ Alert</button><button id="tvPlay">⏵ Replay</button><button id="tvStep" title="Next candle">⏭</button>
       <select id="tvSpeed" aria-label="Replay speed"><option value="600">1x</option><option value="200">3x</option><option value="60">10x</option></select>
       <button id="tvUndo" title="Undo drawing">↶</button><button id="tvRedo" title="Redo drawing">↷</button>
       <span style="flex:1"></span><label class="f">Import CSV or ZIP<input id="tvFile" type="file" accept=".csv,.zip" multiple hidden></label><button id="tvLoad" class="on">▷ Backtest</button><button id="tvShot" title="Save chart image">📷</button><button id="tvFull" title="Fullscreen">⛶</button></div>
-    <div id="tvPick" hidden><input id="tvFind" type="search" placeholder="Search symbol" autocomplete="off"><div id="tvHits"></div></div>
     <div id="tvTools">${rail}</div>
     <div id="tvWrap"><canvas id="tvCv"></canvas><div id="tvHead"><div id="tvLeg"></div><p><button id="tvSell"></button> <input id="tvQty" type="number" min="1" value="1" aria-label="Quantity"> <button id="tvBuy"></button></p><div id="tvVals"></div></div></div>
     <aside id="tvSide"><b>Watchlist</b><div id="tvList"></div><dl id="tvAcc"></dl>
@@ -2561,7 +2537,7 @@ json.dumps(result)
 
     const cv = byId('tvCv'), ctx = cv.getContext('2d'), SLIP = 0.0005, FEE = 0.0005, sets = {};
     let name, B, base, tf, cut, A = [], map = [], timer, cash, qty, cost, fills, shapes = [], redo = [], tool = 'cur', span = 160, off = 0, mouse, drag, temp, view, src;
-    let magnet = false, locked = false, hidden = false, keep = false, fly, pending, lastCode = byId('pyCode').value;
+    let magnet = false, locked = false, hidden = false, keep = false, fly, pending, report = null, showReport = false, lastCode = byId('pyCode').value;
     const money = v => '₹' + Math.round(v).toLocaleString('en-IN'), on = (id, f) => byId(id).onclick = f;
     const inds = () => Object.fromEntries([...paperSec.querySelectorAll('[data-ind]')].map(e => [e.dataset.ind, e.checked]));
     const key = t => { const day = Math.floor(t / 864e5); return tf >= 10080 ? Math.floor((day + 3) / 7) : tf >= 1440 ? day : Math.floor(t / (tf * 6e4)); };
@@ -2587,7 +2563,7 @@ json.dumps(result)
     const stop = () => { clearInterval(timer); timer = null; byId('tvPlay').textContent = '⏵ Replay'; };
     const account = () => { stop(); cash = 1000000; qty = cost = 0; fills = []; };
     const use = n => {
-      if (!n.startsWith('Sim')) remember(n);
+      if (name !== n) report = null;
       name = n; B = sets[n]; base = Infinity;
       for (let i = 1; i < Math.min(B.length, 300); i++) base = Math.min(base, (B[i].t - B[i - 1].t) / 6e4 || Infinity);
       base = Number.isFinite(base) ? base : 1440;
@@ -2595,6 +2571,7 @@ json.dumps(result)
       byId('tvAuto').checked = B[0].pos !== undefined; byId('tvAuto').disabled = B[0].pos === undefined;
       account(); build(); render();
     };
+    window.__quarkData = sets;
     // Random practice data, clearly labelled as simulated
     const sample = () => {
       let p = 25300, s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
@@ -2610,23 +2587,11 @@ json.dumps(result)
       Commodities: 'GOLD SILVER PLATINUM PALLADIUM COPPER ALUMINIUM CRUDEOIL BRENT NATURALGAS GASOLINE HEATINGOIL CORN WHEAT SOYBEAN SOYMEAL SOYOIL OATS RICE COFFEE SUGAR COCOA COTTON ORANGEJUICE LIVECATTLE LEANHOGS FEEDERCATTLE'
     };
     let wanted = null;
-    let recent = [];
-    try { recent = JSON.parse(localStorage.getItem('quarkRecent')) || []; } catch (e) { }
-    const remember = n => { recent = [n, ...recent.filter(x => x !== n)].slice(0, 6); try { localStorage.setItem('quarkRecent', JSON.stringify(recent)); } catch (e) { } };
-    const clean = n => n.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';');
-    // Empty search shows recent symbols; typing searches everything
-    const hits = () => {
-      const q = byId('tvFind').value.trim().toUpperCase();
-      const groups = Object.entries(SYMBOLS).map(([g, l]) => [g, l.split(' ')]), known = groups.flatMap(g => g[1]);
-      const item = (n, g) => `<button data-sym="${encodeURIComponent(n)}"><span>${clean(n)}${sets[n] ? ' ✓' : ''}</span><span style="color:#868b98">${g}</span></button>`;
-      const kind = n => groups.find(g => g[1].includes(n))?.[0] || 'Imported';
-      if (!q) return '<small>Recent</small>' + (recent.map(n => item(n, kind(n))).join('') || '<small>Nothing yet. Type a name to search.</small>');
-      const all = [...known, ...Object.keys(sets).filter(n => !known.includes(n))].filter(n => (n + ' ' + kind(n)).toUpperCase().includes(q));
-      return all.slice(0, 30).map(n => item(n, kind(n))).join('') || '<small>No match. Use Import CSV or ZIP to add it.</small>';
-    };
     const symbolMenu = () => {
-      byId('tvSym').textContent = `🔍 ${name.startsWith('Sim') ? 'SIMULATED' : name.slice(0, 20)}`;
-      if (!byId('tvPick').hidden) byId('tvHits').innerHTML = hits();
+      window.dispatchEvent(new Event('quark-data'));
+      const known = Object.values(SYMBOLS).join(' ').split(' '), others = Object.keys(sets).filter(n => !known.includes(n));
+      const opt = n => `<option value="${encodeURIComponent(n)}" ${n === name ? 'selected' : ''}>${n.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';')}${sets[n] ? ' ✓' : ''}</option>`;
+      byId('tvSym').innerHTML = `<optgroup label="Loaded data">${others.map(opt).join('')}</optgroup>` + Object.entries(SYMBOLS).map(([g, l]) => `<optgroup label="${g}">${l.split(' ').map(opt).join('')}</optgroup>`).join('');
     };
     // Imported files are kept in this browser so they only need loading once
     const store = (mode, fn) => { try { const o = indexedDB.open('quarkCandles', 1); o.onupgradeneeded = () => o.result.createObjectStore('csv'); o.onsuccess = () => fn(o.result.transaction('csv', mode).objectStore('csv')); o.onerror = () => toast('This browser could not save the data.'); } catch (e) { } };
@@ -2675,7 +2640,8 @@ json.dumps(result)
       if (pending && d.c.length === pending.rows) {
         const job = pending; pending = null;
         sets[job.name].forEach((r, i) => r.pos = d.pos[job.groups[i]]);
-        use(job.name); tf = job.tf; cut = B.length; build(); byId('tvAuto').checked = true; simulate(cut); render(); return;
+        report = { m: res.metrics, eq: res.charts.eq, note: `${job.name.replace(/[<>&]/g, '')}, ${job.label} candles, costs from the Backtesting page` };
+        use(job.name); showReport = true; panels(); return;
       }
       pending = null; const n = 'Backtest: ' + (res.metrics?.source || 'data');
       sets[n] = d.c.map((c, i) => ({ t: Date.parse(d.d[i].replace(' ', 'T') + (d.d[i].length > 10 ? 'Z' : '')), o: d.o[i], h: d.h[i], l: d.l[i], c, v: d.v[i], pos: d.pos[i] }));
@@ -2683,6 +2649,13 @@ json.dumps(result)
     };
 
     const stamp = t => new Date(t).toISOString().slice(base < 1440 ? 5 : 0, base < 1440 ? 16 : 10).replace('T', ' ');
+    const reportHtml = () => {
+      if (pending) return '<p>Running backtest…</p>';
+      if (!report) return '<p>Press Backtest to test your Python strategy on this chart.</p>';
+      const m = report.m, eq = report.eq, lo = Math.min(0, ...eq), hi = Math.max(0, ...eq), span = hi - lo || 1;
+      const pts = eq.map((v, i) => `${i / Math.max(1, eq.length - 1) * 600},${45 - (v - lo) / span * 40}`).join(' ');
+      return `<div id="tvReport"><p>${report.note}</p><dl>${[['Net return', m.net_ret], ['Buy and hold', m.bench_ret], ['Win rate', m.win_rate], ['Trades', m.round_trips], ['Profit factor', m.pf], ['Max drawdown', m.max_dd], ['Sharpe', m.sharpe]].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl><svg viewBox="0 0 600 50" width="100%" height="50" preserveAspectRatio="none" aria-label="Equity curve"><polyline fill="none" stroke="#2962ff" points="${pts}"/></svg></div>`;
+    };
     // Runs the Python editor on the chart's candles at the selected timeframe
     const runBacktest = () => {
       const run = byId('btRunBtn'); if (run.disabled) return;
@@ -2691,8 +2664,8 @@ json.dumps(result)
       stop(); const keepCut = cut; cut = B.length; build();
       const rows = A.map(a => `${new Date(B[a.i].t).toISOString().slice(0, tf < 1440 ? 16 : 10).replace('T', ' ')},${a.o},${a.h},${a.l},${a.c},${a.v}`);
       const groups = [...map]; cut = keepCut; build();
-      pending = { name, groups, tf, rows: rows.length, keepCut, label: byId('tv').querySelector(`[data-tf="${tf}"]`)?.textContent || '' };
-      window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
+      pending = { name, groups, rows: rows.length, keepCut, label: byId('tv').querySelector(`[data-tf="${tf}"]`)?.textContent || '' };
+      showReport = true; window.__tvCsv = 'Date,Open,High,Low,Close,Volume\n' + rows.join('\n');
       panels(); run.click();
     };
     const panels = () => {
@@ -2702,7 +2675,7 @@ json.dumps(result)
       paperSec.querySelectorAll('[data-tf]').forEach(b => { b.disabled = +b.dataset.tf < base; b.classList.toggle('on', +b.dataset.tf === tf); });
       byId('tvList').innerHTML = Object.entries(sets).map(([n, r]) => { const c = (n === name ? r[cut - 1] : r.at(-1)).c; return `<button data-set="${encodeURIComponent(n)}" class="${n === name ? 'on' : ''}"><span>${n.replace(/[<>&]/g, '').slice(0, 18)}</span><span>${c.toFixed(1)}</span></button>`; }).join('');
       byId('tvAcc').innerHTML = [['Equity', money(eq)], ['Cash', money(cash)], ['Position', qty || 'Flat'], ['Avg price', qty ? (cost / qty).toFixed(2) : '-'], ['Open P&L', money(qty * p - cost)]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-      byId('tvBot').innerHTML = '<b>Trade history</b>' + (pending ? '<p>Running backtest…</p>' : tradeTable());
+      byId('tvBot').innerHTML = `<button data-tab="trades" class="${showReport ? '' : 'on'}">Trade history</button><button data-tab="report" class="${showReport ? 'on' : ''}">Backtest results</button>` + (showReport ? reportHtml() : fills.length ? '<table>' + fills.slice(-80).reverse().map(f => `<tr><td>${stamp(B[f.i].t)}</td><td>${f.buy ? 'Buy' : 'Sell'}</td><td>${f.n}</td><td>${f.price.toFixed(2)}</td><td>${f.pnl === null ? '' : money(f.pnl)}</td></tr>`).join('') + '</table>' : '<p>No trades yet.</p>');
     };
 
     const draw = () => {
@@ -2756,13 +2729,7 @@ json.dumps(result)
         if (s.t === 'ruler') { box(x1, y1, x2, y2, '#2962ff33'); text(`${(b.v - a.v).toFixed(1)} (${((b.v / a.v - 1) * 100).toFixed(2)}%), ${Math.round(b.i - a.i)} bars`, x2 + 4, y2); }
       });
       c.textAlign = 'center';
-      trades().forEach(t => {
-        const k = map[t.in.i], e = t.out ? map[t.out.i] : A.length - 1; if (k === undefined || e < from || k >= end) return;
-        const long = t.side > 0, col = long ? '#22ab94' : '#f23645', ky = long ? y(A[k].l) + 6 : y(A[k].h) - 6, d = long ? 1 : -1;
-        if (t.out) { line(x(k), y(t.in.price), x(e), y(t.out.price), t.pnl < 0 ? '#f23645' : '#22ab94', [4, 3]); text('×', x(e), y(t.out.price) + 5, '#ffb300'); }
-        c.fillStyle = col; c.beginPath(); c.moveTo(x(k), ky); c.lineTo(x(k) - 6, ky + 10 * d); c.lineTo(x(k) + 6, ky + 10 * d); c.fill();
-        text(long ? 'Long' : 'Short', x(k), ky + (long ? 22 : -14), col);
-      });
+      fills.forEach(f => { const k = map[f.i]; if (k >= from && k < end) text(f.buy ? '▲B' : '▼S', x(k), f.buy ? y(A[k].l) + 14 : y(A[k].h) - 6, f.buy ? '#4c8dff' : '#f23645'); });
       c.textAlign = 'left'; c.restore();
       const tag = (v, col, q = y(v)) => { box(pw, q - 10, W, q + 10, col); text(v.toFixed(1), pw + 8, q + 4, col === '#ddd' ? '#000' : '#fff'); };
       const last = A.at(-1); tags.forEach(t => tag(...t)); if (I.vwap && last.vwap) tag(last.vwap, '#2962ff');
@@ -2784,35 +2751,14 @@ json.dumps(result)
       const pnl = shut ? shut * (price - avg) * Math.sign(qty) - fee * shut / n : null;
       cost += -shut * avg * Math.sign(qty) + dir * (n - shut) * price;
       qty += dir * n; cash -= dir * n * price + fee;
-      fills.push({ i, buy, n, price, pnl, exit: shut > 0, open: n > shut ? dir : 0 }); return true;
-    };
-    const follow = i => {
-      const r = B[i];
-      if (r.pos === undefined || Math.sign(qty) === r.pos) return;
-      if (qty) order(qty < 0, Math.abs(qty), r.o, i);
-      if (r.pos) order(r.pos > 0, Infinity, r.o, i);
-    };
-    const simulate = to => { account(); for (let i = 1; i < to; i++) follow(i); };
-    // Pairs each entry with its exit
-    const trades = () => {
-      const list = []; let t;
-      for (const f of fills) {
-        if (f.exit && t) { t.out = f; t.pnl = (t.pnl || 0) + f.pnl; t = null; }
-        if (f.open) { t = { side: f.open, in: f }; list.push(t); }
-      }
-      return list;
-    };
-    const tradeTable = () => {
-      const list = trades(); if (!list.length) return '<p>No trades yet.</p>';
-      return '<table><tr><th>Side</th><th>Entry</th><th>Price</th><th>Exit</th><th>Price</th><th>P&L</th></tr>' + list.reverse().map(t =>
-        `<tr data-go="${t.in.i}"><td style="color:${t.side > 0 ? '#22ab94' : '#f23645'}">${t.side > 0 ? 'Long' : 'Short'}</td><td>${stamp(B[t.in.i].t)}</td><td>${t.in.price.toFixed(2)}</td><td>${t.out ? stamp(B[t.out.i].t) : 'Open'}</td><td>${t.out ? t.out.price.toFixed(2) : ''}</td><td style="color:${t.pnl < 0 ? '#f23645' : '#22ab94'}">${t.out ? money(t.pnl) : ''}</td></tr>`).join('') + '</table>';
+      fills.push({ i, buy, n, price, pnl }); return true;
     };
     const next = () => {
       if (cut >= B.length) return stop();
       const k = key(B[cut].t);
       while (cut < B.length && key(B[cut].t) === k) {
         const r = B[cut], i = cut++;
-        if (byId('tvAuto').checked) follow(i);
+        if (byId('tvAuto').checked) { if (Math.sign(qty) !== r.pos) { if (qty) order(qty < 0, Math.abs(qty), r.o, i); if (r.pos) order(r.pos > 0, Infinity, r.o, i); } }
         shapes.filter(s => s.t === 'alert' && !s.hit && r.l <= s.p[0].v && r.h >= s.p[0].v).forEach(s => { s.hit = true; toast('Alert: price reached ' + s.p[0].v.toFixed(1)); });
       }
       off = 0; build(); render();
@@ -2860,11 +2806,7 @@ json.dumps(result)
       }
     }, { passive: false });
     paperSec.addEventListener('click', e => {
-      const row = e.target.closest('[data-go]');
-      if (row) { off = A.length - 1 - map[+row.dataset.go] - Math.floor(span / 2); draw(); return; }
       const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'tvSym') { const box = byId('tvPick'); box.hidden = !box.hidden; if (!box.hidden) { byId('tvFind').value = ''; byId('tvHits').innerHTML = hits(); byId('tvFind').focus(); } }
-      if (b.dataset.sym) choose(decodeURIComponent(b.dataset.sym));
       if (b.dataset.tf) { tf = +b.dataset.tf; off = 0; build(); render(); }
       if (b.dataset.tool) pick(b.dataset.tool);
       if (b.dataset.group) {
@@ -2872,13 +2814,11 @@ json.dumps(result)
         fly = document.createElement('div'); fly.id = 'tvFly'; fly.style.cssText = `left:${r.right + 4}px;top:${r.top}px`;
         fly.innerHTML = GROUPS[b.dataset.group].map(g => `<button data-tool="${g[0]}">${g[1]}</button>`).join(''); byId('tv').append(fly);
       }
+      if (b.dataset.tab) { showReport = b.dataset.tab === 'report'; panels(); }
       if (b.dataset.set && decodeURIComponent(b.dataset.set) !== name) use(decodeURIComponent(b.dataset.set));
     });
-    byId('tvFind').oninput = () => byId('tvHits').innerHTML = hits();
-    byId('tvFind').onkeydown = e => { if (e.key === 'Escape') byId('tvPick').hidden = true; if (e.key === 'Enter') byId('tvHits').querySelector('[data-sym]')?.click(); };
-    document.addEventListener('pointerdown', e => { if (!e.target.closest('#tvPick, #tvSym')) byId('tvPick').hidden = true; });
     byId('tvInds').onchange = byId('tvType').onchange = draw;
-    on('tvPlay', () => { if (timer) return stop(); if (cut >= B.length) { cut = Math.max(2, Math.floor(B.length * 0.7)); off = 0; simulate(byId('tvAuto').checked ? cut : 1); build(); render(); } timer = setInterval(next, +byId('tvSpeed').value); byId('tvPlay').textContent = '⏸ Pause'; });
+    on('tvPlay', () => { if (timer) return stop(); timer = setInterval(next, +byId('tvSpeed').value); byId('tvPlay').textContent = '⏸ Pause'; });
     byId('tvSpeed').onchange = () => { if (timer) { clearInterval(timer); timer = setInterval(next, +byId('tvSpeed').value); } };
     on('tvStep', next); on('tvBuy', () => manual(true)); on('tvSell', () => manual(false));
     on('tvKill', () => { stop(); byId('tvAuto').checked = false; if (qty) order(qty < 0, Math.abs(qty), B[cut - 1].c, cut - 1); render(); });
@@ -2893,8 +2833,8 @@ json.dumps(result)
     on('tvFull', () => document.fullscreenElement ? document.exitFullscreen() : byId('tv').requestFullscreen?.());
     on('tvLoad', runBacktest);
     byId('tvFile').onchange = async e => { const files = [...e.target.files], sym = wanted; e.target.value = ''; wanted = null; await addFiles(files, sym); };
-    const choose = async n => {
-      byId('tvPick').hidden = true;
+    byId('tvSym').onchange = async e => {
+      const n = decodeURIComponent(e.target.value);
       if (sets[n]) return use(n);
       // First look for the file on the website itself
       try {
@@ -2904,8 +2844,6 @@ json.dumps(result)
       } catch (err) { }
       wanted = n; symbolMenu(); toast(`No data for ${n} yet. Press Import CSV and choose its file.`); byId('tvFile').click();
     };
-    // A CSV chosen on the Backtesting or Python page shows up here too
-    document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
     store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
     sets['Simulated 1m practice'] = sample(); use('Simulated 1m practice'); pick('cur');
     new ResizeObserver(draw).observe(byId('tvWrap'));
@@ -2998,6 +2936,107 @@ def generate_signals(df):
       msg.textContent = e.message + ' Your code was not changed.';
     }
   };
+})();
+</script>
+<style>
+.q-pick{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.q-pick label{display:grid;gap:3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#8a8a94}
+.q-pick select,.q-pick input{background:#09090b;color:#f4f4f5;border:1px solid #2a2a32;border-radius:5px;padding:5px 8px;font-size:12px;max-width:190px}
+.q-amt{margin:10px 0;padding:10px 14px;border:1px solid #242429;border-radius:8px;background:#111114;font-size:14px}
+[data-theme=light] :is(.q-pick select,.q-pick input,.q-amt){background:#fff;color:#17171a;border-color:#d5d1c6}
+</style>
+<script>
+(function(){
+  'use strict';
+  const SAMPLE = '', INTERVALS = [[0,'As imported'],[1,'1 min'],[5,'5 min'],[15,'15 min'],[30,'30 min'],[60,'1 hour'],[1440,'1 day'],[10080,'1 week']];
+  const state = { sym: SAMPLE, iv: 0, amt: 100000 };
+  let last = null, shownNames = null;
+  const data = () => window.__quarkData || {};
+  const names = () => Object.keys(data()).filter(n => !n.startsWith('Backtest: '));
+  const inr = v => (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN');
+
+  // Smallest gap between candles, in minutes
+  const baseOf = rows => {
+    let b = Infinity;
+    for (let i = 1; i < Math.min(rows.length, 300); i++) { const g = (rows[i].t - rows[i-1].t) / 6e4; if (g > 0) b = Math.min(b, g); }
+    return Number.isFinite(b) ? b : 1440;
+  };
+  const resample = (rows, iv) => {
+    const out = []; let key;
+    for (const r of rows) {
+      const day = Math.floor(r.t / 864e5), mins = Math.floor(r.t / 6e4) - day * 1440;
+      const k = !iv ? r.t : iv >= 10080 ? Math.floor((day + 3) / 7) : iv >= 1440 ? day : day + ':' + Math.floor((mins - 555) / iv); // 555 = 9:15
+      if (k !== key) { key = k; out.push({ ...r }); continue; }
+      const a = out[out.length - 1];
+      a.h = Math.max(a.h, r.h); a.l = Math.min(a.l, r.l); a.c = r.c; a.v += r.v;
+    }
+    return out;
+  };
+
+  window.__quarkPick = () => {
+    if (state.sym === SAMPLE) return { csv: '', label: 'sample data (made up, not real NIFTY)' };
+    const rows = data()[state.sym];
+    if (!rows) return { error: 'That data is no longer loaded. Choose another symbol.' };
+    const base = baseOf(rows);
+    if (state.iv && state.iv < base) return { error: 'This data is too coarse for that interval.' };
+    const bars = resample(rows, state.iv);
+    if (bars.length < 30) return { error: 'Fewer than 30 candles at this interval. Choose a smaller one.' };
+    const daily = (state.iv || base) >= 1440;
+    const lines = bars.map(b => [new Date(b.t).toISOString().slice(0, daily ? 10 : 16).replace('T', ' '), b.o, b.h, b.l, b.c, b.v].join(','));
+    const iv = INTERVALS.find(x => x[0] === state.iv)[1];
+    return { csv: 'Date,Open,High,Low,Close,Volume\n' + lines.join('\n'), label: state.sym + ' · ' + iv };
+  };
+
+  const boxes = [], outs = [];
+  const showText = () => {
+    let text = '';
+    if (last && state.amt > 0) {
+      const end = state.amt * (1 + last.ret / 100), diff = end - state.amt;
+      text = `${inr(state.amt)} → ${inr(end)}  (${diff >= 0 ? 'gain' : 'loss'} ${inr(Math.abs(diff))}, ${last.ret.toFixed(2)}%) · ${last.label} · past data only, not a forecast`;
+    }
+    outs.forEach(o => { o.textContent = text; o.hidden = !text; o.style.color = last && last.ret < 0 ? '#f87171' : '#4ade80'; });
+  };
+  window.__quarkShowAmount = r => { last = r; showText(); };
+
+  const refresh = () => {
+    const list = names(), sig = JSON.stringify(list);
+    if (sig !== shownNames) {
+      shownNames = sig;
+      if (state.sym !== SAMPLE && !list.includes(state.sym)) state.sym = SAMPLE;
+      boxes.forEach(b => {
+        b.sym.replaceChildren(new Option('Sample (made-up daily data)', SAMPLE), ...list.map(n => new Option(n, n)));
+      });
+    }
+    const rows = data()[state.sym], base = rows ? baseOf(rows) : 1440;
+    const allowed = v => rows ? !v || v >= base : !v;
+    if (!allowed(state.iv)) state.iv = 0;
+    boxes.forEach(b => {
+      b.sym.value = state.sym;
+      [...b.iv.options].forEach(o => o.disabled = !allowed(+o.value));
+      b.iv.value = state.iv;
+      if (document.activeElement !== b.amt) b.amt.value = state.amt;
+    });
+  };
+
+  const build = (parent, before, outAfter) => {
+    const el = document.createElement('div'); el.className = 'q-pick';
+    el.innerHTML = '<label>Stock / Index<select title="Import more with Import CSV or ZIP in Paper Trading"></select></label><label>Interval<select></select></label><label>Amount (₹)<input type="number" min="1" step="1000" style="width:110px"></label>';
+    const [sym, iv] = el.querySelectorAll('select'), amt = el.querySelector('input');
+    INTERVALS.forEach(([v, t]) => iv.add(new Option(t, v)));
+    sym.onchange = () => { state.sym = sym.value; last = null; refresh(); showText(); };
+    iv.onchange = () => { state.iv = +iv.value; last = null; refresh(); showText(); };
+    amt.oninput = () => { state.amt = Number(amt.value); refresh(); showText(); };
+    parent.insertBefore(el, before);
+    const out = document.createElement('div'); out.className = 'q-amt'; out.hidden = true; out.setAttribute('role', 'status');
+    outAfter.after(out);
+    boxes.push({ sym, iv, amt }); outs.push(out);
+  };
+
+  const ide = document.querySelector('#python .q-ide-right'), bt = document.querySelector('#backtesting .q-bt-fields');
+  build(ide, ide.firstChild, document.querySelector('#python .q-ide'));
+  build(bt, bt.firstChild, document.querySelector('#backtesting .q-bt-bar'));
+  window.addEventListener('quark-data', refresh);
+  refresh();
 })();
 </script>
 </body></html>
