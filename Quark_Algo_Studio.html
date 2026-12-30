@@ -4214,6 +4214,16 @@ ${riskBlock}
           <label class="lv-f">Max Daily Loss (₹)<input type="number" id="lvMaxLoss" value="500" min="50" step="50"></label>
           <label class="lv-f">Market Protection %<input type="number" id="lvMpp" value="0.5" min="0.1" max="5" step="0.1"></label>
           <label class="lv-f">Throttle Cap (OPS)<input type="number" id="lvMaxOps" value="8" min="1" max="10" step="1"></label>
+          <label class="lv-f">Live Feed Symbol (YF)<input type="text" id="lvYfSym" value="^NSEI" placeholder="^NSEI / RELIANCE.NS"></label>
+          <label class="lv-f">Feed Interval
+            <select id="lvYfInt">
+              <option value="5m" selected>5m (Recommended)</option>
+              <option value="1m">1m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+            </select>
+          </label>
+          <label class="lv-f">Poll Every (sec)<input type="number" id="lvPollSec" value="30" min="10" max="300" step="5"></label>
         </div>
         <div class="lv-checks">
           <label class="lv-chk"><input type="checkbox" id="lvDryOnly" checked disabled> DRY_RUN = True (No Broker Connected)</label>
@@ -4299,7 +4309,10 @@ ${riskBlock}
     misWindow: byId('lvMisWindow').checked,
     dupGuard: byId('lvDupGuard').checked,
     seg: byId('btSegment')?.value || 'eq_intra',
-    slipBps: Math.max(0, Number(byId('btSlip')?.value || 5))
+    slipBps: Math.max(0, Number(byId('btSlip')?.value || 5)),
+    yfSym: (byId('lvYfSym')?.value || '^NSEI').trim() || '^NSEI',
+    yfInt: byId('lvYfInt')?.value || '5m',
+    pollSec: Math.max(10, Number(byId('lvPollSec')?.value || 30))
   });
 
   const calcCharges = (buy, turnover, seg) => {
@@ -4744,12 +4757,48 @@ def start_monitor_server(runner: RiskGuardedRunner):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"[Quark Runner] Monitor listening on :{MONITOR_PORT} (/status, /kill) | DRY_RUN={DRY_RUN}")
 
+# ==================== FREE LIVE-CANDLE POLLING (YFINANCE) ====================
+YF_SYMBOL = "${cfg.yfSym}"          # e.g. ^NSEI, ^NSEBANK, RELIANCE.NS, TCS.NS
+CANDLE_INTERVAL = "${cfg.yfInt}"    # 1m, 5m, 15m, 1h
+POLL_SECONDS = ${cfg.pollSec}
+
+def fetch_completed_candles(symbol: str, interval: str) -> pd.DataFrame:
+    import yfinance as yf
+    period = "5d" if interval != "1h" else "1mo"
+    try:
+        df = yf.download(symbol, period=period, interval=interval, auto_adjust=True, multi_level_index=False, progress=False)
+    except TypeError:
+        df = yf.download(symbol, period=period, interval=interval, auto_adjust=True, progress=False)
+    if df is None or df.empty:
+        return pd.DataFrame()
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    cols = [c for c in ("Open", "High", "Low", "Close", "Volume") if c in df.columns]
+    df = df[cols].dropna(subset=["Close"]).copy()
+    if "Volume" not in df.columns:
+        df["Volume"] = 0
+    # Drop the last (still-forming) candle so signals only fire on completed candle close
+    return df.iloc[:-1] if len(df) > 2 else df
+
 if __name__ == "__main__":
-    runner = RiskGuardedRunner(symbol="NIFTY 50")
+    runner = RiskGuardedRunner(symbol=YF_SYMBOL)
     start_monitor_server(runner)
-    print("Runner initialized. Feed completed candles into runner.on_candle_close(df). Press Ctrl+C to exit.")
+    print(f"[Quark Live Dry-Run] Polling {YF_SYMBOL} ({CANDLE_INTERVAL}) every {POLL_SECONDS}s | DRY_RUN={DRY_RUN}")
+    print("Connect Quark Live Execution -> VPS Monitor to http://127.0.0.1:8000 (or your VPS IP). Press Ctrl+C to stop.")
+    last_bar_ts = None
     while True:
-        time.sleep(1)
+        try:
+            if not runner.halted:
+                df = fetch_completed_candles(YF_SYMBOL, CANDLE_INTERVAL)
+                if not df.empty:
+                    newest_ts = df.index[-1]
+                    if newest_ts != last_bar_ts:
+                        last_bar_ts = newest_ts
+                        print(f"[{runner.now_ist().strftime('%H:%M:%S IST')}] New {CANDLE_INTERVAL} candle closed ({newest_ts}) | Close={df['Close'].iloc[-1]:.2f}")
+                        runner.on_candle_close(df.reset_index(drop=True))
+        except Exception as exc:
+            print(f"[Feed Error] {exc}")
+        time.sleep(POLL_SECONDS)
 `;
     const blob = new Blob([runnerPy], { type: 'text/x-python;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'live_runner.py'; a.click(); URL.revokeObjectURL(a.href);
