@@ -742,10 +742,8 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
           <span class="q-sync-pill synced" id="pySyncBadge">● Synced with Visual</span>
         </div>
         <div class="q-ide-right">
-          <label class="q-ibtn" style="cursor:pointer;margin:0">
-            Upload CSV
-            <input type="file" id="pyCsvInput" accept=".csv,text/csv" hidden>
-          </label>
+          <button type="button" class="q-ibtn q-sym-trigger" id="pySymBtn" title="Select Index, Stock, Commodity, or loaded CSV"><span class="q-sym-txt">NIFTY 50 (Sample)</span> <span style="opacity:.6">▾</span></button>
+          <input type="file" id="pyCsvInput" accept=".csv,.zip,text/csv" hidden>
           <button type="button" class="q-ibtn" id="pySyncBtn">Sync Visual</button>
           <button type="button" class="q-ibtn danger" id="pyClearCode">Clear</button>
           <button type="button" class="q-ibtn" id="pyCopyBtn">Copy</button>
@@ -797,6 +795,30 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
         <label class="q-bt-f">Slippage (bps/side)
           <input type="number" id="btSlip" value="5" min="0" max="100" step="1" style="width:92px">
         </label>
+        <label class="q-bt-f">Candle Interval
+          <select id="btInterval">
+            <option value="auto" selected>Auto (Native)</option>
+            <option value="1min">1 min</option>
+            <option value="5min">5 min</option>
+            <option value="15min">15 min</option>
+            <option value="1h">1 hour</option>
+            <option value="4h">4 hour</option>
+            <option value="1D">Daily (1D)</option>
+            <option value="1W">Weekly (1W)</option>
+          </select>
+        </label>
+        <label class="q-bt-f">Test Period
+          <select id="btPeriodPreset">
+            <option value="all" selected>All Data</option>
+            <option value="1m">Last 1M</option>
+            <option value="3m">Last 3M</option>
+            <option value="6m">Last 6M</option>
+            <option value="1y">Last 1Y</option>
+            <option value="3y">Last 3Y</option>
+            <option value="5y">Last 5Y</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
         <label class="q-bt-f">From Date
           <input type="date" id="btFromDate" style="background:#09090b;color:#f4f4f5;border:1px solid #2a2a32;border-radius:5px;padding:4px 7px;font-size:12px">
         </label>
@@ -809,10 +831,8 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
         </label>
       </div>
       <div class="q-ide-right">
-        <label class="q-ibtn" style="cursor:pointer;margin:0">
-          <span id="btCsvLabel">Upload CSV</span>
-          <input type="file" id="btCsvInput" accept=".csv,text/csv" hidden>
-        </label>
+        <button type="button" class="q-ibtn q-sym-trigger" id="btSymBtn" title="Select Index, Stock, Commodity, or loaded CSV"><span id="btCsvLabel" class="q-sym-txt">NIFTY 50 (Sample)</span> <span style="opacity:.6">▾</span></button>
+        <input type="file" id="btCsvInput" accept=".csv,.zip,text/csv" hidden>
         <button type="button" class="q-ibtn" id="btEditCode">Edit Python</button>
         <button type="button" class="q-ibtn run" id="btRunBtn">▶ Run Backtest</button>
       </div>
@@ -1107,6 +1127,19 @@ main.wrap{padding-top:14px!important;padding-bottom:40px!important}
   }
   byId('pyCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
   byId('btCsvInput').addEventListener('change', e => handleCsvFile(e.target.files?.[0]));
+  window.__quarkSetActiveCsv = (symName, csvText, maxDateIso) => {
+    uploadedCsvText = csvText || '';
+    uploadedCsvName = symName || '';
+    document.querySelectorAll('.q-sym-txt').forEach(el => {
+      const lbl = symName ? (symName.length > 18 ? symName.slice(0, 16) + '…' : symName) : 'NIFTY 50 (Sample)';
+      el.textContent = lbl;
+    });
+    window.__quarkDatasetEnd = maxDateIso || '2026-12-30';
+    if (byId('btPeriodPreset')?.value && byId('btPeriodPreset').value !== 'all' && byId('btPeriodPreset').value !== 'custom') {
+      byId('btPeriodPreset').dispatchEvent(new Event('change'));
+    }
+    setStatus(symName ? `Active data: ${symName}` : 'Active data: NIFTY 50 (Sample)', 'ok');
+  };
 
   // 3. Visual Builder -> Python Compiler
   function compileVisualToPython() {
@@ -2124,6 +2157,22 @@ try:
             if pd.notna(_td):
                 df = df[df['_dt'] <= _td + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)]
     df = df.reset_index(drop=True)
+    _iv_note = "Native"
+    if not BYPASS_DATES and BT_INTERVAL and BT_INTERVAL != "auto" and len(df) >= 2:
+        _iv_mins = {"1min": 1, "5min": 5, "15min": 15, "1h": 60, "4h": 240, "1D": 1440, "1W": 10080}.get(BT_INTERVAL, 0)
+        _diffs = df['_dt'].diff().dropna().dt.total_seconds() / 60.0
+        _native_m = float(_diffs[_diffs > 0].min()) if (_diffs > 0).any() else 1440.0
+        if _iv_mins >= _native_m * 0.9:
+            _rs = df.set_index('_dt').resample(BT_INTERVAL).agg({
+                'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'
+            }).dropna(subset=['Open', 'Close']).reset_index()
+            if len(_rs) >= 5:
+                df = _rs
+                _iv_note = BT_INTERVAL
+            else:
+                _iv_note = f"Native (too few {BT_INTERVAL} bars)"
+        else:
+            _iv_note = f"Native (data is {int(round(_native_m))}m; cannot split to {BT_INTERVAL})"
     if len(df) < 5:
         raise ValueError("Selected From/To date range has fewer than 5 candles.")
     dt_col = df['_dt'].copy()
@@ -2167,7 +2216,7 @@ try:
             gross_sim = _simulate_ledger(o_arr, h_arr, l_arr, c_arr, p_arr, dates_full_all, "zero", 0.0)
 
             seg_label = sim["seg_label"]
-            print(f"Data source: {source_label} ({len(df)} candles) | Unified Engine: {seg_label} + {SLIP_BPS} bps/side · Next-bar Open fills · ₹10,000 base")
+            print(f"Data source: {source_label} ({len(df)} candles · Interval: {_iv_note}) | Unified Engine: {seg_label} + {SLIP_BPS} bps/side · Next-bar Open fills · ₹10,000 base")
 
             equity = pd.Series(sim["eq_mult"])
             strat_ret = pd.Series(sim["ret"])
@@ -2470,6 +2519,7 @@ json.dumps(result)
       py.globals.set('BT_FROM_DATE', byId('btFromDate')?.value || '');
       py.globals.set('BT_TO_DATE', byId('btToDate')?.value || '');
       py.globals.set('BYPASS_DATES', bypassDates);
+      py.globals.set('BT_INTERVAL', byId('btInterval')?.value || 'auto');
       const raw = await py.runPythonAsync(HARNESS_PY);
       const res = JSON.parse(raw);
 
@@ -3141,7 +3191,7 @@ json.dumps(result)
         last = symbol && files.length === 1 ? symbol : match || stem;
         sets[last] = rows; store('readwrite', db => db.put(rows.map(r => ({ ...r })), last));
       }
-      if (last) { name = null; use(last, false); toast(`${files.length - bad} file(s) loaded.`); }
+      if (last) { name = null; use(last, false); window.__quarkDataBridge?.loadSymbolForBacktest(last); toast(`${files.length - bad} file(s) loaded & saved.`); }
       if (bad) toast(`${bad} file(s) skipped: need date, open, high, low, close and at least 30 rows.`);
     };
     const parse = text => {
@@ -3638,6 +3688,44 @@ json.dumps(result)
     document.addEventListener('change', e => { if (['btCsvInput', 'pyCsvInput'].includes(e.target.id) && e.target.files[0]) addFiles([e.target.files[0]]); }, true);
     store('readonly', db => { db.openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { sets[cur.key] = cur.value; cur.continue(); } else symbolMenu(); }; });
     sets['Simulated 1m practice'] = sample(); use('Simulated 1m practice', false); pick('cur');
+    const rowsToCsv = rows => 'Date,Open,High,Low,Close,Volume\n' + rows.map(r => {
+      const iso = new Date(r.t).toISOString();
+      const dt = (rows.length > 1 && (rows[1].t - rows[0].t) < 864e5) ? iso.slice(0, 16).replace('T', ' ') : iso.slice(0, 10);
+      return `${dt},${r.o},${r.h},${r.l},${r.c},${r.v || 0}`;
+    }).join('\n');
+    window.__quarkDataBridge = {
+      getSets: () => sets,
+      getRecent: () => recentSyms,
+      getSymbols: () => SYMBOLS,
+      getCurrentName: () => name,
+      loadSymbolForBacktest: async symName => {
+        if (symName === '__SAMPLE_NIFTY__') {
+          window.__quarkSetActiveCsv?.('', '', '2026-12-30');
+          toast('Using built-in NIFTY 50 sample (5,000 daily bars).');
+          return true;
+        }
+        if (!sets[symName]) {
+          try {
+            const res = await fetch(`market_data/${encodeURIComponent(symName)}.csv`);
+            const rows = res.ok ? parse(await res.text()) : [];
+            if (rows.length >= 30) sets[symName] = rows;
+          } catch (err) {}
+        }
+        if (sets[symName]) {
+          const rows = sets[symName];
+          const maxIso = new Date(rows[rows.length - 1].t).toISOString().slice(0, 10);
+          window.__quarkSetActiveCsv?.(symName, rowsToCsv(rows), maxIso);
+          if (name !== symName) use(symName, false);
+          toast(`Loaded ${symName} (${rows.length.toLocaleString('en-IN')} candles) for backtesting.`);
+          return true;
+        }
+        wanted = symName;
+        toast(`No CSV stored for ${symName} yet — choose its CSV file once to save it.`);
+        byId('tvFile').click();
+        return false;
+      },
+      importNewFile: () => { wanted = null; byId('tvFile').click(); }
+    };
     new ResizeObserver(draw).observe(byId('tvWrap'));
     setInterval(sync, 500);
   }
@@ -3653,81 +3741,402 @@ json.dumps(result)
 .btn:hover,.q-ibtn:hover{filter:brightness(1.12)}
 .panel{padding:20px}
 :root[data-theme=light] :is(.panel,.py-chart,.q-adv-box,.q-kpi){box-shadow:0 4px 16px rgba(0,0,0,.07)}
-#t2c{margin:0 0 14px}#t2c label{display:block;font-weight:600;margin-bottom:6px}
-#t2c textarea{height:76px;min-height:0;white-space:pre-wrap;font:14px/1.5 inherit;padding:10px}
-#t2c div{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+#t2c{margin:0 0 12px;padding:12px 14px;background:#111319;border:1px solid #252936;border-radius:10px}
+#t2c .t2c-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#t2c .t2c-head label{margin:0;font-weight:700;font-size:13px;color:#f4f4f5;display:flex;align-items:center;gap:7px}
+#t2c .t2c-head label::before{content:"";width:7px;height:7px;border-radius:50%;background:#d6b84f}
+#t2c .t2c-chips{display:flex;gap:5px;flex-wrap:wrap}
+#t2c .t2c-chip{background:#181b24;border:1px solid #2a2e3d;color:#cbd5e1;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:500;cursor:pointer}
+#t2c .t2c-chip:hover{border-color:#d6b84f;color:#d6b84f}
+#t2c textarea{display:block;width:100%;height:74px;min-height:64px;background:#090a0e;border:1px solid #2a2e3d;border-radius:7px;color:#f4f4f5;padding:9px 12px;font:13px/1.5 Inter,-apple-system,sans-serif;resize:vertical;outline:none}
+#t2c textarea:focus{border-color:#d6b84f}
+#t2c .t2c-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#94a3b8}
+#t2cMsg.ok{color:#4ade80}#t2cMsg.err{color:#f87171}
+.q-sym-trigger{background:#171922!important;border-color:#2e3242!important;color:#f4f4f5!important;min-width:140px;justify-content:space-between}
+#qGlobalSymPop{position:fixed;z-index:95;width:300px;background:#13151c;border:1px solid #2e3242;border-radius:9px;padding:9px;box-shadow:0 20px 48px rgba(0,0,0,.76);font:12px/1.4 Inter,-apple-system,sans-serif}
+#qGlobalSymSearch{width:100%;background:#0b0c10;border:1px solid #2a2e3d;border-radius:6px;color:#f4f4f5;padding:6px 9px;font-size:12px;margin-bottom:7px;outline:none}
+#qGlobalSymSearch:focus{border-color:#d6b84f}
+.q-sym-tabs{display:flex;gap:3px;margin-bottom:7px}
+.q-sym-tabs button{flex:1;background:#181b24;border:1px solid #252936;color:#94a3b8;border-radius:5px;padding:4px 5px;font-size:11px;font-weight:600;cursor:pointer}
+.q-sym-tabs button.on{background:#d6b84f;border-color:#d6b84f;color:#11100a}
+#qGlobalSymList{max-height:220px;overflow-y:auto;display:grid;gap:2px}
+#qGlobalSymList button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#e2e8f0;padding:6px 8px;border-radius:5px;font-size:12px;text-align:left;cursor:pointer}
+#qGlobalSymList button:hover{background:#1e2230;color:#fff}
+#qGlobalSymList button.on{background:#232634;color:#d6b84f}
+.q-sym-foot{margin-top:7px;padding-top:7px;border-top:1px solid #242733;display:flex;justify-content:space-between;align-items:center;gap:6px}
 </style>
 <script>
 (function(){
-  const py = document.getElementById('python'), editor = py && py.querySelector('textarea');
+  const byId = id => document.getElementById(id);
+
+  // A. Global Symbol Picker (Indices, Stocks, Commodities + Already-Loaded CSVs) for Python IDE & Backtesting
+  const pop = document.createElement('div');
+  pop.id = 'qGlobalSymPop';
+  pop.hidden = true;
+  pop.innerHTML = `
+    <input type="text" id="qGlobalSymSearch" placeholder="Search loaded CSVs, stocks, indices, commodities…" autocomplete="off">
+    <div class="q-sym-tabs" id="qGlobalSymTabs">
+      <button type="button" data-cat="recent" class="on">Loaded</button>
+      <button type="button" data-cat="Indices">Indices</button>
+      <button type="button" data-cat="Stocks">Stocks</button>
+      <button type="button" data-cat="Commodities">Commodities</button>
+    </div>
+    <div id="qGlobalSymList"></div>
+    <div class="q-sym-foot">
+      <button type="button" class="q-ibtn" id="qSymSampleBtn" style="font-size:11px;padding:4px 8px">Built-in NIFTY 50</button>
+      <button type="button" class="q-ibtn run" id="qSymImportBtn" style="font-size:11px;padding:4px 9px">+ Import CSV / ZIP</button>
+    </div>
+  `;
+  document.body.append(pop);
+
+  let activeCat = 'recent';
+  const esc = s => String(s).replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';');
+
+  const renderGlobalSymList = () => {
+    const bridge = window.__quarkDataBridge;
+    const listEl = byId('qGlobalSymList');
+    if (!bridge || !listEl) return;
+    const sets = bridge.getSets();
+    const syms = bridge.getSymbols();
+    const q = (byId('qGlobalSymSearch')?.value || '').trim().toLowerCase();
+    const loadedKeys = [...new Set([...bridge.getRecent().filter(k => sets[k]), ...Object.keys(sets)])];
+
+    const rowBtn = (n, tag) => `<button type="button" data-gsym="${encodeURIComponent(n)}"><span>${esc(n)}</span><span style="font-size:10.5px;color:${sets[n] ? '#4ade80' : '#64748b'}">${sets[n] ? '✓ Saved (' + sets[n].length + ')' : tag}</span></button>`;
+
+    let items = [];
+    if (q) {
+      const seen = new Set();
+      loadedKeys.filter(k => k.toLowerCase().includes(q)).forEach(k => { seen.add(k); items.push(rowBtn(k, 'Loaded')); });
+      Object.entries(syms).forEach(([grp, str]) => {
+        str.split(' ').forEach(s => {
+          if (!seen.has(s) && s.toLowerCase().includes(q)) { seen.add(s); items.push(rowBtn(s, grp)); }
+        });
+      });
+    } else if (activeCat === 'recent') {
+      items = loadedKeys.map(k => rowBtn(k, 'Loaded'));
+    } else {
+      items = (syms[activeCat] || '').split(' ').filter(Boolean).map(s => rowBtn(s, activeCat));
+    }
+    listEl.innerHTML = items.length ? items.join('') : '<div style="padding:10px;color:#64748b;text-align:center">No symbols found.</div>';
+  };
+
+  document.addEventListener('click', e => {
+    const trig = e.target.closest('#pySymBtn, #btSymBtn');
+    if (trig) {
+      const r = trig.getBoundingClientRect();
+      pop.hidden = !pop.hidden;
+      if (!pop.hidden) {
+        pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 310)) + 'px';
+        pop.style.top = (r.bottom + 5) + 'px';
+        byId('qGlobalSymSearch').value = '';
+        renderGlobalSymList();
+        byId('qGlobalSymSearch').focus();
+      }
+      return;
+    }
+    if (!e.target.closest('#qGlobalSymPop')) { pop.hidden = true; return; }
+    const tab = e.target.closest('#qGlobalSymTabs button');
+    if (tab) {
+      activeCat = tab.dataset.cat;
+      byId('qGlobalSymTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === tab));
+      renderGlobalSymList();
+      return;
+    }
+    const pick = e.target.closest('[data-gsym]');
+    if (pick) {
+      pop.hidden = true;
+      window.__quarkDataBridge?.loadSymbolForBacktest(decodeURIComponent(pick.dataset.gsym));
+      return;
+    }
+    if (e.target.id === 'qSymSampleBtn') {
+      pop.hidden = true;
+      window.__quarkDataBridge?.loadSymbolForBacktest('__SAMPLE_NIFTY__');
+      return;
+    }
+    if (e.target.id === 'qSymImportBtn') {
+      pop.hidden = true;
+      window.__quarkDataBridge?.importNewFile();
+      return;
+    }
+  });
+  byId('qGlobalSymSearch').addEventListener('input', renderGlobalSymList);
+
+  // B. Backtest Test Period Preset -> Auto-fills From Date & To Date
+  const presetEl = byId('btPeriodPreset'), fromEl = byId('btFromDate'), toEl = byId('btToDate');
+  if (presetEl && fromEl && toEl) {
+    presetEl.addEventListener('change', () => {
+      const v = presetEl.value;
+      if (v === 'all') { fromEl.value = ''; toEl.value = ''; return; }
+      if (v === 'custom') return;
+      const endStr = window.__quarkDatasetEnd || '2026-12-30';
+      const endDt = new Date(endStr + 'T00:00:00Z');
+      const startDt = new Date(endDt);
+      if (v === '1m') startDt.setUTCMonth(startDt.getUTCMonth() - 1);
+      if (v === '3m') startDt.setUTCMonth(startDt.getUTCMonth() - 3);
+      if (v === '6m') startDt.setUTCMonth(startDt.getUTCMonth() - 6);
+      if (v === '1y') startDt.setUTCFullYear(startDt.getUTCFullYear() - 1);
+      if (v === '3y') startDt.setUTCFullYear(startDt.getUTCFullYear() - 3);
+      if (v === '5y') startDt.setUTCFullYear(startDt.getUTCFullYear() - 5);
+      fromEl.value = startDt.toISOString().slice(0, 10);
+      toEl.value = endDt.toISOString().slice(0, 10);
+    });
+    [fromEl, toEl].forEach(el => el.addEventListener('change', () => {
+      presetEl.value = (fromEl.value || toEl.value) ? 'custom' : 'all';
+    }));
+  }
+
+  // C. Upgraded Natural-Language Text-to-Code Compiler
+  const py = byId('python'), editor = py && py.querySelector('textarea');
   if (!editor) return;
-  document.getElementById('qAnalytics')?.classList.remove('q-simple-hide');
+  byId('qAnalytics')?.classList.remove('q-simple-hide');
+
+  const PRESETS = [
+    ['EMA 9/21 + RSI', 'buy when ema 9 crosses above ema 21 and rsi 14 above 50, sell when ema 9 crosses below ema 21'],
+    ['RSI Mean Reversion', 'buy when rsi 14 below 30, sell when rsi 14 above 70'],
+    ['MACD + VWAP', 'buy when macd bullish cross and price above vwap, sell when macd bearish cross'],
+    ['Bollinger + SL/TP', 'buy when close crosses above upper bollinger 20, sell when close below sma 20, stop loss 2%, target 5%'],
+    ['Supertrend + ADX', 'buy when supertrend bullish and adx 14 above 20, sell when supertrend bearish']
+  ];
+
   const box = document.createElement('section');
   box.id = 't2c';
-  box.innerHTML = '<label for="t2cIn">Describe your strategy</label><textarea id="t2cIn" placeholder="buy when ema 9 crosses above ema 21 and rsi 14 above 50, sell when price below sma 50"></textarea><div><button type="button" class="btn primary" id="t2cGo">Create code</button><span id="t2cMsg" role="status">Understands price, SMA, EMA, RSI and numbers with: above, below, crosses above, crosses below, and, or.</span></div>';
+  box.innerHTML = `
+    <div class="t2c-head">
+      <label for="t2cIn">Text to Strategy Code</label>
+      <div class="t2c-chips">${PRESETS.map(([lbl, txt], i) => `<button type="button" class="t2c-chip" data-preset="${i}">${lbl}</button>`).join('')}</div>
+    </div>
+    <textarea id="t2cIn" placeholder="Examples:&#10;• buy when ema 9 crosses above ema 21 and rsi 14 > 50, sell when macd bearish cross&#10;• enter long if price above vwap and supertrend bullish, exit if close < sma 50, stop loss 1.5%, target 3%"></textarea>
+    <div class="t2c-foot">
+      <button type="button" class="q-ibtn run" id="t2cGo">Generate Python</button>
+      <button type="button" class="q-ibtn" id="t2cRun">Generate &amp; Backtest →</button>
+      <span id="t2cMsg" role="status">Supports SMA, EMA, RSI, MACD, VWAP, Bollinger, Supertrend, ADX, ATR, Stoch, Volume, mixed AND/OR, and Stop Loss / Target %.</span>
+    </div>
+  `;
   editor.closest('.q-ide').before(box);
 
-  function term(t) {
-    t = t.trim();
+  box.addEventListener('click', e => {
+    const ch = e.target.closest('.t2c-chip');
+    if (ch) { byId('t2cIn').value = PRESETS[+ch.dataset.preset][1]; byId('t2cGo').click(); }
+  });
+
+  function parseTerm(raw) {
+    let t = raw.trim().replace(/^the\s+/, '');
     let m;
-    if (/^(price|close)$/.test(t)) return 'df["Close"]';
-    if (/^\d+(\.\d+)?$/.test(t)) return t;
-    if ((m = t.match(/^(sma|ema|rsi)\s*\(?\s*([1-9]\d*)\s*\)?$/))) return `${m[1]}(${m[2]})`;
-    throw new Error(`I don't understand "${t}".`);
-  }
-  function condition(text) {
-    if (/\band\b/.test(text) && /\bor\b/.test(text)) throw new Error('Use either "and" or "or" in one rule, not both.');
-    const op = /\bor\b/.test(text) ? ' | ' : ' & ';
-    return text.split(/\b(?:and|or)\b/).map(part => {
-      const m = part.trim().match(/^(.+?)\s+(?:is\s+)?(crosses above|crosses below|above|below)\s+(.+)$/);
-      if (!m) throw new Error(`I don't understand "${part.trim()}".`);
-      const a = term(m[1]), b = term(m[3]), up = m[2].endsWith('above');
-      if (!m[2].startsWith('crosses')) return `(${a} ${up ? '>' : '<'} ${b})`;
-      const prev = x => /^[\d.]+$/.test(x) ? x : `${x}.shift(1)`;
-      return `((${a} ${up ? '>' : '<'} ${b}) & (${prev(a)} ${up ? '<=' : '>='} ${prev(b)}))`;
-    }).join(op);
+    if (/^(price|close|ltp|candle close)$/.test(t)) return 'df["Close"]';
+    if (/^(open|high|low|volume|vol)$/.test(t)) return `df["${t === 'vol' ? 'Volume' : t[0].toUpperCase() + t.slice(1)}"]`;
+    if (/^(prev|previous|yesterday'?s?)\s+(close|price|high|low|open|volume)$/.test(t)) {
+      const f = t.split(/\s+/).pop();
+      const col = f === 'price' ? 'Close' : f[0].toUpperCase() + f.slice(1);
+      return `df["${col}"].shift(1)`;
+    }
+    if (/^vwap$/.test(t)) return 'vwap()';
+    if (/^macd(\s+line)?$/.test(t)) return 'macd_line()';
+    if (/^(macd\s+)?signal(\s+line)?$/.test(t)) return 'macd_sig()';
+    if ((m = t.match(/^(?:upper\s+(?:bollinger|bb|band)|(?:bollinger|bb)\s+upper)(?:\s*\(?\s*(\d+)\s*\)?)?$/))) return `bb_upper(${m[1] || 20})`;
+    if ((m = t.match(/^(?:lower\s+(?:bollinger|bb|band)|(?:bollinger|bb)\s+lower)(?:\s*\(?\s*(\d+)\s*\)?)?$/))) return `bb_lower(${m[1] || 20})`;
+    if ((m = t.match(/^(?:avg|average)\s+vol(?:ume)?(?:\s*\(?\s*(\d+)\s*\)?)?$/))) return `df["Volume"].rolling(${m[1] || 20}).mean()`;
+    if ((m = t.match(/^(sma|ema|rsi|adx|atr|stoch|stochastic)(?:\s*\(?\s*(\d+)\s*\)?)?$/))) {
+      const fn = m[1].startsWith('stoch') ? 'stoch' : m[1];
+      const defN = { sma: 20, ema: 20, rsi: 14, adx: 14, atr: 14, stoch: 14 }[fn];
+      return `${fn}(${m[2] || defN})`;
+    }
+    if ((m = t.match(/^(\d+)\s*(?:day|bar|period)?\s*(sma|ema|rsi|adx|atr)$/))) return `${m[2]}(${m[1]})`;
+    if (/^-?\d+(?:\.\d+)?$/.test(t)) return t;
+    throw new Error(`Unrecognized term "${raw.trim()}". Try price, close, ema 9, sma 50, rsi 14, vwap, macd, upper bollinger, or a number.`);
   }
 
-  document.getElementById('t2cGo').onclick = () => {
-    const msg = document.getElementById('t2cMsg');
-    try {
-      const text = document.getElementById('t2cIn').value.toLowerCase().trim().replace(/\.$/, '');
-      const m = text.match(/^buy (?:when|if) (.+?)[,;.]?\s+(?:and )?(?:sell|exit) (?:when|if) (.+)$/);
-      if (!m) throw new Error('Write it as: buy when ..., sell when ...');
-      editor.value = `import numpy as np
+  function parseAtomic(clause) {
+    let s = clause.trim().replace(/^\(+|\)+$/g, '').trim();
+    // Shorthand pattern phrases
+    if (/^macd\s+(?:bullish|up|golden)?\s*cross(?:over|es\s+above)?$/.test(s) || /^bullish\s+macd(\s+cross)?$/.test(s))
+      return '((macd_line() > macd_sig()) & (macd_line().shift(1) <= macd_sig().shift(1)))';
+    if (/^macd\s+(?:bearish|down|death)?\s*cross(?:under|es\s+below)?$/.test(s) || /^bearish\s+macd(\s+cross)?$/.test(s))
+      return '((macd_line() < macd_sig()) & (macd_line().shift(1) >= macd_sig().shift(1)))';
+    if (/^supertrend\s+(?:is\s+)?(?:bullish|green|up|buy)$/.test(s)) return 'supertrend_bull(10, 3.0)';
+    if (/^supertrend\s+(?:is\s+)?(?:bearish|red|down|sell)$/.test(s)) return '(~supertrend_bull(10, 3.0))';
+    if (/^rsi(?:\s*(\d+))?\s+(?:is\s+)?oversold$/.test(s)) { const m = s.match(/\d+/); return `(rsi(${m ? m[0] : 14}) < 30)`; }
+    if (/^rsi(?:\s*(\d+))?\s+(?:is\s+)?overbought$/.test(s)) { const m = s.match(/\d+/); return `(rsi(${m ? m[0] : 14}) > 70)`; }
+    if (/^golden\s+cross$/.test(s)) return '((sma(50) > sma(200)) & (sma(50).shift(1) <= sma(200).shift(1)))';
+    if (/^death\s+cross$/.test(s)) return '((sma(50) < sma(200)) & (sma(50).shift(1) >= sma(200).shift(1)))';
+
+    // Standard comparison & crossover operators
+    const opRe = /^(.+?)\s+(?:is\s+)?(crosses\s+above|cross\s+above|crossover|breaks\s+above|cuts\s+above|crosses\s+below|cross\s+below|crossunder|breaks\s+below|drops\s+below|greater\s+than\s+or\s+equal\s+to|less\s+than\s+or\s+equal\s+to|at\s+least|at\s+most|greater\s+than|higher\s+than|less\s+than|lower\s+than|above|over|below|under|>=|<=|>|<)\s+(.+)$/;
+    const m = s.match(opRe);
+    if (!m) throw new Error(`Could not parse rule "${clause.trim()}". Use e.g. "ema 9 crosses above ema 21" or "rsi 14 < 30".`);
+    const a = parseTerm(m[1]), op = m[2].replace(/\s+/g, ' '), b = parseTerm(m[3]);
+    const prev = x => /^-?[\d.]+$/.test(x) ? x : `${x}.shift(1)`;
+
+    if (/^(crosses above|cross above|crossover|breaks above|cuts above)$/.test(op))
+      return `((${a} > ${b}) & (${prev(a)} <= ${prev(b)}))`;
+    if (/^(crosses below|cross below|crossunder|breaks below|drops below)$/.test(op))
+      return `((${a} < ${b}) & (${prev(a)} >= ${prev(b)}))`;
+    if (/^(>=|at least|greater than or equal to)$/.test(op)) return `(${a} >= ${b})`;
+    if (/^(<=|at most|less than or equal to)$/.test(op)) return `(${a} <= ${b})`;
+    if (/^(>|above|over|greater than|higher than)$/.test(op)) return `(${a} > ${b})`;
+    return `(${a} < ${b})`;
+  }
+
+  function parseCondition(exprStr) {
+    // Supports mixed AND/OR cleanly: OR has lower precedence than AND
+    const orParts = exprStr.split(/\s+or\s+/i).map(p => p.trim()).filter(Boolean);
+    const compiled = orParts.map(orChunk => {
+      const andParts = orChunk.split(/\s+and\s+|\s*&\s*/i).map(p => p.trim()).filter(Boolean);
+      const andCode = andParts.map(parseAtomic).join(' & ');
+      return andParts.length > 1 ? `(${andCode})` : andCode;
+    });
+    return compiled.length > 1 ? `(${compiled.join(' | ')})` : compiled[0];
+  }
+
+  function compileTextStrategy(rawText) {
+    let text = rawText.replace(/\r?\n/g, ', ').replace(/\s+/g, ' ').trim();
+    if (!text) throw new Error('Type a strategy description first, or click one of the presets above.');
+
+    // Extract optional Stop Loss % and Target %
+    let slPct = null, tpPct = null;
+    text = text.replace(/(?:,|\band\b)?\s*(?:stop\s*loss|sl)\s*(?:of|at|is|=)?\s*(\d+(?:\.\d+)?)\s*%?/gi, (_, v) => { slPct = parseFloat(v); return ''; });
+    text = text.replace(/(?:,|\band\b)?\s*(?:target|take\s*profit|tp)\s*(?:of|at|is|=)?\s*(\d+(?:\.\d+)?)\s*%?/gi, (_, v) => { tpPct = parseFloat(v); return ''; });
+    text = text.replace(/[,\s;.]+$/, '').trim();
+
+    const low = text.toLowerCase();
+    const allowShort = /\b(?:short|enter short)\s+(?:when|if)\b/.test(low);
+    let buyTxt = '', sellTxt = '';
+
+    let m = low.match(/^(?:buy|enter\s+long|long|go\s+long)\s*(?:when|if|:)?\s*(.+?)[,;.]?\s+(?:and\s+)?(?:sell|exit(?:\s+long)?|close|short|enter\s+short)\s*(?:when|if|:)?\s*(.+)$/);
+    if (m) {
+      buyTxt = m[1].trim(); sellTxt = m[2].trim();
+    } else if ((m = low.match(/^if\s+(.+?)\s+(?:then\s+)?(?:buy|enter\s+long)[,;.]?\s+(?:and\s+)?if\s+(.+?)\s+(?:then\s+)?(?:sell|exit|short)$/))) {
+      buyTxt = m[1].trim(); sellTxt = m[2].trim();
+    } else if ((m = low.match(/^(?:buy|enter\s+long|long)\s*(?:when|if|:)?\s*(.+)$/))) {
+      buyTxt = m[1].trim();
+      sellTxt = '';
+    } else {
+      buyTxt = low;
+      sellTxt = '';
+    }
+
+    const buyCode = parseCondition(buyTxt);
+    const sellCode = sellTxt ? parseCondition(sellTxt) : `(~(${buyCode}))`;
+
+    const riskBlock = (slPct !== null || tpPct !== null)
+      ? `    # Apply Stop Loss / Target rules (bar-by-bar, no lookahead)
+    sl_pct = ${slPct !== null ? (slPct / 100).toFixed(4) : 'None'}
+    tp_pct = ${tpPct !== null ? (tpPct / 100).toFixed(4) : 'None'}
+    pos = np.zeros(len(df), dtype=float)
+    in_pos = 0
+    entry_p = 0.0
+    c_arr = df["Close"].to_numpy()
+    sig_arr = df["signal"].to_numpy()
+    for i in range(1, len(df)):
+        if in_pos != 0:
+            chg = (c_arr[i - 1] - entry_p) / entry_p * in_pos
+            if (sl_pct is not None and chg <= -sl_pct) or (tp_pct is not None and chg >= tp_pct):
+                in_pos = 0
+        if in_pos == 0 and sig_arr[i - 1] == 1:
+            in_pos = 1
+            entry_p = df["Open"].iloc[i]
+        elif in_pos == 1 and sig_arr[i - 1] == -1:
+            in_pos = ${allowShort ? '-1; entry_p = df["Open"].iloc[i]' : '0'}
+        elif in_pos == -1 and sig_arr[i - 1] == 1:
+            in_pos = 1
+            entry_p = df["Open"].iloc[i]
+        pos[i] = in_pos
+    df["position"] = pos`
+      : `    state = df["signal"].replace(0, np.nan).ffill().fillna(0)${allowShort ? '' : '.clip(lower=0)'}
+    df["position"] = state.shift(1).fillna(0)  # act on next candle open`;
+
+    const code = `# Generated from plain English: ${rawText.replace(/\n/g, ' ')}
+import numpy as np
 import pandas as pd
 
-def generate_signals(df):
+def generate_signals(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
-    def sma(n):
+    def sma(n=20):
         return df["Close"].rolling(n).mean()
 
-    def ema(n):
+    def ema(n=20):
         return df["Close"].ewm(span=n, adjust=False).mean()
 
-    def rsi(n):
-        change = df["Close"].diff()
-        up = change.clip(lower=0).ewm(alpha=1/n, adjust=False, min_periods=n).mean()
-        down = (-change.clip(upper=0)).ewm(alpha=1/n, adjust=False, min_periods=n).mean()
-        return 100 - 100 / (1 + up / down)
+    def rsi(n=14):
+        ch = df["Close"].diff()
+        up = ch.clip(lower=0).ewm(alpha=1/n, adjust=False, min_periods=n).mean()
+        dn = (-ch.clip(upper=0)).ewm(alpha=1/n, adjust=False, min_periods=n).mean()
+        return 100 - 100 / (1 + up / dn.replace(0, np.nan))
 
-    buy = ${condition(m[1])}
-    sell = ${condition(m[2])}
+    def macd_line(f=12, s=26):
+        return ema(f) - ema(s)
+
+    def macd_sig(f=12, s=26, sig=9):
+        return macd_line(f, s).ewm(span=sig, adjust=False).mean()
+
+    def vwap():
+        tp = (df["High"] + df["Low"] + df["Close"]) / 3
+        v = df["Volume"].replace(0, np.nan)
+        return (tp * v).rolling(20, min_periods=1).sum() / v.rolling(20, min_periods=1).sum()
+
+    def bb_upper(n=20, d=2.0):
+        return sma(n) + d * df["Close"].rolling(n).std()
+
+    def bb_lower(n=20, d=2.0):
+        return sma(n) - d * df["Close"].rolling(n).std()
+
+    def atr(n=14):
+        tr = pd.concat([(df["High"] - df["Low"]), (df["High"] - df["Close"].shift(1)).abs(), (df["Low"] - df["Close"].shift(1)).abs()], axis=1).max(axis=1)
+        return tr.rolling(n).mean()
+
+    def adx(n=14):
+        up, dn = df["High"].diff(), -df["Low"].diff()
+        pdm = pd.Series(np.where((up > dn) & (up > 0), up, 0.0), index=df.index)
+        mdm = pd.Series(np.where((dn > up) & (dn > 0), dn, 0.0), index=df.index)
+        a = atr(n).replace(0, np.nan)
+        pdi = 100 * pdm.rolling(n).mean() / a
+        mdi = 100 * mdm.rolling(n).mean() / a
+        return (100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)).rolling(n).mean()
+
+    def stoch(n=14):
+        lo, hi = df["Low"].rolling(n).min(), df["High"].rolling(n).max()
+        return 100 * (df["Close"] - lo) / (hi - lo).replace(0, np.nan)
+
+    def supertrend_bull(n=10, mult=3.0):
+        hl2 = (df["High"] + df["Low"]) / 2
+        return df["Close"] > (hl2 - mult * atr(n))
+
+    buy = ${buyCode}
+    sell = ${sellCode}
 
     df["signal"] = 0
-    df.loc[buy, "signal"] = 1
-    df.loc[sell, "signal"] = -1
-    state = df["signal"].replace(0, np.nan).ffill().fillna(0).clip(lower=0)
-    df["position"] = state.shift(1).fillna(0)  # act on the next candle
+    df.loc[buy.fillna(False), "signal"] = 1
+    df.loc[sell.fillna(False), "signal"] = -1
+${riskBlock}
     return df
 `;
+    const riskSummary = [slPct !== null ? `SL ${slPct}%` : '', tpPct !== null ? `TP ${tpPct}%` : ''].filter(Boolean).join(', ');
+    return { code, summary: `Parsed ${allowShort ? 'Long/Short' : 'Long-Only'} strategy${riskSummary ? ' (' + riskSummary + ')' : ''}${sellTxt ? '' : ' (auto-exit on reverse)'}.` };
+  }
+
+  const runT2C = (andBacktest = false) => {
+    const msg = byId('t2cMsg');
+    try {
+      const { code, summary } = compileTextStrategy(byId('t2cIn').value);
+      editor.value = code;
       editor.dispatchEvent(new Event('input', { bubbles: true }));
-      msg.textContent = 'Code created. Check the rules, then click Run Python.';
+      msg.className = 'ok';
+      msg.textContent = '✓ ' + summary + ' Ready to run.';
+      if (andBacktest) {
+        showPage('backtesting');
+        byId('btRunBtn')?.click();
+      }
     } catch (e) {
-      msg.textContent = e.message + ' Your code was not changed.';
+      msg.className = 'err';
+      msg.textContent = '⚠ ' + e.message;
     }
   };
+
+  byId('t2cGo').onclick = () => runT2C(false);
+  byId('t2cRun').onclick = () => runT2C(true);
+  byId('t2cIn').addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runT2C(false); }
+  });
 })();
 </script>
 </body></html>
