@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "meta": {"symbol": "RELIANCE", "benchmark": "NIFTY 500", "market": "indian_equities", "interval_minutes": 5, "years": 5},
+  "settings": {
+    "capital": 500000,
+    "leverage": 1,
+    "costs": {"brokerage_flat": 20, "brokerage_pct": 0.03, "slippage_pct": 0.02}
+  },
+  "nodes": [
+    {"id": "ema1", "type": "ema", "params": {"direction": "above", "fast": 7, "slow": 100}},
+    {"id": "rsi1", "type": "rsi", "params": {"is": "above", "period": 14, "level": 50}},
+    {"id": "ses1", "type": "session", "params": {"trade_from": "09:20", "trade_until": "15:00", "square_off": "15:15", "days": [0, 1, 2, 3, 4]}},
+    {"id": "and1", "type": "and", "params": {}},
+    {"id": "buy1", "type": "entry", "params": {"side": "long", "percent": 100, "order": "market"}},
+    {"id": "macd1", "type": "macd", "params": {"cross": "bearish", "fast": 12, "slow": 26, "signal": 9}},
+    {"id": "sell1", "type": "exit", "params": {"side": "long", "percent": 100, "order": "market"}},
+    {"id": "sl1", "type": "risk_exit", "params": {"kind": "stop_loss", "basis": "percent", "value": 1.0, "applies_to": "long"}},
+    {"id": "tp1", "type": "risk_exit", "params": {"kind": "take_profit", "basis": "percent", "value": 2.0, "applies_to": "long"}}
+  ],
+  "edges": [
+    {"from": "ema1", "to": "and1", "port": 0},
+    {"from": "rsi1", "to": "and1", "port": 1},
+    {"from": "ses1", "to": "and1", "port": 2},
+    {"from": "and1", "to": "buy1", "port": 0},
+    {"from": "macd1", "to": "sell1", "port": 0}
+  ]
+}
