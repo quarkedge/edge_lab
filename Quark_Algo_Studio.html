@@ -3808,6 +3808,16 @@ json.dumps(result)
       },
       importNewFile: () => { wanted = null; byId('tvFile').click(); }
     };
+    // Load every listed symbol found in market_data/ (needs http/https, not file://)
+    if (location.protocol.startsWith('http')) {
+      Promise.all(Object.values(SYMBOLS).join(' ').split(' ').filter(Boolean).map(async n => {
+        try {
+          const res = await fetch(`market_data/${encodeURIComponent(n)}.csv`);
+          const rows = res.ok ? parse(await res.text()) : [];
+          if (rows.length >= 30 && !sets[n]) sets[n] = rows;
+        } catch (err) {}
+      })).then(symbolMenu);
+    }
     new ResizeObserver(draw).observe(byId('tvWrap'));
     setInterval(sync, 500);
   }
