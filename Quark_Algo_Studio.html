@@ -2506,6 +2506,8 @@ finally:
 json.dumps(result)
 `;
 
+  window.__quarkEngine = { load: getPyodide, harness: HARNESS_PY };
+
   async function executeBacktest(stayOnBt = false) {
     const chartCsv = window.__tvCsv; window.__tvCsv = null;
     const bypassDates = Boolean(window.__tvBypassDates); window.__tvBypassDates = false;
@@ -3697,6 +3699,7 @@ json.dumps(result)
     }).join('\n');
     window.__quarkDataBridge = {
       getSets: () => sets,
+      parse, rowsToCsv,
       getRecent: () => recentSyms,
       getSymbols: () => SYMBOLS,
       getCurrentName: () => name,
@@ -4809,4 +4812,117 @@ if __name__ == "__main__":
 })();
 </script>
 
+<style>
+#qScan{background:#111114;border:1px solid #232329;border-radius:8px;padding:12px;margin-bottom:10px}
+#qScan .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#qScan h3{margin:0;font-size:13px;flex:1}
+#qScan p{margin:8px 0 0;font-size:12px;color:#9a9aa1}
+#qScan select{background:#09090b;color:#f4f4f5;border:1px solid #2a2a32;border-radius:5px;padding:5px 8px;font-size:12px}
+#qScan tbody tr{cursor:pointer}
+[data-theme=light] :is(#qScan,#qScan select){background:#fff;color:#17171a;border-color:#d5d1c6}
+</style>
+<script>
+(function(){
+  'use strict';
+  const bar = document.querySelector('#backtesting .q-bt-bar');
+  if (!bar) return;
+  const $ = id => document.getElementById(id);
+  const card = document.createElement('div'); card.id = 'qScan';
+  card.innerHTML = `<div class="hd"><h3>Best symbols for your strategy</h3>
+    <label style="font-size:12px">Rank by <select id="qsSort"><option value="recent">Last 30% of data</option><option value="net">Net return</option><option value="dd">Smallest drawdown</option><option value="win">Win rate</option></select></label>
+    <button type="button" class="q-ibtn run" id="qsRun">Scan all symbols</button><button type="button" class="q-ibtn" id="qsStop" hidden>Stop</button></div>
+    <p id="qsMsg" role="status">Tests the code in the Python Editor on every stock, index and commodity that has data (imported, or in your market_data folder).</p>
+    <div class="q-blotter-wrap" id="qsWrap" hidden><table class="q-blotter"><thead><tr><th>#</th><th>Symbol</th><th>Type</th><th>Net return</th><th>Buy &amp; hold</th><th>Last 30%</th><th>Max drawdown</th><th>Win rate</th><th>Trades</th><th>Period</th></tr></thead><tbody id="qsBody"></tbody></table></div>`;
+  bar.after(card);
+
+  const SCAN_PY = `
+def _scan(csv_text, code, seg, slip, interval, d_from, d_to):
+    df, _ = _build_dataframe(csv_text)
+    if d_from: df = df[df['_dt'] >= pd.to_datetime(d_from)]
+    if d_to: df = df[df['_dt'] < pd.to_datetime(d_to) + pd.Timedelta(days=1)]
+    if interval != "auto" and len(df) >= 2:
+        want = {"1min": 1, "5min": 5, "15min": 15, "1h": 60, "4h": 240, "1D": 1440, "1W": 10080}[interval]
+        gaps = df['_dt'].diff().dt.total_seconds() / 60
+        if want < gaps[gaps > 0].min() * 0.9: raise ValueError("data too coarse for this interval")
+        df = df.set_index('_dt').resample(interval).agg({'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna(subset=['Open', 'Close']).reset_index()
+    if len(df) < 30: raise ValueError("fewer than 30 candles")
+    df = df.reset_index(drop=True)
+    data = df.drop(columns=['_dt'])
+    ns = {"np": np, "pd": pd}
+    exec(code, ns)
+    out = ns["generate_signals"](data.copy())
+    if "position" in out: pos = out["position"].fillna(0)
+    else: pos = out["signal"].replace(0, np.nan).ffill().fillna(0).clip(lower=0).shift(1).fillna(0)
+    o, h, l, c = (data[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
+    days = [str(x)[:10] for x in df['_dt']]
+    led = _simulate_ledger(o, h, l, c, pos.to_numpy(float), days, seg, slip)
+    eq = led["eq_mult"]; cut = int(len(eq) * 0.7); tr = led["trade_rets"]
+    return json.dumps({"net": float((eq[-1] - 1) * 100), "bh": float((c[-1] / c[0] - 1) * 100),
+        "recent": float((eq[-1] / eq[cut - 1] - 1) * 100) if eq[cut - 1] > 0 else -100.0,
+        "dd": float(((eq / np.maximum.accumulate(np.maximum(eq, 1.0))) - 1).min() * 100),
+        "win": sum(x > 0 for x in tr) / len(tr) * 100 if tr else 0.0, "trades": len(tr),
+        "period": days[0] + " to " + days[-1]})
+`;
+
+  let rows = [], note = '', stop = false;
+  const esc = s => String(s).replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  const pct = v => `<td class="${v >= 0 ? 'q-pill-pos' : 'q-pill-neg'}">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</td>`;
+  const show = () => {
+    const k = $('qsSort').value;
+    // Symbols with no trades go last; they have nothing to rank
+    rows.sort((a, b) => (b.trades > 0) - (a.trades > 0) || b[k] - a[k]);
+    $('qsWrap').hidden = !rows.length;
+    $('qsBody').innerHTML = rows.map((r, i) => `<tr data-sym="${encodeURIComponent(r.name)}" title="Open this backtest"><td>${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td>${r.type}</td>${pct(r.net)}${pct(r.bh)}${pct(r.recent)}<td>${r.dd.toFixed(2)}%</td><td>${r.win.toFixed(1)}%</td><td>${r.trades}${r.trades < 30 ? ' (too few)' : ''}</td><td>${r.period}</td></tr>`).join('');
+    $('qsMsg').textContent = note;
+  };
+  $('qsSort').onchange = show;
+
+  $('qsRun').onclick = async () => {
+    const bridge = window.__quarkDataBridge, engine = window.__quarkEngine, code = $('pyCode').value;
+    if (!bridge || !engine) return toast('Scanner is not ready. Reload the page.');
+    if (!code.trim()) return toast('Python editor is empty.');
+    const run = $('qsRun'), stopBtn = $('qsStop');
+    run.disabled = true; stopBtn.hidden = false; stop = false; rows = []; note = 'Looking for data…'; show();
+    try {
+      const sets = bridge.getSets(), types = {};
+      Object.entries(bridge.getSymbols()).forEach(([g, l]) => l.split(' ').forEach(n => types[n] = g));
+      await Promise.all(Object.keys(types).filter(n => !sets[n]).map(async n => {
+        try {
+          const res = await fetch(`market_data/${encodeURIComponent(n)}.csv`);
+          const got = res.ok ? bridge.parse(await res.text()) : [];
+          if (got.length >= 30) sets[n] = got;
+        } catch (e) { }
+      }));
+      const list = Object.keys(sets).filter(n => !n.startsWith('Backtest: ') && !n.startsWith('Simulated'));
+      if (!list.length) { note = 'No market data found. Import CSV or ZIP files in Paper Trading first.'; return; }
+      note = 'Loading Python…'; show();
+      const py = await engine.load();
+      await py.runPythonAsync(engine.harness.split('\nbuf = io.StringIO()')[0] + SCAN_PY);
+      const args = [$('btSegment').value, Number($('btSlip').value || 0), $('btInterval')?.value || 'auto', $('btFromDate')?.value || '', $('btToDate')?.value || ''];
+      const failed = [];
+      for (let i = 0; i < list.length && !stop; i++) {
+        const n = list[i];
+        note = `Testing ${n} (${i + 1} of ${list.length})…`; show();
+        await new Promise(r => setTimeout(r, 20));
+        try {
+          [['SC_CSV', bridge.rowsToCsv(sets[n])], ['SC_CODE', code], ['SC_SEG', args[0]], ['SC_SLIP', args[1]], ['SC_IV', args[2]], ['SC_FROM', args[3]], ['SC_TO', args[4]]].forEach(a => py.globals.set(...a));
+          const r = JSON.parse(await py.runPythonAsync('_scan(SC_CSV, SC_CODE, SC_SEG, SC_SLIP, SC_IV, SC_FROM, SC_TO)'));
+          rows.push({ name: n, type: types[n] || 'Other', ...r });
+        } catch (e) { failed.push(`${n}: ${String(e.message || e).trim().split('\n').pop()}`); }
+      }
+      const none = Object.keys(types).length - Object.keys(types).filter(n => sets[n]).length;
+      note = `${stop ? 'Stopped. ' : ''}${rows.length} tested, ${none} listed symbols have no data.${failed.length ? ' Skipped ' + failed.join('; ') : ''} The top result out of many can be luck: confirm it on newer data before trading.`;
+    } catch (e) {
+      note = 'Scan failed: ' + (e.message || e);
+    } finally {
+      run.disabled = false; stopBtn.hidden = true; show();
+    }
+  };
+  $('qsStop').onclick = () => { stop = true; };
+  $('qsBody').onclick = async e => {
+    const tr = e.target.closest('tr[data-sym]'); if (!tr || $('qsRun').disabled) return;
+    if (await window.__quarkDataBridge.loadSymbolForBacktest(decodeURIComponent(tr.dataset.sym))) $('btRunBtn').click();
+  };
+})();
+</script>
 </body></html>
